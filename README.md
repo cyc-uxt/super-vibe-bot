@@ -16,10 +16,6 @@
 </p>
 
 <p align="center">
-  支持 <b>DSH Web GUI</b> · <b>OpenCode TUI</b>（内联 ghost text + <code>/super-vibe-bot</code> 设置页） · VS Code · MCP（Codex / Claude Code）
-</p>
-
-<p align="center">
   <img src="docs/demo/tab-complete-demo.gif" alt="一直按 Tab 就能自动补全（GIF 演示）" width="840">
 </p>
 
@@ -29,6 +25,21 @@
 > 包内的 `dsh-ghost-completion` 标识（包名 / 插件 id / API 路由 / localStorage 前缀）仍保留，后续版本再迁移。
 > 本仓库是**模块化版本**（服务端 / 客户端 / 共享引擎拆分，客户端由构建产物提供）；
 > 旧版单文件实现见 [cyc-uxt/super-vibe-bot-legacy](https://github.com/cyc-uxt/super-vibe-bot-legacy)。
+
+## 支持的客户端
+
+- **DSH Web GUI** — 聊天输入框内联 ghost text：本地词库 + 可选模型整句预测 + 回合建议。
+- **OpenCode TUI** — 输入框内联 ghost text、`/super-vibe-bot` 设置页、模型选择与外部词库导入；目标 OpenCode 2.1.4（CLI/TUI），细节见 [adapters/opencode/README.md](adapters/opencode/README.md)。
+- **VS Code** — `InlineCompletionItemProvider`，编辑器原生 ghost text。
+- **Codex / Claude Code 等 MCP 客户端** — 通过 `super-vibe-bot-mcp` 的本地词库工具接入。
+
+<p align="center">
+  <img src="docs/demo/opencode/suggestion.png" alt="OpenCode TUI：输入框内联 ghost text 与候选状态行" width="820">
+</p>
+<p align="center">
+  <img src="docs/demo/opencode/thinking.png" alt="OpenCode TUI：预测思考中" width="400">
+  <img src="docs/demo/opencode/wrap-next-line.png" alt="OpenCode TUI：超宽候选自动换行" width="400">
+</p>
 
 ## 功能
 

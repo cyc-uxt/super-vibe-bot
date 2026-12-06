@@ -17,10 +17,6 @@
 </p>
 
 <p align="center">
-  Supports <b>DSH Web GUI</b> · <b>OpenCode TUI</b> (inline ghost text + <code>/super-vibe-bot</code> settings) · VS Code · MCP (Codex / Claude Code)
-</p>
-
-<p align="center">
   <img src="docs/demo/tab-complete-demo.gif" alt="Keep pressing Tab and the sentence completes itself (GIF demo)" width="840">
 </p>
 
@@ -33,6 +29,21 @@
 > will be migrated in a later release. This repository is the **modular version** (server / client / shared
 > engine split, browser half shipped as a build artifact); the legacy single-file implementation lives at
 > [cyc-uxt/super-vibe-bot-legacy](https://github.com/cyc-uxt/super-vibe-bot-legacy).
+
+## Supported clients
+
+- **DSH Web GUI** — inline ghost text in the chat composer: local dictionary + optional whole-sentence model prediction + turn suggestions.
+- **OpenCode TUI** — inline ghost text, `/super-vibe-bot` settings, model picker and external dictionary import; targets OpenCode 2.1.4 (CLI/TUI), details in [adapters/opencode/README.md](adapters/opencode/README.md).
+- **VS Code** — `InlineCompletionItemProvider` with native editor ghost text.
+- **Codex / Claude Code and other MCP clients** — local dictionary tools via `super-vibe-bot-mcp`.
+
+<p align="center">
+  <img src="docs/demo/opencode/suggestion.png" alt="OpenCode TUI: inline ghost text and candidate status line" width="820">
+</p>
+<p align="center">
+  <img src="docs/demo/opencode/thinking.png" alt="OpenCode TUI: prediction is thinking" width="400">
+  <img src="docs/demo/opencode/wrap-next-line.png" alt="OpenCode TUI: long candidate wraps automatically" width="400">
+</p>
 
 ## Features
 
