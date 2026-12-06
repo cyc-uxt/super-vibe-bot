@@ -11,7 +11,7 @@
   多行折行、状态行、`/super-vibe-bot` 设置页、模型选择、外部词库导入与流量估算；
   Tab 采用并链式预测，Shift+Tab 换候选，Esc 忽略。
 - OpenCode server 端只负责自动挂载 MCP；`/ghost <前缀>` 命令不再注册（server command 拿不到草稿）。
-- `README.en.md`、`docs/demo/` 演示素材。
+- 英文版 README（现为仓库主页 `README.md`）与中文版 `README.zh.md`、`docs/demo/` 演示素材。
 
 ### 变更（破坏性，已有配置需迁移）
 

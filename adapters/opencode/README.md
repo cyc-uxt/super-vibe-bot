@@ -252,7 +252,7 @@ adapters/mcp/README.md
 adapters/common.mjs        # 仅注释改名
 tests/mcp.test.mjs
 README.md
-README.en.md
+README.zh.md
 CHANGELOG.md
 ```
 
