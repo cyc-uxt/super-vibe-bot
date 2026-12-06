@@ -46,7 +46,7 @@ test('MCP: initialize negotiates a protocol and reports the server', async () =>
   try {
     const response = await s.request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } })
     assert.equal(response.result.protocolVersion, '2025-06-18')
-    assert.equal(response.result.serverInfo.name, 'ghost-completion')
+    assert.equal(response.result.serverInfo.name, 'super-vibe-bot-mcp')
     assert.ok(response.result.capabilities.tools !== undefined)
   } finally { s.stop() }
 })
@@ -56,7 +56,7 @@ test('MCP: tools/list exposes the four deterministic tools', async () => {
   try {
     const response = await s.request('tools/list', {})
     const names = response.result.tools.map((tool) => tool.name).sort()
-    assert.deepEqual(names, ['ghost_complete', 'ghost_dicts', 'ghost_direction', 'ghost_stats'])
+    assert.deepEqual(names, ['super_vibe_bot_complete', 'super_vibe_bot_dicts', 'super_vibe_bot_direction', 'super_vibe_bot_stats'])
     for (const tool of response.result.tools) {
       assert.equal(typeof tool.description, 'string')
       assert.equal(tool.inputSchema.type, 'object')
@@ -64,7 +64,16 @@ test('MCP: tools/list exposes the four deterministic tools', async () => {
   } finally { s.stop() }
 })
 
-test('MCP: ghost_complete answers from the local dictionary', async () => {
+test('MCP: super_vibe_bot_complete answers from the local dictionary', async () => {
+  const s = session()
+  try {
+    const response = await s.request('tools/call', { name: 'super_vibe_bot_complete', arguments: { prefix: '串口调' } })
+    const text = response.result.content[0].text
+    assert.match(text, /串口调试/)
+  } finally { s.stop() }
+})
+
+test('MCP: legacy ghost_* name still works during the 0.11 migration window', async () => {
   const s = session()
   try {
     const response = await s.request('tools/call', { name: 'ghost_complete', arguments: { prefix: '串口调' } })
@@ -73,30 +82,30 @@ test('MCP: ghost_complete answers from the local dictionary', async () => {
   } finally { s.stop() }
 })
 
-test('MCP: ghost_dicts searches a layer and reports the source', async () => {
+test('MCP: super_vibe_bot_dicts searches a layer and reports the source', async () => {
   const s = session()
   try {
-    const response = await s.request('tools/call', { name: 'ghost_dicts', arguments: { query: '用中文', layer: 'constraints', limit: 5 } })
+    const response = await s.request('tools/call', { name: 'super_vibe_bot_dicts', arguments: { query: '用中文', layer: 'constraints', limit: 5 } })
     const text = response.result.content[0].text
     assert.match(text, /用中文回答/)
     assert.match(text, /constraints/)
   } finally { s.stop() }
 })
 
-test('MCP: ghost_direction picks the MCU domain and its next stage', async () => {
+test('MCP: super_vibe_bot_direction picks the MCU domain and its next stage', async () => {
   const s = session()
   try {
-    const response = await s.request('tools/call', { name: 'ghost_direction', arguments: { tokens: ['串口', '烧录', '屏幕'] } })
+    const response = await s.request('tools/call', { name: 'super_vibe_bot_direction', arguments: { tokens: ['串口', '烧录', '屏幕'] } })
     const text = response.result.content[0].text
     assert.match(text, /嵌入式/)
     assert.match(text, /下一站建议/)
   } finally { s.stop() }
 })
 
-test('MCP: ghost_stats matches the shipped dictionary', async () => {
+test('MCP: super_vibe_bot_stats matches the shipped dictionary', async () => {
   const s = session()
   try {
-    const response = await s.request('tools/call', { name: 'ghost_stats', arguments: {} })
+    const response = await s.request('tools/call', { name: 'super_vibe_bot_stats', arguments: {} })
     const text = response.result.content[0].text
     assert.match(text, /名词 208/)
     assert.match(text, /约束 389/)

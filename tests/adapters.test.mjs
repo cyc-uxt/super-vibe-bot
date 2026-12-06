@@ -50,6 +50,15 @@ test('adapter manifests declare the project license and an existing entry', () =
   }
 })
 
+test('the opencode adapter exports a TUI module that exists', () => {
+  const manifest = JSON.parse(readFileSync(root('adapters/opencode/package.json'), 'utf8'))
+  assert.equal(manifest.exports['./tui'], './tui.tsx')
+  assert.ok(existsSync(root('adapters/opencode/tui.tsx')))
+  const source = readFileSync(root('adapters/opencode/tui.tsx'), 'utf8')
+  assert.match(source, /Plugin\.define\(/)
+  assert.match(source, /super-vibe-bot|super_vibe_bot/)
+})
+
 test('the opencode plugin declares its SDK dependency', () => {
   const manifest = JSON.parse(readFileSync(root('adapters/opencode/package.json'), 'utf8'))
   assert.ok(manifest.dependencies['@opencode/plugin'] !== undefined)

@@ -119,7 +119,7 @@ export function directionFor(tokens) {
   }
 }
 
-/** Dictionary size summary (useful for `ghost_stats` and diagnostics). */
+/** Dictionary size summary (useful for `super_vibe_bot_stats` and diagnostics). */
 export function stats() {
   const dict = loadDictionary()
   return {

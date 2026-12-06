@@ -3,6 +3,35 @@
 本插件的版本记录：每个版本解决了什么问题、新增了什么能力。
 格式参考 Keep a Changelog，版本号遵循语义化（`主.次.修订`）。
 
+## [0.11.0] — 2026-12-06 — OpenCode TUI 适配 + MCP 命名统一
+
+### 新增
+
+- **OpenCode TUI 适配**（`adapters/opencode/tui.tsx`）：输入框内联 ghost text、CJK/软换行光标定位、
+  多行折行、状态行、`/super-vibe-bot` 设置页、模型选择、外部词库导入与流量估算；
+  Tab 采用并链式预测，Shift+Tab 换候选，Esc 忽略。
+- OpenCode server 端只负责自动挂载 MCP；`/ghost <前缀>` 命令不再注册（server command 拿不到草稿）。
+- `README.en.md`、`docs/demo/` 演示素材。
+
+### 变更（破坏性，已有配置需迁移）
+
+- MCP server 名改为 `super-vibe-bot-mcp`；四个工具改名为
+  `super_vibe_bot_complete` / `super_vibe_bot_dicts` / `super_vibe_bot_direction` /
+  `super_vibe_bot_stats`。
+- **0.11.x 兼容旧工具名**：服务端仍接受 `ghost_*` 作为弃用别名，`tools/list` 只公布新名；
+  0.12.0 移除别名。旧 server key 仍可启动，但建议改为 `super-vibe-bot-mcp`。
+- OpenCode 斜杠命令改为 `/super-vibe-bot`（设置页）；命令面板/设置页名称统一为 `Super Vibe Bot`。
+
+### 修复
+
+- MCP `serverInfo.version` 之前硬编码为 `0.9.0`，现在从 `package.json` 读取，避免与包版本漂移。
+- OpenCode 不再注册无法补全当前输入的词库 slash command。
+
+### 回滚
+
+- 合并前备份与回滚步骤见 docs/MIGRATION-0.11.0.md。
+- 完整步骤见 `docs/MIGRATION-0.11.0.md`。
+
 ## [0.10.1] — 2026-11-17 — 安装器路径修正
 
 ### 修复

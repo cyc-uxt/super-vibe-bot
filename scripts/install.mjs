@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Ghost Completion — one-step installer.
+ * Super Vibe Bot — one-step installer.
  *
  * Designed to be read by an AI agent OR run by a human:
  *   npx -y github:cyc-uxt/dsh-ghost-completion-modular -- --target dsh --profile desktop --apply
@@ -137,7 +137,7 @@ export function buildPlan(options) {
     steps.push({
       title: '接入 MCP（Claude Code / Codex / OpenCode 通用）',
       command: `node "${path.join(baseDir, 'adapters', 'mcp', 'server.mjs')}"`,
-      detail: 'stdio 传输；三种客户端的配置片段见 adapters/mcp/README.md',
+      detail: 'stdio 传输；server 名 super-vibe-bot-mcp，工具名 super_vibe_bot_*；配置片段见 adapters/mcp/README.md',
       apply: false,
     })
   }
@@ -152,8 +152,8 @@ export function buildPlan(options) {
   if (targets.includes('opencode')) {
     steps.push({
       title: 'OpenCode 插件',
-      command: `在 opencode.json 的 plugins 数组加入 "${path.join(baseDir, 'adapters', 'opencode')}"`,
-      detail: '插件会自动挂载 MCP 并注册 /ghost 命令',
+      command: `在 opencode.json / cli.json 的 plugins 数组加入 "${path.join(baseDir, 'adapters', 'opencode')}"`,
+      detail: 'TUI 内联 ghost text + /super-vibe-bot 设置页；server 端自动挂载 MCP（super-vibe-bot-mcp）',
       apply: false,
     })
   }
@@ -226,7 +226,7 @@ function applyPlan(plan) {
 
 function render(plan) {
   const lines = []
-  lines.push(`Ghost Completion v${plan.version} · 安装计划`)
+  lines.push(`Super Vibe Bot v${plan.version} · 安装计划`)
   lines.push(`源目录 : ${plan.source}`)
   if (plan.targets.includes('dsh')) lines.push(`目标目录: ${plan.dir}${plan.profile !== '' ? `（profile: ${plan.profile}）` : ''}`)
   lines.push('')

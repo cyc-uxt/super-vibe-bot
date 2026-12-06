@@ -122,5 +122,5 @@ DSH 的浏览器启动图为**每个包只解析一个客户端入口**（`expor
 
 ```bash
 npm run build   # 改完 src/client/** 或 src/shared/engine.js 后重建
-npm test        # 77 条断言 + 客户端冒烟（含上面所有守卫）
+npm test        # 101 条断言 + 客户端冒烟（含上面所有守卫）
 ```

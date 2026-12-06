@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Ghost Completion — MCP server (stdio).
+ * Super Vibe Bot — MCP server (stdio).
  *
  * Exposes the deterministic half of the plugin to any MCP client (Claude Code,
  * Codex CLI, OpenCode, or your own tooling): dictionary completion, dictionary
@@ -10,15 +10,18 @@
  * Protocol: JSON-RPC 2.0 over newline-delimited stdin/stdout (MCP stdio
  * transport). One response per request line; notifications are ignored.
  */
-import { completeFor, directionFor, searchEntries, stats } from '../common.mjs'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { completeFor, directionFor, searchEntries, stats, PKG_DIR } from '../common.mjs'
 
-const SERVER_INFO = { name: 'ghost-completion', version: '0.9.0' }
+const PKG = JSON.parse(readFileSync(path.join(PKG_DIR, 'package.json'), 'utf8'))
+const SERVER_INFO = { name: 'super-vibe-bot-mcp', version: typeof PKG.version === 'string' ? PKG.version : '0.0.0' }
 const SUPPORTED_PROTOCOLS = ['2024-11-05', '2025-03-26', '2025-06-18']
 const FALLBACK_PROTOCOL = '2024-11-05'
 
 const TOOLS = [
   {
-    name: 'ghost_complete',
+    name: 'super_vibe_bot_complete',
     description: 'Complete the token in front of the caret using the local dictionary (nouns / prompt constraints / slash commands). Returns ranked candidates with their source layer.',
     inputSchema: {
       type: 'object',
@@ -31,7 +34,7 @@ const TOOLS = [
     },
   },
   {
-    name: 'ghost_dicts',
+    name: 'super_vibe_bot_dicts',
     description: 'Search the builtin dictionary and community packs by substring. Use it to find prompt constraints, domain nouns or slash commands.',
     inputSchema: {
       type: 'object',
@@ -44,7 +47,7 @@ const TOOLS = [
     },
   },
   {
-    name: 'ghost_direction',
+    name: 'super_vibe_bot_direction',
     description: 'Detect the work domain and the next stage from session tokens (e.g. ["串口","烧录"] → 嵌入式/MCU, next suggestions).',
     inputSchema: {
       type: 'object',
@@ -56,13 +59,24 @@ const TOOLS = [
     },
   },
   {
-    name: 'ghost_stats',
+    name: 'super_vibe_bot_stats',
     description: 'Dictionary size and pack count (sanity check after install).',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
 ]
 
 const textResult = (text) => ({ content: [{ type: 'text', text }] })
+
+/* 0.10.x clients still call ghost_*; keep them as deprecated aliases for one
+   release so an existing Codex/Claude config does not break mid-session.
+   They are intentionally not listed in tools/list; canonical names are the
+   super_vibe_bot_* tools. Remove this map in 0.12.0. */
+const LEGACY_TOOL_ALIASES = {
+  ghost_complete: 'super_vibe_bot_complete',
+  ghost_dicts: 'super_vibe_bot_dicts',
+  ghost_direction: 'super_vibe_bot_direction',
+  ghost_stats: 'super_vibe_bot_stats',
+}
 
 class RpcError extends Error {
   constructor(code, message) {
@@ -72,20 +86,21 @@ class RpcError extends Error {
 }
 
 function callTool(name, args) {
-  switch (name) {
-    case 'ghost_complete': {
+  const canonical = LEGACY_TOOL_ALIASES[name] ?? name
+  switch (canonical) {
+    case 'super_vibe_bot_complete': {
       const prefix = typeof args.prefix === 'string' ? args.prefix : ''
       if (prefix === '') throw new RpcError(-32602, 'prefix must be a non-empty string')
       const items = completeFor(prefix, args.limit)
       if (items.length === 0) return textResult('（没有匹配的候选）')
       return textResult(items.map((item, index) => `${index + 1}. ${item.text}    [${item.layer}]`).join('\n'))
     }
-    case 'ghost_dicts': {
+    case 'super_vibe_bot_dicts': {
       const items = searchEntries(typeof args.query === 'string' ? args.query : '', args.layer, args.limit)
       if (items.length === 0) return textResult('（没有匹配的词条）')
       return textResult(items.map((item) => `- ${item.text}    [${item.layer}${item.cat !== '' ? '/' + item.cat : ''}]`).join('\n'))
     }
-    case 'ghost_direction': {
+    case 'super_vibe_bot_direction': {
       const list = Array.isArray(args.tokens) ? args.tokens : []
       const direction = directionFor(list)
       if (direction === null) return textResult('（没有识别到工作方向）')
@@ -96,7 +111,7 @@ function callTool(name, args) {
       }
       return textResult(lines.join('\n'))
     }
-    case 'ghost_stats': {
+    case 'super_vibe_bot_stats': {
       const s = stats()
       return textResult(`词库 v${s.version}：名词 ${s.nouns} / 约束 ${s.constraints} / 指令 ${s.commands}；社区包新增 ${s.packs} 条；领域 ${s.domains} 个`)
     }
@@ -115,7 +130,7 @@ function handle(request) {
       protocolVersion: SUPPORTED_PROTOCOLS.includes(requested) ? requested : FALLBACK_PROTOCOL,
       capabilities: { tools: { listChanged: false } },
       serverInfo: SERVER_INFO,
-      instructions: '本地词库补全：ghost_complete 给候选，ghost_dicts 搜词条，ghost_direction 判断工作方向。不联网、不调用模型。',
+      instructions: '本地词库补全：super_vibe_bot_complete 给候选，super_vibe_bot_dicts 搜词条，super_vibe_bot_direction 判断工作方向。不联网、不调用模型。',
     }
   }
   if (method === 'ping') return {}

@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.10.1" src="https://img.shields.io/badge/version-0.10.1-2ea44f">
+  <img alt="version 0.11.0" src="https://img.shields.io/badge/version-0.11.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -23,9 +23,10 @@
 > A 24-second looping demo: type half a sentence → a pale blue ghost continues it → **Tab** accepts /
 > **Tab** again cycles to the next candidate / **Esc** dismisses it.
 
-> The repository is now named `super-vibe-bot`; the in-package `dsh-ghost-completion` identifiers
-> (package name / plugin id / API route / localStorage prefix) will be unified in the next release —
-> behaviour is unaffected today. This repository is the **modular version** (server / client / shared
+> The repository is now named `super-vibe-bot`; 0.11.0 unified the MCP server/tool names to
+> `super-vibe-bot-mcp` / `super_vibe_bot_*`. The in-package `dsh-ghost-completion` identifiers
+> (package name / plugin id / API route / localStorage prefix) are intentionally kept for now and
+> will be migrated in a later release. This repository is the **modular version** (server / client / shared
 > engine split, browser half shipped as a build artifact); the legacy single-file implementation lives at
 > [cyc-uxt/super-vibe-bot-legacy](https://github.com/cyc-uxt/super-vibe-bot-legacy).
 
@@ -99,10 +100,10 @@ not everyone needs it.
 The DSH overlay is only one front end; the local dictionary pipeline is standalone and reused elsewhere:
 
 - **MCP server** (`adapters/mcp/`): stdio + JSON-RPC with four deterministic tools
-  `ghost_complete` / `ghost_dicts` / `ghost_direction` / `ghost_stats` — works with Claude Code,
+  `super_vibe_bot_complete` / `super_vibe_bot_dicts` / `super_vibe_bot_direction` / `super_vibe_bot_stats` — works with Claude Code,
   Codex CLI, OpenCode and any MCP client; no network, no model calls
 - **VS Code extension** (`adapters/vscode/`): an `InlineCompletionItemProvider` with native ghost text
-- **OpenCode plugin** (`adapters/opencode/`): mounts the MCP server and registers a `/ghost` command
+- **OpenCode plugin** (`adapters/opencode/`): an inline ghost-text TUI adapter (`/super-vibe-bot` settings) plus an MCP server auto-mount; the old `/ghost` command is intentionally removed
 - **One-shot installer** (`scripts/install.mjs`): dry-run by default; `--apply` copies the runtime and
   registers the profile, with `--target dsh|mcp|vscode|opencode|all`
 
@@ -240,7 +241,7 @@ adapters/            other hosts: mcp/ (stdio MCP server), vscode/, opencode/
 scripts/             build-client.mjs / install.mjs / pack.mjs
 assets/              built-in dictionary and source notes
 packs/               community word packs (catalog in packs/index.json, format in docs/PACKS.md)
-tests/               99 regression tests + client smoke (engine/text model/packs/echo/build/architecture guard/MCP/adapters/installer)
+tests/               101 regression tests + client smoke (engine/text model/packs/echo/build/architecture guard/MCP/adapters/installer)
 docs/                module map (MODULES.md), pack format (PACKS.md), issues and improvements
 ```
 
@@ -251,7 +252,7 @@ Module boundaries and "why the browser half is built" are documented in
 
 ```bash
 npm run build   # rebuild src/client.js after editing src/client/** or src/shared/engine.js
-npm test        # 99 assertions + client smoke (includes artifact freshness and architecture guards)
+npm test        # 101 assertions + client smoke (includes artifact freshness and architecture guards)
 ```
 
 The host half is plain ESM and needs no build.

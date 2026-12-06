@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.10.1" src="https://img.shields.io/badge/version-0.10.1-2ea44f">
+  <img alt="version 0.11.0" src="https://img.shields.io/badge/version-0.11.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -21,8 +21,8 @@
 
 > 24 秒演示（GIF 自动循环）：敲半句 → 淡蓝虚影接上下一句 → **Tab** 接受 / 再按 **Tab** 换下一条 / **Esc** 先收起。
 
-> 仓库名已改为 `super-vibe-bot`；包内的 `dsh-ghost-completion` 标识（包名 / 插件 id / API 路由 /
-> localStorage 前缀）会在下一版统一改名，当前版本行为不受影响。
+> 仓库名已改为 `super-vibe-bot`；0.11.0 已统一 MCP server / 工具名为 `super-vibe-bot-mcp` / `super_vibe_bot_*`；
+> 包内的 `dsh-ghost-completion` 标识（包名 / 插件 id / API 路由 / localStorage 前缀）仍保留，后续版本再迁移。
 > 本仓库是**模块化版本**（服务端 / 客户端 / 共享引擎拆分，客户端由构建产物提供）；
 > 旧版单文件实现见 [cyc-uxt/super-vibe-bot-legacy](https://github.com/cyc-uxt/super-vibe-bot-legacy)。
 
@@ -87,10 +87,15 @@ Tab 接受、Esc 切换。默认**关闭**——它最贵，而且不是所有�
 DSH 里的虚影只是其中一端；本地词库管线是独立的，其它宿主直接复用：
 
 - **MCP server**（`adapters/mcp/`）：stdio + JSON-RPC，四个确定性工具
-  `ghost_complete` / `ghost_dicts` / `ghost_direction` / `ghost_stats`；
+  `super_vibe_bot_complete` / `super_vibe_bot_dicts` / `super_vibe_bot_direction` / `super_vibe_bot_stats`；
   Claude Code、Codex CLI、OpenCode 等 MCP 客户端都能接；无网络、不调模型
 - **VS Code 扩展**（`adapters/vscode/`）：`InlineCompletionItemProvider`，编辑器原生 ghost text
-- **OpenCode 插件**（`adapters/opencode/`）：自动挂载 MCP，并注册 `/ghost` 命令
+- **OpenCode 插件**（`adapters/opencode/`）：server 端自动挂载 MCP；
+  TUI 端（`tui.tsx`）在输入框内绘制**内联 ghost text**（灰色续写贴在光标后，超宽自动折行；
+  上方一行状态显示思考中/序号/按键；Tab 采用并连续预测下一句、Shift+Tab 换一条、Esc 忽略）、
+  `/super-vibe-bot` 设置页（预测模型选择、流量估算、外部词库导入/清空），
+  以及命令面板里的「Super Vibe Bot: 立即预测」「Super Vibe Bot: 选择预测模型」
+  「Super Vibe Bot: 导入词库文件」
 - **一键安装器**（`scripts/install.mjs`）：默认 dry-run，`--apply` 才复制运行时并注册 profile，
   支持 `--target dsh|mcp|vscode|opencode|all`
 
@@ -121,8 +126,12 @@ DSH 里的虚影只是其中一端；本地词库管线是独立的，其它宿�
 
 ### 适配器与安装器
 
-- MCP server / VS Code 扩展 / OpenCode 插件只使用**本地词库管线**：不联网、不调模型、不读凭据。
+- MCP server / VS Code 扩展 / OpenCode 的 **server 端**只使用**本地词库管线**：不联网、不调模型、不读凭据。
   MCP 是 stdio 进程，由客户端（Claude Code / Codex / OpenCode）按需拉起。
+- OpenCode 的 **TUI 端**为了内联预测会调用 `client.generate.text`：一次**无状态生成**，
+  不发送整段会话历史，只发草稿、最近 6 条对话摘要、词库候选与可选的预测模型；模型默认跟随
+  当前会话，也可在 `/super-vibe-bot` 里单独选择。可在设置里关闭「模型整句预测」，关闭后
+  TUI 只保留本地词库与 MCP 工具。流量监控里的 token 数是本地估算（该接口不返回 usage）。
 - 安装器默认 dry-run，只打印步骤；`--apply` 才复制运行时文件并注册 profile，写盘前会备份
   `package.json`，全程不读写任何密钥。
 
@@ -216,7 +225,7 @@ adapters/            其它宿主：mcp/（stdio MCP server）、vscode/、openc
 scripts/             build-client.mjs / install.mjs / pack.mjs
 assets/              内置词库与来源说明
 packs/               社区词包目录（目录见 packs/index.json，格式见 docs/PACKS.md）
-tests/               99 项回归 + 客户端冒烟（引擎/文本模型/词包/回显/构建/架构守卫/MCP/适配器/安装器）
+tests/               101 项回归 + 客户端冒烟（引擎/文本模型/词包/回显/构建/架构守卫/MCP/适配器/安装器）
 docs/                模块地图（MODULES.md）、词包格式（PACKS.md）、问题与改进汇总
 ```
 
@@ -226,7 +235,7 @@ docs/                模块地图（MODULES.md）、词包格式（PACKS.md）�
 
 ```bash
 npm run build   # 改完 src/client/** 或 src/shared/engine.js 后重建 src/client.js
-npm test        # 99 条断言 + 客户端冒烟（含产物新鲜度与架构守卫）
+npm test        # 101 条断言 + 客户端冒烟（含产物新鲜度与架构守卫）
 ```
 
 宿主半是原生 ESM，改完不需要构建。
