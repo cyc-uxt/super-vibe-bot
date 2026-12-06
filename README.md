@@ -12,7 +12,11 @@
 
 <p align="center">
   <b>按下 Tab，让下一句话自己长出来。</b><br>
-  DSH Web GUI 输入框的「幽灵补全」：本地词库即时补全 + 可选模型整句预测 + 回合建议；一次实现，多端复用。
+  DSH Web GUI 与 OpenCode TUI 的「幽灵补全」：本地词库即时补全 + 可选模型整句预测 + 回合建议；一次实现，多端复用。
+</p>
+
+<p align="center">
+  支持 <b>DSH Web GUI</b> · <b>OpenCode TUI</b>（内联 ghost text + <code>/super-vibe-bot</code> 设置页） · VS Code · MCP（Codex / Claude Code）
 </p>
 
 <p align="center">
@@ -202,6 +206,24 @@ npx -y github:cyc-uxt/super-vibe-bot -- --target dsh --profile <profile 名> --a
 ```
 
 `--target` 可取 `dsh | mcp | vscode | opencode | all`；装完重启 DSH。
+
+## OpenCode
+
+0.11.0 起支持 **OpenCode TUI**：输入框内联 ghost text、`/super-vibe-bot` 设置页、模型选择、外部词库导入。
+
+1. 在 `opencode.json` / `opencode.jsonc`（TUI 用 `cli.json`）的 `plugins` 里加入本仓库的适配目录：
+   ```jsonc
+   {
+     "$schema": "https://opencode.ai/config.json",
+     "plugins": ["<本仓库路径>/adapters/opencode"]
+   }
+   ```
+2. 重启 OpenCode（或让插件热重载）。
+3. 在输入框写几句草稿，暂停后出现灰字：`Tab` 接受、`Shift+Tab` 换一条、`Esc` 忽略；
+   `/super-vibe-bot` 打开设置页。
+
+适配目标是 OpenCode 2.1.4（CLI/TUI）；细节和已知限制见
+[adapters/opencode/README.md](adapters/opencode/README.md)。
 
 ## 使用
 

@@ -12,8 +12,12 @@
 
 <p align="center">
   <b>Press Tab. Let the next sentence write itself.</b><br>
-  Ghost-text completion for the DSH Web GUI composer: instant local dictionary completion,
+  Ghost-text completion for the DSH Web GUI and OpenCode TUI: instant local dictionary completion,
   optional whole-sentence model prediction, and turn suggestions — one implementation, many hosts.
+</p>
+
+<p align="center">
+  Supports <b>DSH Web GUI</b> · <b>OpenCode TUI</b> (inline ghost text + <code>/super-vibe-bot</code> settings) · VS Code · MCP (Codex / Claude Code)
 </p>
 
 <p align="center">
@@ -217,6 +221,26 @@ npx -y github:cyc-uxt/super-vibe-bot -- --target dsh --profile <profile-name> --
 ```
 
 `--target` accepts `dsh | mcp | vscode | opencode | all`; restart DSH afterwards.
+
+## OpenCode
+
+Since 0.11.0 the plugin also supports the **OpenCode TUI**: inline ghost text, a `/super-vibe-bot`
+settings page, model selection, and external dictionary import.
+
+1. Add the adapter directory to `plugins` in `opencode.json` / `opencode.jsonc`
+   (use `cli.json` for the TUI):
+   ```jsonc
+   {
+     "$schema": "https://opencode.ai/config.json",
+     "plugins": ["<path-to-this-repo>/adapters/opencode"]
+   }
+   ```
+2. Restart OpenCode (or let it hot-reload the plugin).
+3. Type a draft; after a pause a pale ghost appears: `Tab` accepts, `Shift+Tab` cycles, `Esc` dismisses.
+   `/super-vibe-bot` opens the settings page.
+
+Targeted at OpenCode 2.1.4 (CLI/TUI); details and known limits are in
+[adapters/opencode/README.md](adapters/opencode/README.md).
 
 ## Usage
 
