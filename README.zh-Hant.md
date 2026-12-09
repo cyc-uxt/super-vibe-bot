@@ -20,10 +20,6 @@
 </p>
 
 <p align="center">
-  界面语言：简体中文 · 繁體中文 · English · 日本語 · 한국어 · Français · Deutsch · Türkçe · فارسی · Español
-</p>
-
-<p align="center">
   <b>按下 Tab，讓下一句話自己長出來。</b><br>
   DSH Web GUI 與 OpenCode TUI 的「幽靈補全」：本地詞庫即時補全 + 可選模型整句預測 + 回合建議；一次實作，多端重用。
 </p>
@@ -55,26 +51,6 @@
   <img src="docs/demo/opencode/thinking.png" alt="OpenCode TUI：預測思考中" width="400">
   <img src="docs/demo/opencode/wrap-next-line.png" alt="OpenCode TUI：超寬候選自動換行" width="400">
 </p>
-
-## 介面語言
-
-外掛自己的介面（設定卡片 / OpenCode 設定頁）可在十種語言間切換，與宿主和作業系統互不影響：
-
-| 語言 | 標記 | 說明 |
-|---|---|---|
-| 簡體中文 | `zh-Hans` | `zh` 瀏覽器預設 |
-| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
-| English | `en` | 不支援的語言回退到這裡 |
-| 日本語 | `ja` | |
-| 한국어 | `ko` | |
-| Français | `fr` | |
-| Deutsch | `de` | |
-| Türkçe | `tr` | |
-| فارسی | `fa` | 自動 RTL 版面 |
-| Español | `es` | |
-
-在 **設定 → 外掛 → `super-vibe-bot` → 語言** 裡切換。首次執行跟隨瀏覽器語言，之後依本機儲存的選擇；
-只影響外掛自己的介面——宿主介面、系統語言、模型輸出語言都不變。
 
 ## 功能
 
@@ -343,6 +319,26 @@ npm test        # 106 条断言 + 客户端冒烟（含产物新鲜度与架构�
 ```
 
 宿主半是原生 ESM，改完不需要建置。
+
+## 介面語言
+
+外掛自己的介面（設定卡片 / OpenCode 設定頁）可在十種語言間切換，與宿主和作業系統互不影響：
+
+| 語言 | 標記 | 說明 |
+|---|---|---|
+| 簡體中文 | `zh-Hans` | `zh` 瀏覽器預設 |
+| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
+| English | `en` | 不支援的語言回退到這裡 |
+| 日本語 | `ja` | |
+| 한국어 | `ko` | |
+| Français | `fr` | |
+| Deutsch | `de` | |
+| Türkçe | `tr` | |
+| فارسی | `fa` | 自動 RTL 版面 |
+| Español | `es` | |
+
+在 **設定 → 外掛 → `super-vibe-bot` → 語言** 裡切換。首次執行跟隨瀏覽器語言，之後依本機儲存的選擇；
+只影響外掛自己的介面——宿主介面、系統語言、模型輸出語言都不變。
 
 ## 開源授權條款
 

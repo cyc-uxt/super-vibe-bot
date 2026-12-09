@@ -20,10 +20,6 @@
 </p>
 
 <p align="center">
-  Interface languages: 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Français · Deutsch · Türkçe · فارسی · Español
-</p>
-
-<p align="center">
   <b>Press Tab. Let the next sentence write itself.</b><br>
   Ghost-text completion for the DSH Web GUI and OpenCode TUI: instant local dictionary completion,
   optional whole-sentence model prediction, and turn suggestions — one implementation, many hosts.
@@ -59,28 +55,6 @@
   <img src="docs/demo/opencode/thinking.png" alt="OpenCode TUI: prediction is thinking" width="400">
   <img src="docs/demo/opencode/wrap-next-line.png" alt="OpenCode TUI: long candidate wraps automatically" width="400">
 </p>
-
-## Interface languages
-
-The plugin's own UI — the settings card (and the OpenCode settings page) — switches between ten languages
-independently of the host and the operating system:
-
-| Language | Tag | Notes |
-|---|---|---|
-| 简体中文 | `zh-Hans` | default for `zh` browsers |
-| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
-| English | `en` | fallback for unsupported browser languages |
-| 日本語 | `ja` | |
-| 한국어 | `ko` | |
-| Français | `fr` | |
-| Deutsch | `de` | |
-| Türkçe | `tr` | |
-| فارسی | `fa` | right-to-left layout |
-| Español | `es` | |
-
-Switch it at **Settings → Plugins → `super-vibe-bot` → Language**. The first run follows the browser
-language; the choice is stored per machine. Only the plugin's own UI changes — the host UI, the OS
-language and the language the model writes in are untouched.
 
 ## Features
 
@@ -366,6 +340,28 @@ npm test        # 106 assertions + client smoke (includes artifact freshness and
 ```
 
 The host half is plain ESM and needs no build.
+
+## Interface languages
+
+The plugin's own UI — the settings card (and the OpenCode settings page) — switches between ten languages
+independently of the host and the operating system:
+
+| Language | Tag | Notes |
+|---|---|---|
+| 简体中文 | `zh-Hans` | default for `zh` browsers |
+| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
+| English | `en` | fallback for unsupported browser languages |
+| 日本語 | `ja` | |
+| 한국어 | `ko` | |
+| Français | `fr` | |
+| Deutsch | `de` | |
+| Türkçe | `tr` | |
+| فارسی | `fa` | right-to-left layout |
+| Español | `es` | |
+
+Switch it at **Settings → Plugins → `super-vibe-bot` → Language**. The first run follows the browser
+language; the choice is stored per machine. Only the plugin's own UI changes — the host UI, the OS
+language and the language the model writes in are untouched.
 
 ## License
 

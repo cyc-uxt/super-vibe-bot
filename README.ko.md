@@ -20,10 +20,6 @@
 </p>
 
 <p align="center">
-  인터페이스 언어: 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Français · Deutsch · Türkçe · فارسی · Español
-</p>
-
-<p align="center">
   <b>Tab을 누르세요. 다음 문장이 스스로 쓰입니다.</b><br>
   DSH Web GUI와 OpenCode TUI를 위한 고스트 텍스트 자동완성: 지연 없는 로컬 사전 자동완성,
   선택 사항인 모델 전체 문장 예측, 그리고 턴 제안 — 하나의 구현, 여러 호스트.
@@ -59,28 +55,6 @@
   <img src="docs/demo/opencode/thinking.png" alt="OpenCode TUI: 예측이 생각 중" width="400">
   <img src="docs/demo/opencode/wrap-next-line.png" alt="OpenCode TUI: 긴 후보가 자동으로 줄바꿈" width="400">
 </p>
-
-## 인터페이스 언어
-
-플러그인 자체 UI(설정 카드, 그리고 OpenCode 설정 페이지)는 호스트와 운영체제와 무관하게
-열 가지 언어 사이를 전환합니다:
-
-| 언어 | 태그 | 비고 |
-|---|---|---|
-| 简体中文 | `zh-Hans` | `zh` 브라우저의 기본값 |
-| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
-| English | `en` | 지원하지 않는 브라우저 언어의 폴백 |
-| 日本語 | `ja` | |
-| 한국어 | `ko` | |
-| Français | `fr` | |
-| Deutsch | `de` | |
-| Türkçe | `tr` | |
-| فارسی | `fa` | 오른쪽에서 왼쪽으로 쓰는 레이아웃 |
-| Español | `es` | |
-
-**설정 → 플러그인 → `super-vibe-bot` → 언어**에서 전환합니다. 첫 실행은 브라우저 언어를 따르고,
-선택한 값은 이 컴퓨터에 저장됩니다. 플러그인 자체 UI만 바뀌며 — 호스트 UI, OS 언어, 모델이 쓰는
-언어는 그대로입니다.
 
 ## 기능
 
@@ -361,6 +335,28 @@ npm test        # 106 assertions + client smoke (includes artifact freshness and
 ```
 
 호스트 쪽은 순수 ESM이며 빌드가 필요 없습니다.
+
+## 인터페이스 언어
+
+플러그인 자체 UI(설정 카드, 그리고 OpenCode 설정 페이지)는 호스트와 운영체제와 무관하게
+열 가지 언어 사이를 전환합니다:
+
+| 언어 | 태그 | 비고 |
+|---|---|---|
+| 简体中文 | `zh-Hans` | `zh` 브라우저의 기본값 |
+| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
+| English | `en` | 지원하지 않는 브라우저 언어의 폴백 |
+| 日本語 | `ja` | |
+| 한국어 | `ko` | |
+| Français | `fr` | |
+| Deutsch | `de` | |
+| Türkçe | `tr` | |
+| فارسی | `fa` | 오른쪽에서 왼쪽으로 쓰는 레이아웃 |
+| Español | `es` | |
+
+**설정 → 플러그인 → `super-vibe-bot` → 언어**에서 전환합니다. 첫 실행은 브라우저 언어를 따르고,
+선택한 값은 이 컴퓨터에 저장됩니다. 플러그인 자체 UI만 바뀌며 — 호스트 UI, OS 언어, 모델이 쓰는
+언어는 그대로입니다.
 
 ## 라이선스
 

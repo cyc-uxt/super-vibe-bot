@@ -20,10 +20,6 @@
 </p>
 
 <p align="center">
-  Idiomas de la interfaz: 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Français · Deutsch · Türkçe · فارسی · Español
-</p>
-
-<p align="center">
   <b>Pulsa Tab. Deja que la siguiente frase se escriba sola.</b><br>
   Finalización con texto fantasma para la DSH Web GUI y la OpenCode TUI: finalización instantánea con el diccionario local,
   predicción opcional de frases completas con el modelo y sugerencias de turno; una sola implementación, muchos hosts.
@@ -59,28 +55,6 @@
   <img src="docs/demo/opencode/thinking.png" alt="OpenCode TUI: la predicción está pensando" width="400">
   <img src="docs/demo/opencode/wrap-next-line.png" alt="OpenCode TUI: un candidato largo se ajusta automáticamente" width="400">
 </p>
-
-## Idiomas de la interfaz
-
-La interfaz propia del plugin — la tarjeta de ajustes (y la página de ajustes de OpenCode) — cambia entre diez idiomas
-con independencia del host y del sistema operativo:
-
-| Idioma | Etiqueta | Notas |
-|---|---|---|
-| 简体中文 | `zh-Hans` | predeterminado para navegadores `zh` |
-| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
-| English | `en` | alternativa para idiomas de navegador no compatibles |
-| 日本語 | `ja` | |
-| 한국어 | `ko` | |
-| Français | `fr` | |
-| Deutsch | `de` | |
-| Türkçe | `tr` | |
-| فارسی | `fa` | diseño de derecha a izquierda |
-| Español | `es` | |
-
-Cámbialo en **Ajustes → Plugins → `super-vibe-bot` → Idioma**. La primera ejecución sigue el idioma del
-navegador; la elección se guarda por máquina. Solo cambia la interfaz propia del plugin: la interfaz del host, el idioma
-del sistema operativo y el idioma en el que escribe el modelo no se tocan.
 
 ## Funciones
 
@@ -366,6 +340,28 @@ npm test        # 106 assertions + client smoke (includes artifact freshness and
 ```
 
 El lado del host es ESM puro y no necesita compilación.
+
+## Idiomas de la interfaz
+
+La interfaz propia del plugin — la tarjeta de ajustes (y la página de ajustes de OpenCode) — cambia entre diez idiomas
+con independencia del host y del sistema operativo:
+
+| Idioma | Etiqueta | Notas |
+|---|---|---|
+| 简体中文 | `zh-Hans` | predeterminado para navegadores `zh` |
+| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
+| English | `en` | alternativa para idiomas de navegador no compatibles |
+| 日本語 | `ja` | |
+| 한국어 | `ko` | |
+| Français | `fr` | |
+| Deutsch | `de` | |
+| Türkçe | `tr` | |
+| فارسی | `fa` | diseño de derecha a izquierda |
+| Español | `es` | |
+
+Cámbialo en **Ajustes → Plugins → `super-vibe-bot` → Idioma**. La primera ejecución sigue el idioma del
+navegador; la elección se guarda por máquina. Solo cambia la interfaz propia del plugin: la interfaz del host, el idioma
+del sistema operativo y el idioma en el que escribe el modelo no se tocan.
 
 ## Licencia
 

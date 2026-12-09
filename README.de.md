@@ -20,10 +20,6 @@
 </p>
 
 <p align="center">
-  Interface languages: 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Français · Deutsch · Türkçe · فارسی · Español
-</p>
-
-<p align="center">
   <b>Tab drücken. Lass den nächsten Satz sich selbst schreiben.</b><br>
   Ghost-Text-Vervollständigung für die DSH Web GUI und die OpenCode TUI: sofortige Vervollständigung aus dem
   lokalen Wörterbuch, optionale Ganzsatz-Vorhersage durch das Modell und Turn-Vorschläge — eine
@@ -60,29 +56,6 @@
   <img src="docs/demo/opencode/thinking.png" alt="OpenCode TUI: die Vorhersage denkt gerade" width="400">
   <img src="docs/demo/opencode/wrap-next-line.png" alt="OpenCode TUI: ein langer Kandidat bricht automatisch um" width="400">
 </p>
-
-## Oberflächensprachen
-
-Die eigene Oberfläche des Plugins — die Einstellungs-Karte (und die OpenCode-Einstellungsseite) — wechselt
-unabhängig vom Host und vom Betriebssystem zwischen zehn Sprachen:
-
-| Sprache | Tag | Hinweise |
-|---|---|---|
-| 简体中文 | `zh-Hans` | Standard für `zh`-Browser |
-| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
-| English | `en` | Rückfalloption für nicht unterstützte Browsersprachen |
-| 日本語 | `ja` | |
-| 한국어 | `ko` | |
-| Français | `fr` | |
-| Deutsch | `de` | |
-| Türkçe | `tr` | |
-| فارسی | `fa` | Rechts-nach-links-Layout |
-| Español | `es` | |
-
-Umschalten unter **Einstellungen → Plugins → `super-vibe-bot` → Sprache**. Der erste Start folgt der
-Browsersprache; die Auswahl wird pro Rechner gespeichert. Geändert wird nur die Oberfläche des Plugins —
-die Host-Oberfläche, die Sprache des Betriebssystems und die Sprache, in der das Modell schreibt, bleiben
-unberührt.
 
 ## Funktionen
 
@@ -371,6 +344,29 @@ npm test        # 106 assertions + client smoke (includes artifact freshness and
 ```
 
 Die Host-Hälfte ist reines ESM und braucht keinen Build.
+
+## Oberflächensprachen
+
+Die eigene Oberfläche des Plugins — die Einstellungs-Karte (und die OpenCode-Einstellungsseite) — wechselt
+unabhängig vom Host und vom Betriebssystem zwischen zehn Sprachen:
+
+| Sprache | Tag | Hinweise |
+|---|---|---|
+| 简体中文 | `zh-Hans` | Standard für `zh`-Browser |
+| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
+| English | `en` | Rückfalloption für nicht unterstützte Browsersprachen |
+| 日本語 | `ja` | |
+| 한국어 | `ko` | |
+| Français | `fr` | |
+| Deutsch | `de` | |
+| Türkçe | `tr` | |
+| فارسی | `fa` | Rechts-nach-links-Layout |
+| Español | `es` | |
+
+Umschalten unter **Einstellungen → Plugins → `super-vibe-bot` → Sprache**. Der erste Start folgt der
+Browsersprache; die Auswahl wird pro Rechner gespeichert. Geändert wird nur die Oberfläche des Plugins —
+die Host-Oberfläche, die Sprache des Betriebssystems und die Sprache, in der das Modell schreibt, bleiben
+unberührt.
 
 ## Lizenz
 

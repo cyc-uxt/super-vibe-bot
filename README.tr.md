@@ -20,10 +20,6 @@
 </p>
 
 <p align="center">
-  Interface languages: 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Français · Deutsch · Türkçe · فارسی · Español
-</p>
-
-<p align="center">
   <b>Tab'a basın. Bırakın sonraki cümle kendini yazsın.</b><br>
   DSH Web GUI ve OpenCode TUI için hayalet metin tamamlama: anında yerel sözlük tamamlama,
   isteğe bağlı tam cümle model tahmini ve tur önerileri — tek uygulama, birçok ana makine.
@@ -59,28 +55,6 @@
   <img src="docs/demo/opencode/thinking.png" alt="OpenCode TUI: tahmin düşünüyor" width="400">
   <img src="docs/demo/opencode/wrap-next-line.png" alt="OpenCode TUI: uzun aday otomatik olarak sonraki satıra kayar" width="400">
 </p>
-
-## Arayüz dilleri
-
-Eklentinin kendi arayüzü — ayarlar kartı (ve OpenCode ayarlar sayfası) — ana makineden ve işletim
-sisteminden bağımsız olarak on dil arasında geçiş yapar:
-
-| Dil | Etiket | Notlar |
-|---|---|---|
-| 简体中文 | `zh-Hans` | `zh` tarayıcıları için varsayılan |
-| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
-| English | `en` | desteklenmeyen tarayıcı dilleri için geri dönüş |
-| 日本語 | `ja` | |
-| 한국어 | `ko` | |
-| Français | `fr` | |
-| Deutsch | `de` | |
-| Türkçe | `tr` | |
-| فارسی | `fa` | sağdan sola yerleşim |
-| Español | `es` | |
-
-Bunu **Ayarlar → Eklentiler → `super-vibe-bot` → Dil** yolundan değiştirin. İlk çalıştırma tarayıcı
-dilini izler; seçim makine başına saklanır. Yalnızca eklentinin kendi arayüzü değişir — ana makine
-arayüzü, işletim sistemi dili ve modelin yazdığı dil dokunulmadan kalır.
 
 ## Özellikler
 
@@ -366,6 +340,28 @@ npm test        # 106 assertions + client smoke (includes artifact freshness and
 ```
 
 Ana makine yarısı düz ESM'dir ve derleme gerektirmez.
+
+## Arayüz dilleri
+
+Eklentinin kendi arayüzü — ayarlar kartı (ve OpenCode ayarlar sayfası) — ana makineden ve işletim
+sisteminden bağımsız olarak on dil arasında geçiş yapar:
+
+| Dil | Etiket | Notlar |
+|---|---|---|
+| 简体中文 | `zh-Hans` | `zh` tarayıcıları için varsayılan |
+| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
+| English | `en` | desteklenmeyen tarayıcı dilleri için geri dönüş |
+| 日本語 | `ja` | |
+| 한국어 | `ko` | |
+| Français | `fr` | |
+| Deutsch | `de` | |
+| Türkçe | `tr` | |
+| فارسی | `fa` | sağdan sola yerleşim |
+| Español | `es` | |
+
+Bunu **Ayarlar → Eklentiler → `super-vibe-bot` → Dil** yolundan değiştirin. İlk çalıştırma tarayıcı
+dilini izler; seçim makine başına saklanır. Yalnızca eklentinin kendi arayüzü değişir — ana makine
+arayüzü, işletim sistemi dili ve modelin yazdığı dil dokunulmadan kalır.
 
 ## Lisans
 

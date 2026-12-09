@@ -20,10 +20,6 @@
 </p>
 
 <p align="center">
-  Interface languages: 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Français · Deutsch · Türkçe · فارسی · Español
-</p>
-
-<p align="center">
   <b>Tab を押そう。次の一文は、勝手に書かれる。</b><br>
   DSH Web GUI と OpenCode TUI のためのゴーストテキスト補完：即座に効くローカル辞書補完、
   任意で使える文単位のモデル予測、そしてターン提案 — ひとつの実装で、多くのホストに。
@@ -59,28 +55,6 @@
   <img src="docs/demo/opencode/thinking.png" alt="OpenCode TUI：予測中（thinking）" width="400">
   <img src="docs/demo/opencode/wrap-next-line.png" alt="OpenCode TUI：長い候補は自動で折り返す" width="400">
 </p>
-
-## インターフェース言語
-
-プラグイン自身の UI — 設定カード（および OpenCode の設定ページ）— は、ホストや OS とは独立して
-10 言語を切り替えられます：
-
-| 言語 | タグ | 備考 |
-|---|---|---|
-| 简体中文 | `zh-Hans` | `zh` ブラウザの既定 |
-| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
-| English | `en` | 未対応のブラウザ言語に対するフォールバック |
-| 日本語 | `ja` | |
-| 한국어 | `ko` | |
-| Français | `fr` | |
-| Deutsch | `de` | |
-| Türkçe | `tr` | |
-| فارسی | `fa` | 右から左（RTL）レイアウト |
-| Español | `es` | |
-
-**設定 → プラグイン → `super-vibe-bot` → 言語**で切り替えます。初回はブラウザの言語に従い、
-選択内容はマシンごとに保存されます。変わるのはプラグイン自身の UI だけで、ホストの UI、OS の言語、
-モデルが書き出す言語はそのままです。
 
 ## 機能
 
@@ -366,6 +340,28 @@ npm test        # 106 assertions + client smoke (includes artifact freshness and
 ```
 
 ホスト側は素の ESM で、ビルドは不要です。
+
+## インターフェース言語
+
+プラグイン自身の UI — 設定カード（および OpenCode の設定ページ）— は、ホストや OS とは独立して
+10 言語を切り替えられます：
+
+| 言語 | タグ | 備考 |
+|---|---|---|
+| 简体中文 | `zh-Hans` | `zh` ブラウザの既定 |
+| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
+| English | `en` | 未対応のブラウザ言語に対するフォールバック |
+| 日本語 | `ja` | |
+| 한국어 | `ko` | |
+| Français | `fr` | |
+| Deutsch | `de` | |
+| Türkçe | `tr` | |
+| فارسی | `fa` | 右から左（RTL）レイアウト |
+| Español | `es` | |
+
+**設定 → プラグイン → `super-vibe-bot` → 言語**で切り替えます。初回はブラウザの言語に従い、
+選択内容はマシンごとに保存されます。変わるのはプラグイン自身の UI だけで、ホストの UI、OS の言語、
+モデルが書き出す言語はそのままです。
 
 ## ライセンス
 
