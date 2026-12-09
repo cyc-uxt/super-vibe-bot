@@ -42,7 +42,7 @@ export async function attemptPredict(llm, route, messages, context, controller, 
         stream = prepared.stream(Object.assign({}, prepared.config, {
           messages,
           system: systemText,
-          purpose: 'ghost-completion',
+          purpose: 'super-vibe-bot',
           sessionId: sessionIdOrFallback(context),
           signal: controller.signal,
         }))
@@ -90,7 +90,7 @@ export async function attemptPredict(llm, route, messages, context, controller, 
 /* 设置页里选定的 provider/model 随请求发来; 先试它, 失败再回落到默认路由 */
 /* opencode-go 等 provider 强制要求会话标识(x-opencode-session), 缺了直接 400。
    客户端会带真实 sessionId; 万一没带, 用进程内稳定的兜底 id 而不是空值。 */
-const FALLBACK_SESSION_ID = 'ghost-completion-' + randomUUID()
+const FALLBACK_SESSION_ID = 'super-vibe-bot-' + randomUUID()
 
 export function sessionIdOrFallback(context) {
   const fromContext = sessionIdOf(context)

@@ -7,7 +7,7 @@ GC.define("bridge", function (require) {
   const { harvestTranscriptFrom } = require('context')
   const { diagState, suggestDiag, refs } = runtime
 /* ---- 个人词包导出/导入 (数据飞轮的个人层/社区层最小通道) ----
-   控制台入口: window.__ghostCompletion.exportPack() 下载 ghost-pack.json;
+   控制台入口: window.__superVibeBot.exportPack() 下载 ghost-pack.json;
    importPack(fileOrJson) 合并 popularity/learned(计数取 max, 去重)。
    共享完整词库请把 pack 文件放进插件包的 packs/ 目录(服务端自动加载)。 */
 
@@ -73,7 +73,7 @@ const bridgeDescriptor = {
   }),
 }
 try {
-  Object.defineProperty(window, '__ghostCompletion', bridgeDescriptor)
+  Object.defineProperty(window, '__superVibeBot', bridgeDescriptor)
 } catch (error) {
   void error
 }

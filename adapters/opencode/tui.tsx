@@ -396,7 +396,7 @@ function parseCandidates(raw, draft) {
 }
 
 export default Plugin.define({
-  id: "ghost-completion.tui",
+  id: "super-vibe-bot.tui",
   setup(context) {
     const [settings, updateSettings] = context.storage.store("settings", { initial: INITIAL })
 
@@ -498,11 +498,11 @@ export default Plugin.define({
       if (!renderer?.root) return
       try {
         if (ghostNode === null) {
-          ghostNode = makeGhostNode(renderer, "ghost-completion.inline")
+          ghostNode = makeGhostNode(renderer, "super-vibe-bot.inline")
           renderer.root.add(ghostNode)
         }
         if (ghostWrapNode === null) {
-          ghostWrapNode = makeGhostNode(renderer, "ghost-completion.wrap")
+          ghostWrapNode = makeGhostNode(renderer, "super-vibe-bot.wrap")
           renderer.root.add(ghostWrapNode)
         }
       } catch (error) {

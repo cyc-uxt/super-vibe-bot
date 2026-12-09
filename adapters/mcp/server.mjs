@@ -70,7 +70,8 @@ const textResult = (text) => ({ content: [{ type: 'text', text }] })
 /* 0.10.x clients still call ghost_*; keep them as deprecated aliases for one
    release so an existing Codex/Claude config does not break mid-session.
    They are intentionally not listed in tools/list; canonical names are the
-   super_vibe_bot_* tools. Remove this map in 0.12.0. */
+   super_vibe_bot_* tools. 0.12.0 is rename-only, so the planned alias removal
+   moved to 0.13.0 — keep the map until then. */
 const LEGACY_TOOL_ALIASES = {
   ghost_complete: 'super_vibe_bot_complete',
   ghost_dicts: 'super_vibe_bot_dicts',

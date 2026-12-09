@@ -14,7 +14,7 @@ export const PKG_DIR = path.dirname(path.dirname(SERVER_DIR))
 export const DICTS_PATH = path.join(PKG_DIR, 'assets', 'builtin-dicts.json')
 export const PACKS_DIR = path.join(PKG_DIR, 'packs')
 
-export const ROUTE_PREFIX = '/dsh-ghost-completion/api'
+export const ROUTE_PREFIX = '/super-vibe-bot/api'
 
 /** One full sentence per call: the composer already has an IME for single words. */
 export const PREDICT_MAX_PREFIX = 400

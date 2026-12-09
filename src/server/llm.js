@@ -24,11 +24,11 @@ export function bindLlm(ctx) {
       }
       if (candidate !== undefined && candidate !== null && typeof candidate.stream === 'function') {
         llmService = candidate
-        console.info('[dsh-ghost-completion] harness llm service bound; model prediction enabled')
+        console.info('[super-vibe-bot] harness llm service bound; model prediction enabled')
       }
     })
   } catch (error) {
-    console.warn('[dsh-ghost-completion] llm injection unavailable: ' + (error instanceof Error ? error.message : String(error)))
+    console.warn('[super-vibe-bot] llm injection unavailable: ' + (error instanceof Error ? error.message : String(error)))
   }
 }
 
@@ -36,7 +36,7 @@ export function resolveLlm() {
   if (llmService !== null) return llmService
   if (!llmWarned) {
     llmWarned = true
-    console.warn('[dsh-ghost-completion] harness llm service not resolvable; model prediction stays off (dictionary tier unaffected)')
+    console.warn('[super-vibe-bot] harness llm service not resolvable; model prediction stays off (dictionary tier unaffected)')
   }
   return null
 }

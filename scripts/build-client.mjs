@@ -65,7 +65,7 @@ export function build() {
   if (missing.size > 0) throw new Error(`unknown client module(s): ${[...missing].join(', ')}`)
 
   return `/**
- * dsh-ghost-completion — client half (GENERATED — do not edit).
+ * super-vibe-bot — client half (GENERATED — do not edit).
  *
  * Source of truth: src/client/*.js (one concern per file) + src/shared/engine.js.
  * Rebuild with: npm run build
@@ -80,7 +80,7 @@ export function build() {
  * and cycles the rest; ESC dismisses until typing resumes.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-ghost-completion',
+  id: 'super-vibe-bot',
   factory: (hostRequire) => {
     const GC = (function () {
       const definitions = Object.create(null)

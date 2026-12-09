@@ -25,7 +25,7 @@ async function runProbeOnce(llm, variant, prompt, probeSessionId, routeOverride)
     if (variant === 'plain') {
       stream = llm.stream({ provider, model, messages, signal: controller.signal })
     } else if (variant === 'plain-harness-msg') {
-      const harnessMessages = [{ id: randomUUID(), role: 'user', content: [{ type: 'text', text: prompt }], source: { kind: 'ghost-completion' } }]
+      const harnessMessages = [{ id: randomUUID(), role: 'user', content: [{ type: 'text', text: prompt }], source: { kind: 'super-vibe-bot' } }]
       stream = llm.stream({ provider, model, messages: harnessMessages, signal: controller.signal })
     } else if (variant === 'stream-system') {
       stream = llm.stream({ provider, model, messages, system: '你是一个简洁的助手。', signal: controller.signal })
@@ -39,7 +39,7 @@ async function runProbeOnce(llm, variant, prompt, probeSessionId, routeOverride)
       if (variant === 'prepare-session' || variant === 'prepare-session-real') {
         options.system = '你是一个简洁的助手。'
         options.sessionId = variant === 'prepare-session-real' ? (typeof probeSessionId === 'string' && probeSessionId !== '' ? probeSessionId : 'ghost-probe') : 'ghost-probe'
-        options.purpose = 'ghost-completion'
+        options.purpose = 'super-vibe-bot'
       }
       stream = prepared.stream(options)
     }

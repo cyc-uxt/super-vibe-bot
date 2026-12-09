@@ -21,7 +21,7 @@ export function isPredictInFlight() {
 export function resetStalePredictLock() {
   if (inFlight !== true) return
   if (startedAt > 0 && Date.now() - startedAt < PREDICT_TIMEOUT_MS + 5_000) return
-  console.warn('[dsh-ghost-completion] predict lock stale, resetting')
+  console.warn('[super-vibe-bot] predict lock stale, resetting')
   inFlight = false
   startedAt = 0
   controller = null

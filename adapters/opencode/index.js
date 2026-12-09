@@ -28,7 +28,7 @@ const SERVER = path.join(HERE, '..', 'mcp', 'server.mjs')
 const NODE = /node(\.exe)?$/i.test(process.execPath ?? '') ? process.execPath : 'node'
 
 export default Plugin.define({
-  id: 'ghost-completion',
+  id: 'super-vibe-bot',
   async setup(ctx) {
     /* Auto-register the MCP server: four tools show up without editing
        opencode.json by hand. `disabled` (not `enabled`) is the v2 field. */

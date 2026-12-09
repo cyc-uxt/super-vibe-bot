@@ -55,7 +55,7 @@ test('--apply copies exactly the runtime files into --dir', () => {
     assert.equal(existsSync(path.join(dir, '.git')), false)
     assert.equal(existsSync(path.join(dir, 'tests')), false)
     const manifest = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'))
-    assert.equal(manifest.name, 'dsh-ghost-completion')
+    assert.equal(manifest.name, 'super-vibe-bot')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

@@ -1,5 +1,5 @@
 /**
- * dsh-ghost-completion — host half entry (plain JavaScript, no build step).
+ * super-vibe-bot — host half entry (plain JavaScript, no build step).
  *
  * The Node half is split by responsibility under src/server/:
  *
@@ -29,7 +29,7 @@ import { mergePacks, textOf } from './server/packs.js'
 import { normalizeForCompare, parseCandidates, questionizeToAction } from './server/candidates.js'
 import { buildAttemptRoutes, fallbackPolicyOf } from './server/predict-route.js'
 
-export const name = 'dsh-ghost-completion'
+export const name = 'super-vibe-bot'
 export const inject = ['webServer']
 
 /* Test seam: pure helpers for the Node test suite (no side effects). */
@@ -47,6 +47,6 @@ export function apply(ctx) {
   bindLlm(ctx)
   ctx.effect(
     () => ctx.webServer.register({ kind: 'prefix', path: ROUTE_PREFIX, handler: handle }),
-    'dsh-ghost-completion: /dsh-ghost-completion/api dicts+predict routes',
+    'super-vibe-bot: /super-vibe-bot/api dicts+predict routes',
   )
 }

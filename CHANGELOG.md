@@ -3,6 +3,42 @@
 本插件的版本记录：每个版本解决了什么问题、新增了什么能力。
 格式参考 Keep a Changelog，版本号遵循语义化（`主.次.修订`）。
 
+## [0.12.0] — 2026-12-09 — 改名 super-vibe-bot
+
+**只改名，不改行为**：预测、虚影、设置页、计费策略、OpenCode TUI、MCP 工具名都没有变化。
+
+### 变更
+
+- 包名 / 仓库 / 插件 id：`dsh-ghost-completion` → `super-vibe-bot`。
+- 随之一并改名（都是“名字”，不是新功能）：
+  - 插件管理里显示的 loader 模块名、bundle 行 `id`/`name`、客户端模块 id
+  - API 路由前缀 `/super-vibe-bot/api/*`
+  - 调试桥 `window.__superVibeBot`
+  - localStorage 前缀 `super-vibe-bot.*`
+  - 设置卡片 key、locale 标题（Super Vibe Bot）
+  - 安装器 bin（`super-vibe-bot-install`）、默认安装目录
+  - 适配器包名：`opencode-super-vibe-bot`、`super-vibe-bot-vscode`、VS Code 配置键 `superVibeBot.*`
+- **浏览器端旧状态自动迁移**：首次加载把 `dsh-ghost-completion.*` 复制到 `super-vibe-bot.*`
+  （学习词库 / 导入词库 / 键位 / 分层开关 / 路由选择），新键已存在则不覆盖。
+
+### 说明
+
+- 0.11.0 里预告“0.12.0 移除 MCP 工具别名”顺延到 **0.13.0**；本版保留 `ghost_*` 别名，
+  旧 MCP 客户端不会中断。
+- 测试数量不变（101 项 + 客户端冒烟，含新增的迁移断言）。
+
+### 升级（breaking：包名变了）
+
+旧版本不能“原地升级”，需要重装一次：
+
+```bash
+dsh plugin --profile <profile 名> remove dsh-ghost-completion
+dsh plugin --profile <profile 名> add <本目录路径或仓库链接>
+```
+
+或者重跑一键安装器。装完重启 DSH；浏览器端状态会被插件自动迁移，不需要重新配置。
+完整说明见 `docs/MIGRATION-0.12.0.md`。
+
 ## [0.11.0] — 2026-12-06 — OpenCode TUI 适配 + MCP 命名统一
 
 ### 新增

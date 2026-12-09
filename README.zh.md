@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.11.0" src="https://img.shields.io/badge/version-0.11.0-2ea44f">
+  <img alt="version 0.12.0" src="https://img.shields.io/badge/version-0.12.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -21,8 +21,10 @@
 
 > 24 秒演示（GIF 自动循环）：敲半句 → 淡蓝虚影接上下一句 → **Tab** 接受 / 再按 **Tab** 换下一条 / **Esc** 先收起。
 
-> 仓库名已改为 `super-vibe-bot`；0.11.0 已统一 MCP server / 工具名为 `super-vibe-bot-mcp` / `super_vibe_bot_*`；
-> 包内的 `dsh-ghost-completion` 标识（包名 / 插件 id / API 路由 / localStorage 前缀）仍保留，后续版本再迁移。
+> 仓库、npm 包名与插件 id 自 0.12.0 起统一为 `super-vibe-bot`。
+> 0.11.0 已统一 MCP server / 工具名为 `super-vibe-bot-mcp` / `super_vibe_bot_*`；
+> 0.12.0 把包内标识（包名 / 插件 id / API 路由 / localStorage 前缀）一并改名，并自动迁移浏览器端状态——
+> **只改名，行为不变**。从 ≤ 0.11.x 升级需要重装一次（见「安装」）。
 > 本仓库是**模块化版本**（服务端 / 客户端 / 共享引擎拆分，客户端由构建产物提供）；
 > 旧版单文件实现见 [cyc-uxt/super-vibe-bot-legacy](https://github.com/cyc-uxt/super-vibe-bot-legacy)。
 
@@ -160,7 +162,7 @@ DSH 里的虚影只是其中一端；本地词库管线是独立的，其它宿�
 
 ### 本机数据清单（全部在浏览器 localStorage）
 
-| 键（当前前缀 `dsh-ghost-completion.`） | 内容 | 上限 |
+| 键（当前前缀 `super-vibe-bot.`） | 内容 | 上限 |
 |---|---|---|
 | `learned.v1` | 个人学习词库 | 500 条 |
 | `accepted.v1` | 候选展示/接受统计（数据飞轮） | 2000 条 |
@@ -175,7 +177,7 @@ DSH 里的虚影只是其中一端；本地词库管线是独立的，其它宿�
 
 ### 网络与接口面
 
-- 浏览器端只有 6 处 `fetch`，全部指向同源 `<mount>/dsh-ghost-completion/api/*`，**没有任何外部域名**。
+- 浏览器端只有 6 处 `fetch`，全部指向同源 `<mount>/super-vibe-bot/api/*`，**没有任何外部域名**。
 - 服务端只有 8 个本机路由（`dicts` / `providers` / `packs` / `predict` / `suggest` / `probe` /
   `metrics` / `health`），且只接受 **loopback Host** 或 **同源请求**（`Sec-Fetch-Site`）。
 - 没有 `eval` / `new Function` / 监听端口；词库只从插件目录读本地文件。
@@ -217,6 +219,17 @@ npx -y github:cyc-uxt/super-vibe-bot -- --target dsh --profile <profile 名> --a
 ```
 
 `--target` 可取 `dsh | mcp | vscode | opencode | all`；装完重启 DSH。
+
+> **从 ≤ 0.11.x 升级**：包名从 `dsh-ghost-completion` 变成 `super-vibe-bot`，不能原地升级。
+> 先移除旧包再装新包（或重跑一键安装器）：
+>
+> ```bash
+> dsh plugin --profile <profile 名> remove dsh-ghost-completion
+> dsh plugin --profile <profile 名> add <本目录路径>
+> ```
+>
+> 浏览器端的学习词库 / 导入词库 / 键位 / 分层开关由插件在首次加载时自动迁移，不需要重新配置。
+> 完整说明见 [docs/MIGRATION-0.12.0.md](docs/MIGRATION-0.12.0.md)。
 
 ## OpenCode
 

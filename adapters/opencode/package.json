@@ -1,5 +1,5 @@
 {
-  "name": "opencode-ghost-completion",
+  "name": "opencode-super-vibe-bot",
   "version": "0.11.0",
   "description": "Super Vibe Bot：OpenCode TUI 内联预测 + 设置页，并自动挂载本地词库 MCP server。",
   "type": "module",

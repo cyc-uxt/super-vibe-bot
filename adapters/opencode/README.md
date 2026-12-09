@@ -149,7 +149,7 @@ super_vibe_bot_complete / super_vibe_bot_dicts / super_vibe_bot_direction / supe
 | 旧 | 新 |
 |---|---|
 | `/ghost-settings` | `/super-vibe-bot` |
-| MCP server `ghost-completion` | `super-vibe-bot-mcp` |
+| MCP server `super-vibe-bot` | `super-vibe-bot-mcp` |
 | `ghost_complete` | `super_vibe_bot_complete` |
 | `ghost_dicts` | `super_vibe_bot_dicts` |
 | `ghost_direction` | `super_vibe_bot_direction` |
@@ -166,12 +166,12 @@ MCP 工具改名会影响**所有** MCP 客户端（Claude Code、Codex CLI 等�
 
 | 位置 | 标识 |
 |---|---|
-| TUI / server 插件 id | `ghost-completion.tui` / `ghost-completion` |
-| 设置持久化键 | `plugin.ghost-completion.tui.settings` |
+| TUI / server 插件 id | `super-vibe-bot.tui` / `super-vibe-bot` |
+| 设置持久化键 | `plugin.super-vibe-bot.tui.settings` |
 | 设置页路由 | `ghost.settings` |
 | keymap 命令 id | `ghost.accept` / `ghost.next` / … |
-| npm 包名 / bin | `dsh-ghost-completion` / `ghost-completion-install` |
-| DSH 浏览器端 localStorage | `dsh-ghost-completion.*` |
+| npm 包名 / bin | `super-vibe-bot` / `super-vibe-bot-install` |
+| DSH 浏览器端 localStorage | `super-vibe-bot.*` |
 
 这些不是用户可见入口；如果未来要彻底改名，需要单独做设置迁移（storage key）和插件 id 迁移。
 

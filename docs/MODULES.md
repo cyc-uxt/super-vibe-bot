@@ -35,7 +35,7 @@ src/
     stores.js                个人学习库、接受统计、会话上下文（**唯一**碰这些 entry 的地方）
     dictionary.js            内置词库 + 导入词库 + 方向层 + 索引重建
     config.js                快捷键 / 模型 / 词条开关 / 回退（唯一写这些 localStorage 键的地方）
-    bridge.js                window.__ghostCompletion 调试桥 + 词包导入导出
+    bridge.js                window.__superVibeBot 调试桥 + 词包导入导出
     settings-card.js         设置页卡片（只读 stores/dictionary 的对外视图）
     overlay.js               虚影状态机：挂载、重算、Tab/Esc、预测调度、回合建议
     entry.js                 插件入口：slots 座位注册

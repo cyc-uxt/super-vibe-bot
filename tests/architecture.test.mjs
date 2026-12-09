@@ -118,7 +118,11 @@ test('storage keys stay inside their owning module', () => {
 })
 
 test('only stores/config/dictionary touch localStorage', () => {
-  const allowed = new Set(['stores', 'config', 'dictionary'])
+  /* constants is the one documented exception: it is the first module every
+     storage user requires, so the one-time legacy-prefix migration for the
+     0.12.0 rename has to run there, before stores/config/dictionary read their
+     keys. It only copies old keys to new ones and owns no runtime state. */
+  const allowed = new Set(['stores', 'config', 'dictionary', 'constants'])
   for (const name of readdirSync(CLIENT_DIR)) {
     if (!name.endsWith('.js')) continue
     const id = name.replace(/\.js$/, '')

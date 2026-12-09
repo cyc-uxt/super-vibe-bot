@@ -7,7 +7,7 @@ GC.define('runtime', function (require) {
     return error instanceof Error ? error.message : String(error)
   }
 
-  /** Self-check snapshot for window.__ghostCompletion.diag(). */
+  /** Self-check snapshot for window.__superVibeBot.diag(). */
   const diagState = { lastPredictAt: 0, lastPrefixLen: 0, lastTranscriptCount: 0, lastTranscriptChars: 0, lastCandidates: 0, lastError: '' }
   /** Turn-suggestion pipeline diagnostics (module scope: bridge and console read it). */
   const suggestDiag = { lastTrigger: '', lastRequestAt: 0, lastOk: false, lastCount: 0, lastError: '' }

@@ -1,8 +1,8 @@
 GC.define('constants', function () {
   'use strict'
 
-  const NS = 'dsh-ghost-completion'
-  const SETTINGS_KEY = 'dsh-ghost-completion'
+  const NS = 'super-vibe-bot'
+  const SETTINGS_KEY = 'super-vibe-bot'
   /* API base is MOUNT-RELATIVE (no leading slash): fetch resolves it against
      document.baseURI, which dsh serves as the mount the page was loaded from —
      the origin root, or a prefix-stripping proxy's sub-path. */
@@ -17,6 +17,24 @@ GC.define('constants', function () {
   const LS_ROUTE = NS + '.route.v1'
   const LS_FALLBACK = NS + '.fallback.v1'
   const LS_LAYERS = NS + '.layers.v1'
+
+  /* 改名迁移（0.12.0）: 旧包名 dsh-ghost-completion 的浏览器端状态在首次加载时
+     复制到新前缀，学习词库 / 导入词库 / 键位 / 分层开关 / 路由选择都不丢。
+     新键已存在则不覆盖。constants 是所有存储模块的共同依赖，在这里执行可以
+     保证迁移发生在 stores / config / dictionary 读取之前。 */
+  const LEGACY_NS = 'dsh-ghost-completion'
+  function migrateLegacyStorage() {
+    if (typeof localStorage === 'undefined' || localStorage === null) return
+    const keys = [SETTINGS_KEY, LS_LEARNED, LS_ENABLED, LS_ACCEPTED, LS_CUSTOM, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS]
+    try {
+      for (const key of keys) {
+        if (localStorage.getItem(key) !== null) continue
+        const legacy = localStorage.getItem(LEGACY_NS + key.slice(NS.length))
+        if (legacy !== null) localStorage.setItem(key, legacy)
+      }
+    } catch (error) { void error }
+  }
+  migrateLegacyStorage()
 
   const LEARNED_CAP = 500
   const ACCEPTED_CAP = 2000

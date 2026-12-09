@@ -1,5 +1,5 @@
 /**
- * Ghost Completion for VS Code.
+ * Super Vibe Bot for VS Code.
  *
  * VS Code has a first-class ghost-text surface: InlineCompletionItemProvider.
  * Unlike the DSH overlay (which has to park a fixed span at a caret rect), the
@@ -30,7 +30,7 @@ function activate(context) {
   const provider = {
     async provideInlineCompletionItems(document, position, inlineContext, token) {
       if (token !== undefined && token.isCancellationRequested) return { items: [] }
-      const config = vscode.workspace.getConfiguration('ghostCompletion')
+      const config = vscode.workspace.getConfiguration('superVibeBot')
       if (config.get('enabled') !== true) return { items: [] }
 
       const api = await loadPipeline(context)
@@ -55,11 +55,11 @@ function activate(context) {
   )
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('ghostCompletion.stats', async () => {
+    vscode.commands.registerCommand('superVibeBot.stats', async () => {
       const api = await loadPipeline(context)
       const s = api.stats()
       vscode.window.showInformationMessage(
-        `Ghost Completion：名词 ${s.nouns} / 约束 ${s.constraints} / 指令 ${s.commands}；社区包新增 ${s.packs} 条；领域 ${s.domains} 个`,
+        `Super Vibe Bot：名词 ${s.nouns} / 约束 ${s.constraints} / 指令 ${s.commands}；社区包新增 ${s.packs} 条；领域 ${s.domains} 个`,
       )
     }),
   )

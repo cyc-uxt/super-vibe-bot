@@ -29,7 +29,7 @@ export function loadDicts() {
     const parsed = JSON.parse(readFileSync(DICTS_PATH, 'utf8'))
     base = parsed !== null && typeof parsed === 'object' ? parsed : emptyDicts()
   } catch (error) {
-    console.warn('[dsh-ghost-completion] builtin dictionary not readable (' + DICTS_PATH + '), serving an empty one: '
+    console.warn('[super-vibe-bot] builtin dictionary not readable (' + DICTS_PATH + '), serving an empty one: '
       + (error instanceof Error ? error.message : String(error)))
     base = emptyDicts()
   }

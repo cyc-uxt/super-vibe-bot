@@ -34,7 +34,7 @@ echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | node adapters/mcp/server
 ### Claude Code
 
 ```bash
-claude mcp add super-vibe-bot-mcp -- node /绝对路径/dsh-ghost-completion/adapters/mcp/server.mjs
+claude mcp add super-vibe-bot-mcp -- node /绝对路径/super-vibe-bot/adapters/mcp/server.mjs
 ```
 
 或写进项目的 `.mcp.json`：
@@ -44,7 +44,7 @@ claude mcp add super-vibe-bot-mcp -- node /绝对路径/dsh-ghost-completion/ada
   "mcpServers": {
     "super-vibe-bot-mcp": {
       "command": "node",
-      "args": ["/绝对路径/dsh-ghost-completion/adapters/mcp/server.mjs"]
+      "args": ["/绝对路径/super-vibe-bot/adapters/mcp/server.mjs"]
     }
   }
 }
@@ -61,7 +61,7 @@ claude mcp add super-vibe-bot-mcp -- node /绝对路径/dsh-ghost-completion/ada
     "servers": {
       "super-vibe-bot-mcp": {
         "type": "local",
-        "command": ["node", "/绝对路径/dsh-ghost-completion/adapters/mcp/server.mjs"]
+        "command": ["node", "/绝对路径/super-vibe-bot/adapters/mcp/server.mjs"]
       }
     }
   }
@@ -79,7 +79,7 @@ claude mcp add super-vibe-bot-mcp -- node /绝对路径/dsh-ghost-completion/ada
 ```toml
 [mcp_servers.super-vibe-bot-mcp]
 command = "node"
-args = ["/绝对路径/dsh-ghost-completion/adapters/mcp/server.mjs"]
+args = ["/绝对路径/super-vibe-bot/adapters/mcp/server.mjs"]
 ```
 
 ### Claude Desktop / 其它

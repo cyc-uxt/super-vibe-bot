@@ -1,5 +1,5 @@
 /**
- * dsh-ghost-completion — client half (GENERATED — do not edit).
+ * super-vibe-bot — client half (GENERATED — do not edit).
  *
  * Source of truth: src/client/*.js (one concern per file) + src/shared/engine.js.
  * Rebuild with: npm run build
@@ -14,7 +14,7 @@
  * and cycles the rest; ESC dismisses until typing resumes.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-ghost-completion',
+  id: 'super-vibe-bot',
   factory: (hostRequire) => {
     const GC = (function () {
       const definitions = Object.create(null)
@@ -38,7 +38,7 @@ window.__ModuleLoader__.load({
 GC.define('engine', function (require) {
   'use strict'
 /**
- * dsh-ghost-completion — pure completion engine (Node, no DOM).
+ * super-vibe-bot — pure completion engine (Node, no DOM).
  *
  * This module is deliberately free of browser/DOM dependencies so the Node
  * test suite (tests/engine.test.mjs) can exercise the exact matching rules the
@@ -501,8 +501,8 @@ function directionCandidates(directions, tokens, sendCount) {
 GC.define('constants', function () {
   'use strict'
 
-  const NS = 'dsh-ghost-completion'
-  const SETTINGS_KEY = 'dsh-ghost-completion'
+  const NS = 'super-vibe-bot'
+  const SETTINGS_KEY = 'super-vibe-bot'
   /* API base is MOUNT-RELATIVE (no leading slash): fetch resolves it against
      document.baseURI, which dsh serves as the mount the page was loaded from —
      the origin root, or a prefix-stripping proxy's sub-path. */
@@ -517,6 +517,24 @@ GC.define('constants', function () {
   const LS_ROUTE = NS + '.route.v1'
   const LS_FALLBACK = NS + '.fallback.v1'
   const LS_LAYERS = NS + '.layers.v1'
+
+  /* 改名迁移（0.12.0）: 旧包名 dsh-ghost-completion 的浏览器端状态在首次加载时
+     复制到新前缀，学习词库 / 导入词库 / 键位 / 分层开关 / 路由选择都不丢。
+     新键已存在则不覆盖。constants 是所有存储模块的共同依赖，在这里执行可以
+     保证迁移发生在 stores / config / dictionary 读取之前。 */
+  const LEGACY_NS = 'dsh-ghost-completion'
+  function migrateLegacyStorage() {
+    if (typeof localStorage === 'undefined' || localStorage === null) return
+    const keys = [SETTINGS_KEY, LS_LEARNED, LS_ENABLED, LS_ACCEPTED, LS_CUSTOM, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS]
+    try {
+      for (const key of keys) {
+        if (localStorage.getItem(key) !== null) continue
+        const legacy = localStorage.getItem(LEGACY_NS + key.slice(NS.length))
+        if (legacy !== null) localStorage.setItem(key, legacy)
+      }
+    } catch (error) { void error }
+  }
+  migrateLegacyStorage()
 
   const LEARNED_CAP = 500
   const ACCEPTED_CAP = 2000
@@ -552,7 +570,7 @@ GC.define('runtime', function (require) {
     return error instanceof Error ? error.message : String(error)
   }
 
-  /** Self-check snapshot for window.__ghostCompletion.diag(). */
+  /** Self-check snapshot for window.__superVibeBot.diag(). */
   const diagState = { lastPredictAt: 0, lastPrefixLen: 0, lastTranscriptCount: 0, lastTranscriptChars: 0, lastCandidates: 0, lastError: '' }
   /** Turn-suggestion pipeline diagnostics (module scope: bridge and console read it). */
   const suggestDiag = { lastTrigger: '', lastRequestAt: 0, lastOk: false, lastCount: 0, lastError: '' }
@@ -1286,11 +1304,11 @@ function fetchDicts() {
       if (popularity !== null) stores.adoptPopularity(popularity)
       window.dispatchEvent(new Event(NS + ':dicts'))
     }).catch((error) => {
-      console.warn('[dsh-ghost-completion] builtin dictionary fetch failed, falling back to an empty one: ' + messageOf(error))
+      console.warn('[super-vibe-bot] builtin dictionary fetch failed, falling back to an empty one: ' + messageOf(error))
       window.dispatchEvent(new Event(NS + ':dicts'))
     })
   } catch (error) {
-    console.warn('[dsh-ghost-completion] builtin dictionary fetch failed: ' + messageOf(error))
+    console.warn('[super-vibe-bot] builtin dictionary fetch failed: ' + messageOf(error))
   }
 }
 fetchDicts()
@@ -1509,7 +1527,7 @@ GC.define("bridge", function (require) {
   const { harvestTranscriptFrom } = require('context')
   const { diagState, suggestDiag, refs } = runtime
 /* ---- 个人词包导出/导入 (数据飞轮的个人层/社区层最小通道) ----
-   控制台入口: window.__ghostCompletion.exportPack() 下载 ghost-pack.json;
+   控制台入口: window.__superVibeBot.exportPack() 下载 ghost-pack.json;
    importPack(fileOrJson) 合并 popularity/learned(计数取 max, 去重)。
    共享完整词库请把 pack 文件放进插件包的 packs/ 目录(服务端自动加载)。 */
 
@@ -1575,7 +1593,7 @@ const bridgeDescriptor = {
   }),
 }
 try {
-  Object.defineProperty(window, '__ghostCompletion', bridgeDescriptor)
+  Object.defineProperty(window, '__superVibeBot', bridgeDescriptor)
 } catch (error) {
   void error
 }
@@ -2390,7 +2408,7 @@ function mountGhostLayer() {
         /* 请求发出后用户又打了几个字: 若结果仍以这些字开头, 裁掉继续用 */
         lateTrim = liveNow.slice(pendingPrefix.length)
       } else {
-        console.debug('[dsh-ghost-completion] predict dropped (caret moved)', JSON.stringify({ liveTail: liveNow.slice(-12), reqTail: pendingPrefix.slice(-12) }))
+        console.debug('[super-vibe-bot] predict dropped (caret moved)', JSON.stringify({ liveTail: liveNow.slice(-12), reqTail: pendingPrefix.slice(-12) }))
         return /* 用户已改动(删字/换行) */
       }
     }
@@ -2596,7 +2614,7 @@ function mountGhostLayer() {
         }
         diagState.lastCandidates = payload.candidates.length
         diagState.lastError = ''
-        console.debug('[dsh-ghost-completion] predict ok', JSON.stringify({ transcript: diagState.lastTranscriptCount, chars: diagState.lastTranscriptChars, cands: payload.candidates.length }))
+        console.debug('[super-vibe-bot] predict ok', JSON.stringify({ transcript: diagState.lastTranscriptCount, chars: diagState.lastTranscriptChars, cands: payload.candidates.length }))
         predictPending = false
         applyLlmResult(at, seq, payload)
         if (destroyed === false) recalcSoon()
@@ -2623,7 +2641,7 @@ function mountGhostLayer() {
       const probe = String(text).replace(/\s+$/, '')
       if (probe !== '' && beforeText.endsWith(probe) === true) {
         lastAccept = { path, at, text: probe.slice(0, 24), skipped: true, at2: Date.now() }
-        console.debug('[dsh-ghost-completion] skip repeated insert', path)
+        console.debug('[super-vibe-bot] skip repeated insert', path)
         return true /* 视为已处理: 不再插入, 也不落到宿主默认行为 */
       }
     } catch (error) {
@@ -2759,7 +2777,7 @@ function mountGhostLayer() {
       const emptyDraft = isEffectivelyEmpty(before) && !conversationRunning()
       /* 空输入框且没有暖色建议时才预测开场语; 有建议就让建议唱主角 */
       if (emptyDraft === false || turnSuggestions.length === 0) {
-        console.debug('[dsh-ghost-completion] schedule predict', JSON.stringify({ at, len: before.length, tail: before.slice(-8), empty: emptyDraft, hasRect: rect !== null }))
+        console.debug('[super-vibe-bot] schedule predict', JSON.stringify({ at, len: before.length, tail: before.slice(-8), empty: emptyDraft, hasRect: rect !== null }))
         schedulePredict(before, at, emptyDraft ? 700 : PREDICT_IDLE_MS, emptyDraft)
       }
       return
@@ -3103,7 +3121,7 @@ function mountGhostLayer() {
          新出现的预测被跳过、Tab 落到宿主默认处理(焦点被切走)。 */
       const turnTextTab = turnGhostAt >= 0 ? currentTurnText() : null
       const visibleLlmTab = llmCand !== null && llmCand.at === lastCaretOffset ? currentLlmText() : null
-      console.debug('[dsh-ghost-completion] tab', JSON.stringify({
+      console.debug('[super-vibe-bot] tab', JSON.stringify({
         caret: lastCaretOffset,
         turn: turnTextTab === null ? null : turnTextTab.slice(0, 20),
         llm: visibleLlmTab === null ? null : visibleLlmTab.slice(0, 20),
@@ -3284,7 +3302,7 @@ function mountGhostLayer() {
     lastSuggestKey = key
     suggestDiag.lastRequestAt = Date.now()
     const seq = ++suggestSeq
-    console.debug('[dsh-ghost-completion] suggest request', JSON.stringify({ transcript: transcript.length }))
+    console.debug('[super-vibe-bot] suggest request', JSON.stringify({ transcript: transcript.length }))
     try {
       fetch(API_BASE + '/suggest', {
         method: 'POST',
@@ -3310,7 +3328,7 @@ function mountGhostLayer() {
         suggestDiag.lastOk = true
         suggestDiag.lastCount = list.length
         suggestDiag.lastError = ''
-        console.debug('[dsh-ghost-completion] suggest ok', JSON.stringify({ count: list.length }))
+        console.debug('[super-vibe-bot] suggest ok', JSON.stringify({ count: list.length }))
         if (list.length === 0) { clearTurnSuggestions(); return }
         turnSuggestions = list.slice(0, 3)
         turnSuggestIndex = 0
@@ -3318,7 +3336,7 @@ function mountGhostLayer() {
       }).catch((error) => {
         suggestDiag.lastOk = false
         suggestDiag.lastError = error instanceof Error ? error.message : String(error)
-        console.debug('[dsh-ghost-completion] suggest failed', suggestDiag.lastError)
+        console.debug('[super-vibe-bot] suggest failed', suggestDiag.lastError)
       })
     } catch (error) {
       void error
@@ -3457,10 +3475,10 @@ function apply(ctx) {
           try { offA() } catch (error) { void error }
           try { offB() } catch (error) { void error }
         }
-      }, 'dsh-ghost-completion: slots')
+      }, 'super-vibe-bot: slots')
     } else {
-      try { offOverlay() } catch (error) { console.warn('[dsh-ghost-completion] overlay seat registration failed: ' + messageOf(error)) }
-      try { offCard() } catch (error) { console.warn('[dsh-ghost-completion] settings card registration failed: ' + messageOf(error)) }
+      try { offOverlay() } catch (error) { console.warn('[super-vibe-bot] overlay seat registration failed: ' + messageOf(error)) }
+      try { offCard() } catch (error) { console.warn('[super-vibe-bot] settings card registration failed: ' + messageOf(error)) }
     }
   })
 }

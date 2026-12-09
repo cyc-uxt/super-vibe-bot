@@ -1,4 +1,4 @@
-# Ghost Completion for VS Code
+# Super Vibe Bot for VS Code
 
 编辑器原生内联补全：借用 `InlineCompletionItemProvider`，把本地词库（名词 / 提示词约束 / 斜杠指令）作为淡色 ghost text 显示在光标后。**沿用编辑器的 TAB 行为**，不接管键盘。
 
@@ -22,10 +22,10 @@ code --extensionDevelopmentPath="<repo>/adapters/vscode"
 
 | 设置项 | 默认 | 说明 |
 |---|---|---|
-| `ghostCompletion.enabled` | `true` | 总开关 |
-| `ghostCompletion.maxItems` | `5` | 每次最多几条候选（1–10） |
+| `superVibeBot.enabled` | `true` | 总开关 |
+| `superVibeBot.maxItems` | `5` | 每次最多几条候选（1–10） |
 
-命令面板里还有 `Ghost Completion: 显示词库规模`，用来确认词库加载成功（应显示 208 / 389 / 38）。
+命令面板里还有 `Super Vibe Bot: 显示词库规模`，用来确认词库加载成功（应显示 208 / 389 / 38）。
 
 ## 目录约定
 

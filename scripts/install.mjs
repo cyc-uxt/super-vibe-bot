@@ -3,7 +3,7 @@
  * Super Vibe Bot — one-step installer.
  *
  * Designed to be read by an AI agent OR run by a human:
- *   npx -y github:cyc-uxt/dsh-ghost-completion-modular -- --target dsh --profile desktop --apply
+ *   npx -y github:cyc-uxt/super-vibe-bot-modular -- --target dsh --profile desktop --apply
  *
  * Default is a DRY RUN: it prints a numbered plan with copy-paste commands and
  * success criteria. Nothing on disk changes until `--apply` is passed, and even
@@ -79,7 +79,7 @@ function resolveProfile(options) {
 }
 
 function resolveDir(options) {
-  return options.dir !== '' ? path.resolve(options.dir) : path.join(os.homedir(), '.dsh', 'plugins', 'ghost-completion')
+  return options.dir !== '' ? path.resolve(options.dir) : path.join(os.homedir(), '.dsh', 'plugins', 'super-vibe-bot')
 }
 
 /** Build the numbered plan. Pure: no filesystem writes, no process spawns. */
@@ -122,7 +122,7 @@ export function buildPlan(options) {
     })
     steps.push({
       title: '重启 DSH 并验证',
-      command: `curl -s http://127.0.0.1:<DSH端口>/dsh-ghost-completion/api/health`,
+      command: `curl -s http://127.0.0.1:<DSH端口>/super-vibe-bot/api/health`,
       detail: '返回 {"ok":true,...} 且 nouns=208、constraints=389、commands=38 即安装成功',
       apply: false,
     })
@@ -213,7 +213,7 @@ function applyPlan(plan) {
         log.push('跳过注册：profile 目录里没有 package.json')
         continue
       }
-      const backup = path.join(profileDir, 'package.json.bak-ghost-' + Date.now())
+      const backup = path.join(profileDir, 'package.json.bak-super-vibe-bot-' + Date.now())
       copyFileSync(manifest, backup)
       const result = spawnSync('pnpm', ['--dir', profileDir, 'add', 'link:' + plan.dir], { stdio: 'inherit', shell: process.platform === 'win32' })
       log.push(result.status === 0
@@ -267,6 +267,6 @@ if (invokedDirectly) {
     console.log('执行结果：')
     for (const line of applyPlan(plan)) console.log(`  · ${line}`)
     console.log('')
-    console.log('下一步：重启 DSH，然后访问 /dsh-ghost-completion/api/health 验证。')
+    console.log('下一步：重启 DSH，然后访问 /super-vibe-bot/api/health 验证。')
   }
 }

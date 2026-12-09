@@ -388,7 +388,7 @@ function mountGhostLayer() {
         /* 请求发出后用户又打了几个字: 若结果仍以这些字开头, 裁掉继续用 */
         lateTrim = liveNow.slice(pendingPrefix.length)
       } else {
-        console.debug('[dsh-ghost-completion] predict dropped (caret moved)', JSON.stringify({ liveTail: liveNow.slice(-12), reqTail: pendingPrefix.slice(-12) }))
+        console.debug('[super-vibe-bot] predict dropped (caret moved)', JSON.stringify({ liveTail: liveNow.slice(-12), reqTail: pendingPrefix.slice(-12) }))
         return /* 用户已改动(删字/换行) */
       }
     }
@@ -594,7 +594,7 @@ function mountGhostLayer() {
         }
         diagState.lastCandidates = payload.candidates.length
         diagState.lastError = ''
-        console.debug('[dsh-ghost-completion] predict ok', JSON.stringify({ transcript: diagState.lastTranscriptCount, chars: diagState.lastTranscriptChars, cands: payload.candidates.length }))
+        console.debug('[super-vibe-bot] predict ok', JSON.stringify({ transcript: diagState.lastTranscriptCount, chars: diagState.lastTranscriptChars, cands: payload.candidates.length }))
         predictPending = false
         applyLlmResult(at, seq, payload)
         if (destroyed === false) recalcSoon()
@@ -621,7 +621,7 @@ function mountGhostLayer() {
       const probe = String(text).replace(/\s+$/, '')
       if (probe !== '' && beforeText.endsWith(probe) === true) {
         lastAccept = { path, at, text: probe.slice(0, 24), skipped: true, at2: Date.now() }
-        console.debug('[dsh-ghost-completion] skip repeated insert', path)
+        console.debug('[super-vibe-bot] skip repeated insert', path)
         return true /* 视为已处理: 不再插入, 也不落到宿主默认行为 */
       }
     } catch (error) {
@@ -757,7 +757,7 @@ function mountGhostLayer() {
       const emptyDraft = isEffectivelyEmpty(before) && !conversationRunning()
       /* 空输入框且没有暖色建议时才预测开场语; 有建议就让建议唱主角 */
       if (emptyDraft === false || turnSuggestions.length === 0) {
-        console.debug('[dsh-ghost-completion] schedule predict', JSON.stringify({ at, len: before.length, tail: before.slice(-8), empty: emptyDraft, hasRect: rect !== null }))
+        console.debug('[super-vibe-bot] schedule predict', JSON.stringify({ at, len: before.length, tail: before.slice(-8), empty: emptyDraft, hasRect: rect !== null }))
         schedulePredict(before, at, emptyDraft ? 700 : PREDICT_IDLE_MS, emptyDraft)
       }
       return
@@ -1101,7 +1101,7 @@ function mountGhostLayer() {
          新出现的预测被跳过、Tab 落到宿主默认处理(焦点被切走)。 */
       const turnTextTab = turnGhostAt >= 0 ? currentTurnText() : null
       const visibleLlmTab = llmCand !== null && llmCand.at === lastCaretOffset ? currentLlmText() : null
-      console.debug('[dsh-ghost-completion] tab', JSON.stringify({
+      console.debug('[super-vibe-bot] tab', JSON.stringify({
         caret: lastCaretOffset,
         turn: turnTextTab === null ? null : turnTextTab.slice(0, 20),
         llm: visibleLlmTab === null ? null : visibleLlmTab.slice(0, 20),
@@ -1282,7 +1282,7 @@ function mountGhostLayer() {
     lastSuggestKey = key
     suggestDiag.lastRequestAt = Date.now()
     const seq = ++suggestSeq
-    console.debug('[dsh-ghost-completion] suggest request', JSON.stringify({ transcript: transcript.length }))
+    console.debug('[super-vibe-bot] suggest request', JSON.stringify({ transcript: transcript.length }))
     try {
       fetch(API_BASE + '/suggest', {
         method: 'POST',
@@ -1308,7 +1308,7 @@ function mountGhostLayer() {
         suggestDiag.lastOk = true
         suggestDiag.lastCount = list.length
         suggestDiag.lastError = ''
-        console.debug('[dsh-ghost-completion] suggest ok', JSON.stringify({ count: list.length }))
+        console.debug('[super-vibe-bot] suggest ok', JSON.stringify({ count: list.length }))
         if (list.length === 0) { clearTurnSuggestions(); return }
         turnSuggestions = list.slice(0, 3)
         turnSuggestIndex = 0
@@ -1316,7 +1316,7 @@ function mountGhostLayer() {
       }).catch((error) => {
         suggestDiag.lastOk = false
         suggestDiag.lastError = error instanceof Error ? error.message : String(error)
-        console.debug('[dsh-ghost-completion] suggest failed', suggestDiag.lastError)
+        console.debug('[super-vibe-bot] suggest failed', suggestDiag.lastError)
       })
     } catch (error) {
       void error

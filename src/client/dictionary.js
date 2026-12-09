@@ -163,11 +163,11 @@ function fetchDicts() {
       if (popularity !== null) stores.adoptPopularity(popularity)
       window.dispatchEvent(new Event(NS + ':dicts'))
     }).catch((error) => {
-      console.warn('[dsh-ghost-completion] builtin dictionary fetch failed, falling back to an empty one: ' + messageOf(error))
+      console.warn('[super-vibe-bot] builtin dictionary fetch failed, falling back to an empty one: ' + messageOf(error))
       window.dispatchEvent(new Event(NS + ':dicts'))
     })
   } catch (error) {
-    console.warn('[dsh-ghost-completion] builtin dictionary fetch failed: ' + messageOf(error))
+    console.warn('[super-vibe-bot] builtin dictionary fetch failed: ' + messageOf(error))
   }
 }
 fetchDicts()

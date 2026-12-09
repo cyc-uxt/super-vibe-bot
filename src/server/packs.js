@@ -38,7 +38,7 @@ export function loadPacks() {
         const parsed = JSON.parse(readFileSync(path.join(PACKS_DIR, name), 'utf8'))
         if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) packs.push({ name, pack: parsed })
       } catch (error) {
-        console.warn('[dsh-ghost-completion] community pack unreadable, skipped: ' + name + ' (' + (error instanceof Error ? error.message : String(error)) + ')')
+        console.warn('[super-vibe-bot] community pack unreadable, skipped: ' + name + ' (' + (error instanceof Error ? error.message : String(error)) + ')')
       }
     }
   } catch (error) {

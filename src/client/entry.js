@@ -45,10 +45,10 @@ function apply(ctx) {
           try { offA() } catch (error) { void error }
           try { offB() } catch (error) { void error }
         }
-      }, 'dsh-ghost-completion: slots')
+      }, 'super-vibe-bot: slots')
     } else {
-      try { offOverlay() } catch (error) { console.warn('[dsh-ghost-completion] overlay seat registration failed: ' + messageOf(error)) }
-      try { offCard() } catch (error) { console.warn('[dsh-ghost-completion] settings card registration failed: ' + messageOf(error)) }
+      try { offOverlay() } catch (error) { console.warn('[super-vibe-bot] overlay seat registration failed: ' + messageOf(error)) }
+      try { offCard() } catch (error) { console.warn('[super-vibe-bot] settings card registration failed: ' + messageOf(error)) }
     }
   })
 }

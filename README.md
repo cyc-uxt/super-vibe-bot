@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.11.0" src="https://img.shields.io/badge/version-0.11.0-2ea44f">
+  <img alt="version 0.12.0" src="https://img.shields.io/badge/version-0.12.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -23,11 +23,13 @@
 > A 24-second looping demo: type half a sentence → a pale blue ghost continues it → **Tab** accepts /
 > **Tab** again cycles to the next candidate / **Esc** dismisses it.
 
-> The repository is now named `super-vibe-bot`; 0.11.0 unified the MCP server/tool names to
-> `super-vibe-bot-mcp` / `super_vibe_bot_*`. The in-package `dsh-ghost-completion` identifiers
-> (package name / plugin id / API route / localStorage prefix) are intentionally kept for now and
-> will be migrated in a later release. This repository is the **modular version** (server / client / shared
-> engine split, browser half shipped as a build artifact); the legacy single-file implementation lives at
+> The repository, npm package and plugin id are now all `super-vibe-bot` (0.12.0).
+> 0.11.0 unified the MCP server/tool names to `super-vibe-bot-mcp` / `super_vibe_bot_*`;
+> 0.12.0 renames the in-package identifiers (package name / plugin id / API route / localStorage
+> prefix) and migrates browser-side state automatically — **rename only, behaviour unchanged**.
+> Upgrading from ≤ 0.11.x requires a one-time reinstall (see Install). This repository is the
+> **modular version** (server / client / shared engine split, browser half shipped as a build artifact);
+> the legacy single-file implementation lives at
 > [cyc-uxt/super-vibe-bot-legacy](https://github.com/cyc-uxt/super-vibe-bot-legacy).
 
 ## Supported clients
@@ -168,7 +170,7 @@ service you already pay for; the plugin stores no keys and has no telemetry.**
 
 ### Local data (all in browser localStorage)
 
-| Key (current prefix `dsh-ghost-completion.`) | Content | Cap |
+| Key (current prefix `super-vibe-bot.`) | Content | Cap |
 |---|---|---|
 | `learned.v1` | Personal learned dictionary | 500 entries |
 | `accepted.v1` | Shown/accepted statistics (the data flywheel) | 2000 entries |
@@ -184,7 +186,7 @@ directory or clearing site data removes everything.
 
 ### Network and interface surface
 
-- The browser half has exactly 6 `fetch` calls, all same-origin `<mount>/dsh-ghost-completion/api/*` —
+- The browser half has exactly 6 `fetch` calls, all same-origin `<mount>/super-vibe-bot/api/*` —
   **no external domains at all**.
 - The server half exposes 8 local routes (`dicts` / `providers` / `packs` / `predict` / `suggest` /
   `probe` / `metrics` / `health`) and only trusts **loopback Host** or **same-origin requests**
@@ -232,6 +234,18 @@ npx -y github:cyc-uxt/super-vibe-bot -- --target dsh --profile <profile-name> --
 ```
 
 `--target` accepts `dsh | mcp | vscode | opencode | all`; restart DSH afterwards.
+
+> **Upgrading from ≤ 0.11.x**: the package was renamed from `dsh-ghost-completion` to `super-vibe-bot`, so
+> an in-place update will not work. Remove the old package first, then install this version
+> (or re-run the one-shot installer):
+>
+> ```bash
+> dsh plugin --profile <profile-name> remove dsh-ghost-completion
+> dsh plugin --profile <profile-name> add <path-to-this-directory>
+> ```
+>
+> The learned dictionary / imported word lists / key bindings / layer switches are migrated automatically
+> on first load — no reconfiguration needed. Full notes: [docs/MIGRATION-0.12.0.md](docs/MIGRATION-0.12.0.md).
 
 ## OpenCode
 

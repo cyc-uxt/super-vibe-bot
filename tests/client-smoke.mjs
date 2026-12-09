@@ -108,6 +108,9 @@ const reactStub = {
 }
 
 /* 用 new Function 执行源码(源码是普通脚本, 依赖 window/document 全局) */
+/* 0.12.0 改名迁移回归: 旧的 dsh-ghost-completion.* 键必须在首次加载时复制到新前缀 */
+localStorageStub.setItem('dsh-ghost-completion.learned.v1', JSON.stringify({ '串口调试': { count: 3, last: 1 } }))
+localStorageStub.setItem('dsh-ghost-completion.enabled', '0')
 new Function(source)()
 
 if (registration === null) {
@@ -127,6 +130,18 @@ try {
   process.exit(1)
 }
 console.log('plugin name:', plugin && plugin.name, '| has apply:', typeof (plugin && plugin.apply) === 'function')
+
+/* 迁移断言: 旧前缀的键已经出现在新前缀下, 值原样保留 */
+const migratedLearned = localStorageStub.getItem('super-vibe-bot.learned.v1')
+if (migratedLearned === null || migratedLearned.indexOf('串口调试') === -1) {
+  console.error('FAIL: 旧 localStorage 学习词库未迁移到新前缀')
+  process.exit(1)
+}
+if (localStorageStub.getItem('super-vibe-bot.enabled') !== '0') {
+  console.error('FAIL: 旧 localStorage 开关未迁移到新前缀')
+  process.exit(1)
+}
+console.log('MIGRATION-OK')
 
 /* 构造最小 ctx, 执行 apply */
 const effects = []
@@ -156,7 +171,7 @@ try {
   console.error('FAIL: 二次加载(热更新)抛出异常 ->', error && error.stack || error)
   process.exit(1)
 }
-if (globalThis.window.__ghostCompletion === undefined || globalThis.window.__ghostCompletion === null) {
+if (globalThis.window.__superVibeBot === undefined || globalThis.window.__superVibeBot === null) {
   console.error('FAIL: 二次加载后调试桥不存在')
   process.exit(1)
 }
