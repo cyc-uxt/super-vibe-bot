@@ -100,8 +100,9 @@ not everyone needs it.
 
 ### 5. Settings page — every layer is exposed
 
-<p align="center"><img src="docs/demo/settings-english.png" alt="Settings card in English: interface-language switch, shortcuts, prediction model, entry layers with measured acceptance rates" width="820"></p>
-<p align="center"><img src="docs/demo/settings-traffic.png" alt="Traffic monitor and dictionary overview" width="820"></p>
+<p align="center"><img src="docs/demo/settings-english.png" alt="The full settings card in English: interface-language switch, shortcuts, prediction model, entry layers, display priority, switches, traffic monitor, dictionary overview, external dictionary and source browser" width="820"></p>
+
+The screenshot shows the **whole settings card** in English — switch the interface language at the top (10 languages).
 
 - Key bindings with **conflict detection** (if the host already owns a shortcut, you are told)
 - Prediction model selection (provider / model) plus a one-click test button

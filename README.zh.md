@@ -88,8 +88,9 @@ Tab 接受、Esc 切换。默认**关闭**——它最贵，而且不是所有�
 
 ### 5. 设置页：把每一层都摊开给你看
 
-<p align="center"><img src="docs/demo/settings-layers.png" alt="8 类词条各一个开关，旁边是实测接受率" width="820"></p>
-<p align="center"><img src="docs/demo/settings-traffic.png" alt="流量监控与词库概览" width="820"></p>
+<p align="center"><img src="docs/demo/settings-zh.png" alt="完整设置卡片（中文）：界面语言切换、快捷键、预测模型、词条开关、显示优先级、开关、流量监控、词库概览、外部词库与来源浏览" width="820"></p>
+
+截图是**完整设置卡片**（中文界面）——顶部可切换 10 种界面语言。
 
 - 快捷键绑定 + **冲突检测**（被宿主命令占用会直接提示）
 - 预测模型选择（provider / model）+ 一键测试
