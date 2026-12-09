@@ -1,13 +1,23 @@
 # Super Vibe Bot
 
 <p align="center">
+  <b>English</b> ·
+  <a href="README.zh.md">简体中文</a> ·
+  <a href="README.zh-Hant.md">繁體中文</a> ·
+  <a href="README.ja.md">日本語</a> ·
+  <a href="README.ko.md">한국어</a> ·
+  <a href="README.fr.md">Français</a> ·
+  <a href="README.de.md">Deutsch</a> ·
+  <a href="README.tr.md">Türkçe</a> ·
+  <a href="README.fa.md">فارسی</a> ·
+  <a href="README.es.md">Español</a>
+</p>
+
+
+<p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
   <img alt="version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
-</p>
-
-<p align="center">
-  <a href="README.zh.md">中文</a> · <b>English</b>
 </p>
 
 <p align="center">
