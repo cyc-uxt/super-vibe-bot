@@ -2,12 +2,16 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.12.1" src="https://img.shields.io/badge/version-0.12.1-2ea44f">
+  <img alt="version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
 <p align="center">
   <a href="README.zh.md">中文</a> · <b>English</b>
+</p>
+
+<p align="center">
+  Interface languages: 简体中文 · 繁體中文 · English · 日本語 · 한국어 · Français · Deutsch · Türkçe · فارسی · Español
 </p>
 
 <p align="center">
@@ -46,6 +50,28 @@
   <img src="docs/demo/opencode/thinking.png" alt="OpenCode TUI: prediction is thinking" width="400">
   <img src="docs/demo/opencode/wrap-next-line.png" alt="OpenCode TUI: long candidate wraps automatically" width="400">
 </p>
+
+## Interface languages
+
+The plugin's own UI — the settings card (and the OpenCode settings page) — switches between ten languages
+independently of the host and the operating system:
+
+| Language | Tag | Notes |
+|---|---|---|
+| 简体中文 | `zh-Hans` | default for `zh` browsers |
+| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
+| English | `en` | fallback for unsupported browser languages |
+| 日本語 | `ja` | |
+| 한국어 | `ko` | |
+| Français | `fr` | |
+| Deutsch | `de` | |
+| Türkçe | `tr` | |
+| فارسی | `fa` | right-to-left layout |
+| Español | `es` | |
+
+Switch it at **Settings → Plugins → `super-vibe-bot` → Language**. The first run follows the browser
+language; the choice is stored per machine. Only the plugin's own UI changes — the host UI, the OS
+language and the language the model writes in are untouched.
 
 ## Features
 

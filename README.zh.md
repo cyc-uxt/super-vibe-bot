@@ -2,12 +2,16 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.12.1" src="https://img.shields.io/badge/version-0.12.1-2ea44f">
+  <img alt="version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
 <p align="center">
   <b>中文</b> · <a href="README.md">English</a>
+</p>
+
+<p align="center">
+  界面语言：简体中文 · 繁體中文 · English · 日本語 · 한국어 · Français · Deutsch · Türkçe · فارسی · Español
 </p>
 
 <p align="center">
@@ -42,6 +46,26 @@
   <img src="docs/demo/opencode/thinking.png" alt="OpenCode TUI：预测思考中" width="400">
   <img src="docs/demo/opencode/wrap-next-line.png" alt="OpenCode TUI：超宽候选自动换行" width="400">
 </p>
+
+## 界面语言
+
+插件自己的界面（设置卡片 / OpenCode 设置页）可在十种语言间切换，与宿主和操作系统互不影响：
+
+| 语言 | 标记 | 说明 |
+|---|---|---|
+| 简体中文 | `zh-Hans` | `zh` 浏览器默认 |
+| 繁體中文 | `zh-Hant` | `zh-TW` / `zh-HK` / `zh-MO` |
+| English | `en` | 不支持的语言回退到这里 |
+| 日本語 | `ja` | |
+| 한국어 | `ko` | |
+| Français | `fr` | |
+| Deutsch | `de` | |
+| Türkçe | `tr` | |
+| فارسی | `fa` | 自动 RTL 布局 |
+| Español | `es` | |
+
+在 **设置 → 插件 → `super-vibe-bot` → 语言** 里切换。首次运行跟随浏览器语言，之后按本机保存的选择；
+只影响插件自己的界面——宿主界面、系统语言、模型输出语言都不变。
 
 ## 功能
 
