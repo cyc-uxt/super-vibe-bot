@@ -100,7 +100,7 @@ not everyone needs it.
 
 ### 5. Settings page — every layer is exposed
 
-<p align="center"><img src="docs/demo/settings-layers.png" alt="Eight entry types, each with its own switch and measured acceptance rate" width="820"></p>
+<p align="center"><img src="docs/demo/settings-english.png" alt="Settings card in English: interface-language switch, shortcuts, prediction model, entry layers with measured acceptance rates" width="820"></p>
 <p align="center"><img src="docs/demo/settings-traffic.png" alt="Traffic monitor and dictionary overview" width="820"></p>
 
 - Key bindings with **conflict detection** (if the host already owns a shortcut, you are told)
