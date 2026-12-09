@@ -589,7 +589,29 @@ GC.define('runtime', function (require) {
     window.dispatchEvent(new Event(NS + ':dicts'))
   }
 
-  return { messageOf, diagState, suggestDiag, refs, markIndexDirty, takeIndexDirty, dispatchDictsChanged }
+  /* 设置卡片的主题修正(一次性样式表): 原生 <select> 的弹层默认按浅色渲染,
+     深色主题下就是白底 + 继承来的浅色文字 —— 加 color-scheme 让 UA 按深色画。
+     option 背景/文字一律走主题 token, 不写死任何颜色。 */
+  let settingsStyleEl = null
+  function ensureSettingsStyle() {
+    if (typeof document === 'undefined' || document.head === null) return
+    if (settingsStyleEl !== null && settingsStyleEl.isConnected === true) return
+    try {
+      const el = document.createElement('style')
+      el.setAttribute('data-ghost-settings-style', '')
+      el.textContent = [
+        '[data-ghost-settings]{color:var(--dsw-alias-label-primary)}',
+        '[data-ghost-settings] select,[data-ghost-settings] button,[data-ghost-settings] input{color-scheme:light}',
+        'body[data-ds-dark-theme] [data-ghost-settings] select,body[data-ds-dark-theme] [data-ghost-settings] button,body[data-ds-dark-theme] [data-ghost-settings] input{color-scheme:dark}',
+        '[data-ghost-settings] select option{background-color:var(--dsw-alias-bg-module-platform);color:var(--dsw-alias-label-primary)}',
+        '[data-ghost-settings] select:focus-visible,[data-ghost-settings] button:focus-visible,[data-ghost-settings] input:focus-visible{outline:2px solid var(--dsw-alias-state-business-primary);outline-offset:1px}',
+      ].join('\n')
+      document.head.appendChild(el)
+      settingsStyleEl = el
+    } catch (error) { void error }
+  }
+
+  return { messageOf, diagState, suggestDiag, refs, markIndexDirty, takeIndexDirty, dispatchDictsChanged, ensureSettingsStyle }
 })
 
 /* ---- src/client/text-model.js ---- */
@@ -1612,6 +1634,7 @@ GC.define("settings-card", function (require) {
   const dictionary = require('dictionary')
   const stores = require('stores')
   const { currentSessionId } = require('context')
+  const runtime = require('runtime')
   const {
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
     layerOn, saveLayerConfig, describeKeys, loadRouteConfig, saveRouteConfig,
@@ -1676,11 +1699,13 @@ function GhostSettingsCard(props) {
     return () => { alive = false; clearInterval(timer) }
   }, [])
 
-  const rowStyle = { display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', borderBottom: '1px solid var(--dsw-alias-border-subtle, rgba(128,128,128,.18))' }
-  const muted = { color: 'var(--dsw-alias-fg-muted, #8a8a8a)', fontSize: '12px' }
-  const badge = { display: 'inline-block', padding: '1px 6px', borderRadius: '4px', fontSize: '11px', background: 'var(--dsw-alias-bg-raised, rgba(128,128,128,.14))' }
+  const rowStyle = { display: 'flex', alignItems: 'center', gap: '10px', padding: '6px 0', borderBottom: '1px solid var(--dsw-alias-border-l2)' }
+  const muted = { color: 'var(--dsw-alias-label-tertiary)', fontSize: '12px' }
+  const badge = { display: 'inline-block', padding: '1px 6px', borderRadius: '4px', fontSize: '11px', background: 'var(--dsw-alias-bg-module-platform)' }
   const sectionTitle = { margin: '14px 0 6px', fontWeight: 600, fontSize: '13px' }
-  const selectStyle = { padding: '2px 6px', borderRadius: '4px', background: 'var(--dsw-alias-bg-raised, rgba(128,128,128,.12))', color: 'inherit', border: '1px solid var(--dsw-alias-border-subtle, rgba(128,128,128,.3))' }
+  /* 原生控件一律用主题 token; 背景必须是实色 —— 半透明背景会让下拉弹层
+     落到浏览器默认的浅色底上, 深色主题里就成了白底浅字。 */
+  const selectStyle = { padding: '2px 6px', borderRadius: '4px', background: 'var(--dsw-alias-bg-module-platform)', color: 'var(--dsw-alias-label-primary)', border: '1px solid var(--dsw-alias-border-l2)' }
 
   const enabled = readEnabled()
   const modelOn = readModelEnabled()
@@ -1721,6 +1746,8 @@ function GhostSettingsCard(props) {
     return row.text.toLowerCase().indexOf(q) !== -1
   }).slice(0, 300)
 
+  runtime.ensureSettingsStyle()
+
   return E('div', { 'data-ghost-settings': '', style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
     E('div', { style: sectionTitle }, '快捷键'),
     E('div', { style: rowStyle },
@@ -1733,7 +1760,7 @@ function GhostSettingsCard(props) {
       acceptInfo === null
         ? E('span', { style: muted }, '宿主快捷键服务不可用, 无法检测冲突')
         : (acceptInfo.conflicts.length > 0
-          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-fg-warning, #d9822b)' } }, '被占用: ' + acceptInfo.conflicts.join(', '))
+          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, '被占用: ' + acceptInfo.conflicts.join(', '))
           : E('span', { style: muted }, '未发现冲突')),
     ),
     E('div', { style: rowStyle },
@@ -1746,7 +1773,7 @@ function GhostSettingsCard(props) {
       dismissInfo === null
         ? E('span', { style: muted }, '—')
         : (dismissInfo.conflicts.length > 0
-          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-fg-warning, #d9822b)' } }, '被占用: ' + dismissInfo.conflicts.join(', '))
+          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, '被占用: ' + dismissInfo.conflicts.join(', '))
           : E('span', { style: muted }, '未发现冲突')),
     ),
     E('div', { style: { ...muted, marginTop: '4px' } }, '说明: 输入框内的 Tab / Esc 由插件接管; 若与宿主命令冲突会在此提示, 换一个键即可。'),
@@ -1908,7 +1935,7 @@ function GhostSettingsCard(props) {
           E('span', { style: { width: '92px', textAlign: 'right' } },
             String(event.inputTokens || 0) + ' / ' + String(event.outputTokens || 0) + ' tok'),
           E('span', {
-            style: { width: '18px', textAlign: 'center', color: event.ok === true ? 'inherit' : 'var(--dsw-alias-fg-warning, #d9822b)' },
+            style: { width: '18px', textAlign: 'center', color: event.ok === true ? 'inherit' : 'var(--dsw-alias-state-warn-label)' },
           }, event.ok === true ? '✓' : '✗'),
         )),
     ),

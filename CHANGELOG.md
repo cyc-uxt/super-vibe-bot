@@ -3,6 +3,19 @@
 本插件的版本记录：每个版本解决了什么问题、新增了什么能力。
 格式参考 Keep a Changelog，版本号遵循语义化（`主.次.修订`）。
 
+## [0.12.1] — 2026-12-09 — 修复设置页深色主题
+
+### 修复
+
+- 设置卡片的原生 `<select>` 在深色主题下变成白底浅字、下拉看不清：改用宿主的真实主题 token
+  （`--dsw-alias-bg-module-platform` / `--dsw-alias-label-primary` / `--dsw-alias-border-l2` /
+  `--dsw-alias-state-warn-label`），并在卡片挂载时注入一次 `color-scheme` 样式表，让下拉弹层跟随深色主题。
+
+### 说明
+
+- 只改设置页样式：预测、虚影、存储、MCP、OpenCode 适配器都没有变化。
+- 0.11.0 预告的 MCP 工具别名移除仍顺延在 0.13.0。
+
 ## [0.12.0] — 2026-12-09 — 改名 super-vibe-bot
 
 **只改名，不改行为**：预测、虚影、设置页、计费策略、OpenCode TUI、MCP 工具名都没有变化。
