@@ -148,7 +148,7 @@ DSH 裡的虛影只是其中一端；本地詞庫管線是獨立的，其他宿�
   `/super-vibe-bot` 設定頁（預測模型選擇、流量估算、外部詞庫匯入/清空），
   以及指令面板裡的「Super Vibe Bot: 立即預測」「Super Vibe Bot: 選擇預測模型」
   「Super Vibe Bot: 匯入詞庫檔案」
-- **一鍵安裝器**（`scripts/install.mjs`）：預設 dry-run，`--apply` 才複製執行時並註冊 profile，
+- **一鍵安裝器**（`scripts/install.mjs`）：預設 dry-run，`--apply` 才複製執行時檔案並註冊 profile，
   支援 `--target dsh|mcp|vscode|opencode|all`
 
 ## 隱私與安全

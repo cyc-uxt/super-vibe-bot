@@ -13,7 +13,6 @@
   <a href="README.es.md">Español</a>
 </p>
 
-
 <p align="center">
   <a href="LICENSE"><img alt="Lizenz: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
   <img alt="Version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
