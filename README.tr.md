@@ -13,7 +13,6 @@
   <a href="README.es.md">Español</a>
 </p>
 
-
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
   <img alt="version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
@@ -138,7 +137,7 @@ en pahalı katmandır ve herkesin ona ihtiyacı yoktur.
 
 <p align="center"><img src="docs/demo/settings-english.png" alt="İngilizce tam ayarlar kartı: arayüz dili anahtarı, kısayollar, tahmin modeli, girdi türleri, görüntüleme önceliği, anahtarlar, trafik izleyici, sözlük özeti, dış sözlük ve kaynak tarayıcısı" width="820"></p>
 
-Ekran görüntüsü **ayarlar kartının tamamını** İngilizce gösteriyor — arayüz dilini en üstten değiştirin (10 dil).
+Ekran görüntüsü **ayarlar kartının tamamını** İngilizce olarak gösteriyor — arayüz dilini en üstten değiştirin (10 dil).
 
 - **Çakışma algılama** özellikli tuş bağlamaları (ana makine bir kısayolu zaten kullanıyorsa size bildirilir)
 - Tahmin modeli seçimi (provider / model) ve tek tıkla test düğmesi
@@ -213,7 +212,7 @@ yaptığınız ana makine hizmetinden geçer; eklenti hiçbir anahtar saklamaz v
 | `learned.v1` | Kişisel öğrenilmiş sözlük | 500 girdi |
 | `accepted.v1` | Gösterim/kabul istatistikleri (veri çarkı) | 2000 girdi |
 | `custom.v1` | İçe aktarılan kelime listeleri | 2000 girdi |
-| `enabled` / `model.v1` | Ana anahtar / model katmanı anahtarı | — |
+| `enabled` / `model.v1` | Genel anahtar / model katmanı anahtarı | — |
 | `keys.v1` | Tuş bağlamaları | — |
 | `route.v1` | Seçili provider / model | — |
 | `fallback.v1` | Aynı provider içinde model yeniden denemesine izin ver | — |
