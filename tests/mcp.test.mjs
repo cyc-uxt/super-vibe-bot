@@ -73,12 +73,12 @@ test('MCP: super_vibe_bot_complete answers from the local dictionary', async () 
   } finally { s.stop() }
 })
 
-test('MCP: legacy ghost_* name still works during the 0.11 migration window', async () => {
+test('MCP: legacy ghost_* names are gone as of 0.13.0', async () => {
   const s = session()
   try {
     const response = await s.request('tools/call', { name: 'ghost_complete', arguments: { prefix: '串口调' } })
-    const text = response.result.content[0].text
-    assert.match(text, /串口调试/)
+    assert.equal(response.error.code, -32602)
+    assert.match(response.error.message, /unknown tool/)
   } finally { s.stop() }
 })
 

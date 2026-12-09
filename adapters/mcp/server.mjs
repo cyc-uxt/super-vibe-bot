@@ -67,18 +67,6 @@ const TOOLS = [
 
 const textResult = (text) => ({ content: [{ type: 'text', text }] })
 
-/* 0.10.x clients still call ghost_*; keep them as deprecated aliases for one
-   release so an existing Codex/Claude config does not break mid-session.
-   They are intentionally not listed in tools/list; canonical names are the
-   super_vibe_bot_* tools. 0.12.0 is rename-only, so the planned alias removal
-   moved to 0.13.0 — keep the map until then. */
-const LEGACY_TOOL_ALIASES = {
-  ghost_complete: 'super_vibe_bot_complete',
-  ghost_dicts: 'super_vibe_bot_dicts',
-  ghost_direction: 'super_vibe_bot_direction',
-  ghost_stats: 'super_vibe_bot_stats',
-}
-
 class RpcError extends Error {
   constructor(code, message) {
     super(message)
@@ -87,8 +75,7 @@ class RpcError extends Error {
 }
 
 function callTool(name, args) {
-  const canonical = LEGACY_TOOL_ALIASES[name] ?? name
-  switch (canonical) {
+  switch (name) {
     case 'super_vibe_bot_complete': {
       const prefix = typeof args.prefix === 'string' ? args.prefix : ''
       if (prefix === '') throw new RpcError(-32602, 'prefix must be a non-empty string')

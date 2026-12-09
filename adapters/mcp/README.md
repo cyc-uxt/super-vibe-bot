@@ -13,9 +13,9 @@
 | `super_vibe_bot_direction` | 从会话关键词判断领域与下一站 | `tokens: ["串口","烧录"]` → 嵌入式/MCU + 下一步建议 |
 | `super_vibe_bot_stats` | 词库规模自检 | 装完确认 208/389/38 |
 
-> 0.11.0 起工具名统一为 `super_vibe_bot_*`。为方便已有 Codex/Claude 配置平滑升级，服务端仍接受
-> 旧名 `ghost_complete` / `ghost_dicts` / `ghost_direction` / `ghost_stats` 作为**弃用别名**；
-> `tools/list` 只公布新名，别名将在 0.12.0 移除。
+> 0.11.0 起工具名统一为 `super_vibe_bot_*`。旧名 `ghost_complete` / `ghost_dicts` /
+> `ghost_direction` / `ghost_stats` 在 0.13.0 已**移除**，`tools/list` 只公布新名；
+> 仍在使用旧名的 Codex/Claude 配置请改成 `super_vibe_bot_*`。
 
 ## 启动
 

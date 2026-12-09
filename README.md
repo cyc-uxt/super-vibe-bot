@@ -105,6 +105,7 @@ not everyone needs it.
 
 - Key bindings with **conflict detection** (if the host already owns a shortcut, you are told)
 - Prediction model selection (provider / model) plus a one-click test button
+- **10 UI languages, switchable inside the settings card**: 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Türkçe / فارسی / Español — defaults to the browser language and only affects the plugin's own UI, never the host or the OS
 - **Eight entry layers, one switch each**: personal dictionary, constraints, nouns, external import,
   direction track, slash commands, whole-sentence prediction, turn suggestions. Each row shows its
   measured *shown / accepted / acceptance rate*, and the defaults are derived from that data
@@ -314,7 +315,7 @@ adapters/            other hosts: mcp/ (stdio MCP server), vscode/, opencode/
 scripts/             build-client.mjs / install.mjs / pack.mjs
 assets/              built-in dictionary and source notes
 packs/               community word packs (catalog in packs/index.json, format in docs/PACKS.md)
-tests/               101 regression tests + client smoke (engine/text model/packs/echo/build/architecture guard/MCP/adapters/installer)
+tests/               106 regression tests + client smoke (engine/text model/packs/echo/build/architecture guard/MCP/adapters/installer)
 docs/                module map (MODULES.md), pack format (PACKS.md), issues and improvements
 ```
 
@@ -325,7 +326,7 @@ Module boundaries and "why the browser half is built" are documented in
 
 ```bash
 npm run build   # rebuild src/client.js after editing src/client/** or src/shared/engine.js
-npm test        # 101 assertions + client smoke (includes artifact freshness and architecture guards)
+npm test        # 106 assertions + client smoke (includes artifact freshness and architecture guards)
 ```
 
 The host half is plain ESM and needs no build.

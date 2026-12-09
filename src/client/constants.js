@@ -17,6 +17,7 @@ GC.define('constants', function () {
   const LS_ROUTE = NS + '.route.v1'
   const LS_FALLBACK = NS + '.fallback.v1'
   const LS_LAYERS = NS + '.layers.v1'
+  const LS_LANG = NS + '.lang.v1'
 
   /* 改名迁移（0.12.0）: 旧包名 dsh-ghost-completion 的浏览器端状态在首次加载时
      复制到新前缀，学习词库 / 导入词库 / 键位 / 分层开关 / 路由选择都不丢。
@@ -25,7 +26,7 @@ GC.define('constants', function () {
   const LEGACY_NS = 'dsh-ghost-completion'
   function migrateLegacyStorage() {
     if (typeof localStorage === 'undefined' || localStorage === null) return
-    const keys = [SETTINGS_KEY, LS_LEARNED, LS_ENABLED, LS_ACCEPTED, LS_CUSTOM, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS]
+    const keys = [SETTINGS_KEY, LS_LEARNED, LS_ENABLED, LS_ACCEPTED, LS_CUSTOM, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_LANG]
     try {
       for (const key of keys) {
         if (localStorage.getItem(key) !== null) continue
@@ -53,7 +54,7 @@ GC.define('constants', function () {
   return {
     NS, SETTINGS_KEY, API_BASE,
     LS_LEARNED, LS_ENABLED, LS_ACCEPTED, LS_CUSTOM, LS_KEYS, LS_MODEL,
-    LS_ROUTE, LS_FALLBACK, LS_LAYERS,
+    LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_LANG,
     LEARNED_CAP, ACCEPTED_CAP, WRITE_THROTTLE_MS, RECALC_DEBOUNCE_MS,
     RESCAN_THROTTLE_MS, GHOST_MAX_CHARS, PREDICT_IDLE_MS, PREDICT_MIN_PREFIX,
     PREDICT_CACHE_MAX, GHOST_COLOR_LOCAL, GHOST_COLOR_LLM, GHOST_COLOR_SUGGEST,

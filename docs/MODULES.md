@@ -35,6 +35,8 @@ src/
     stores.js                个人学习库、接受统计、会话上下文（**唯一**碰这些 entry 的地方）
     dictionary.js            内置词库 + 导入词库 + 方向层 + 索引重建
     config.js                快捷键 / 模型 / 词条开关 / 回退（唯一写这些 localStorage 键的地方）
+    i18n.js                  界面语言运行时：语言包、t()、默认跟随浏览器、RTL
+    lang-*.js                10 个语言包（每语言一个文件，key 集合由测试对齐）
     bridge.js                window.__superVibeBot 调试桥 + 词包导入导出
     settings-card.js         设置页卡片（只读 stores/dictionary 的对外视图）
     overlay.js               虚影状态机：挂载、重算、Tab/Esc、预测调度、回合建议
@@ -57,6 +59,7 @@ src/
 | 虚影渲染 / Tab·Esc 行为 | `client/overlay.js` | 数据层、服务端 |
 | 词库匹配/排序算法 | `shared/engine.js` → `npm run build` | 其他（41 条测试兜底） |
 | 设置页 UI | `client/settings-card.js` | 存储实现 |
+| 设置页文案 / 新增一种语言 | `client/lang-*.js`（加文件 + 构建名单） | 服务端、overlay |
 | 学习库/接受统计的字段与上限 | `client/stores.js` | UI、词库、调试桥（都走对外视图） |
 | 词库加载 / 导入解析 | `client/dictionary.js` | UI |
 | 调试桥输出 | `client/bridge.js` | 其他 |

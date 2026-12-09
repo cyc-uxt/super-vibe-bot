@@ -1,17 +1,17 @@
 GC.define("config", function (require) {
   'use strict'
   const {
-    NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_ENABLED,
+    NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_ENABLED, LS_LANG,
   } = require('constants')
 const KEY_CHOICES = [
-  { value: 'Tab', label: 'Tab' },
-  { value: 'Ctrl+Space', label: 'Ctrl + 空格' },
-  { value: 'ArrowRight', label: '→ (行尾)' },
-  { value: 'Ctrl+Enter', label: 'Ctrl + Enter' },
+  { value: 'Tab', labelKey: 'key.tab' },
+  { value: 'Ctrl+Space', labelKey: 'key.ctrlSpace' },
+  { value: 'ArrowRight', labelKey: 'key.arrowRight' },
+  { value: 'Ctrl+Enter', labelKey: 'key.ctrlEnter' },
 ]
 const DISMISS_CHOICES = [
-  { value: 'Escape', label: 'Esc' },
-  { value: 'Shift+Escape', label: 'Shift + Esc' },
+  { value: 'Escape', labelKey: 'key.esc' },
+  { value: 'Shift+Escape', labelKey: 'key.shiftEsc' },
 ]
 
 function loadKeyConfig() {
@@ -43,14 +43,14 @@ function saveKeyConfig(next) {
 /* 每种词条一个开关。默认值按实测接受率决定: 个人词库/约束/模型开,
    暖色回合建议(0.8%)、方向轨迹(0%)、斜杠指令(0%) 默认关。 */
 const LAYER_DEFS = [
-  { key: 'learned', label: '个人词库', hint: '你自己说过、被沉淀下来的词' },
-  { key: 'constraints', label: '约束短语', hint: '提示词条款（如“先给方案再动手”）' },
-  { key: 'nouns', label: '名词术语', hint: '串口调试、LVGL 这类专业名词' },
-  { key: 'custom', label: '外部导入', hint: '设置页导入的词库文件' },
-  { key: 'direction', label: '方向轨迹', hint: '技术栈的“下一站”建议' },
-  { key: 'commands', label: '斜杠指令', hint: '/plan、/gcc 这类命令' },
-  { key: 'llm', label: '模型整句预测', hint: '蓝色整句（消耗 token）' },
-  { key: 'suggest', label: '回合建议', hint: '暖色下一步（消耗 token）' },
+  { key: 'learned', labelKey: 'layer.learned.label', hintKey: 'layer.learned.hint' },
+  { key: 'constraints', labelKey: 'layer.constraints.label', hintKey: 'layer.constraints.hint' },
+  { key: 'nouns', labelKey: 'layer.nouns.label', hintKey: 'layer.nouns.hint' },
+  { key: 'custom', labelKey: 'layer.custom.label', hintKey: 'layer.custom.hint' },
+  { key: 'direction', labelKey: 'layer.direction.label', hintKey: 'layer.direction.hint' },
+  { key: 'commands', labelKey: 'layer.commands.label', hintKey: 'layer.commands.hint' },
+  { key: 'llm', labelKey: 'layer.llm.label', hintKey: 'layer.llm.hint' },
+  { key: 'suggest', labelKey: 'layer.suggest.label', hintKey: 'layer.suggest.hint' },
 ]
 const LAYER_DEFAULTS = { learned: true, constraints: true, nouns: true, custom: true, direction: false, commands: false, llm: true, suggest: false }
 
@@ -187,10 +187,23 @@ function describeKeys(shortcuts, spec) {
     }
   }
 
+  /** 插件界面的语言选择 (null = 还没有选过, 由 i18n 跟随浏览器)。 */
+  function readLang() {
+    try {
+      const raw = localStorage.getItem(LS_LANG)
+      return typeof raw === 'string' && raw !== '' ? raw : null
+    } catch (error) { void error; return null }
+  }
+
+  function writeLang(code) {
+    try { localStorage.setItem(LS_LANG, String(code)) } catch (error) { void error }
+  }
+
   return {
     KEY_CHOICES, DISMISS_CHOICES, LAYER_DEFS, currentKeyConfig, getLayerConfig,
     getShortcutsRef, setShortcutsRef, saveKeyConfig, layerOn, saveLayerConfig,
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
+    readLang, writeLang,
     loadRouteConfig, saveRouteConfig, keyMatches, specToBinding, describeKeys,
   }
 })

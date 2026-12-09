@@ -105,6 +105,7 @@ test('storage keys stay inside their owning module', () => {
     LS_FALLBACK: ['config', 'constants'],
     LS_KEYS: ['config', 'constants'],
     LS_CUSTOM: ['dictionary', 'constants'],
+    LS_LANG: ['config', 'constants'],
   }
   for (const name of readdirSync(CLIENT_DIR)) {
     if (!name.endsWith('.js')) continue
@@ -133,9 +134,21 @@ test('only stores/config/dictionary touch localStorage', () => {
 
 test('no module grows past its budget', () => {
   /* Budgets exist to force a split before a file becomes a new monolith. */
-  const budgets = { 'src/client/overlay.js': 1500, 'src/client/settings-card.js': 450, 'src/server/http.js': 200 }
+  const budgets = {
+    'src/client/overlay.js': 1500,
+    'src/client/settings-card.js': 450,
+    'src/client/i18n.js': 120,
+    'src/server/http.js': 200,
+  }
   for (const [file, max] of Object.entries(budgets)) {
     const lines = read(new URL(file, ROOT)).split('\n').length
     assert.ok(lines <= max, `${file}: ${lines} lines exceeds the ${max}-line budget — split it`)
+  }
+  /* One language per file: a pack that outgrows this is probably carrying UI
+     logic that belongs in i18n.js. */
+  for (const name of readdirSync(CLIENT_DIR)) {
+    if (!name.startsWith('lang-') || !name.endsWith('.js')) continue
+    const lines = read(new URL(name, CLIENT_DIR)).split('\n').length
+    assert.ok(lines <= 140, `${name}: ${lines} lines exceeds the 140-line language-pack budget`)
   }
 })

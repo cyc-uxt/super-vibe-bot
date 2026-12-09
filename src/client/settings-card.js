@@ -9,6 +9,8 @@ GC.define("settings-card", function (require) {
   const stores = require('stores')
   const { currentSessionId } = require('context')
   const runtime = require('runtime')
+  const i18n = require('i18n')
+  const t = i18n.t
   const {
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
     layerOn, saveLayerConfig, describeKeys, loadRouteConfig, saveRouteConfig,
@@ -106,55 +108,67 @@ function GhostSettingsCard(props) {
       rows.push({ text, source })
     }
   }
-  pushRows(nouns, '内置·名词')
-  pushRows(constraints, '内置·约束')
-  pushRows(commands, '内置·指令')
-  for (const entry of dictionary.getCustomEntries()) rows.push({ text: entry.text, source: '外部导入' })
-  for (const key of learnedKeys) rows.push({ text: key, source: '个人学习' })
+  /* source 是稳定的内部 key; 展示与筛选文案都走 i18n, 不参与匹配。 */
+  pushRows(nouns, 'noun')
+  pushRows(constraints, 'constraint')
+  pushRows(commands, 'command')
+  for (const entry of dictionary.getCustomEntries()) rows.push({ text: entry.text, source: 'custom' })
+  for (const key of learnedKeys) rows.push({ text: key, source: 'learned' })
   const statsOf = (text) => stores.acceptedStatOf(text)
   const filter = layer === 'all' ? null : layer
   const q = query.trim().toLowerCase()
   const filtered = rows.filter((row) => {
-    if (filter !== null && row.source.indexOf(filter) === -1) return false
+    if (filter !== null && row.source !== filter) return false
     if (q === '') return true
     return row.text.toLowerCase().indexOf(q) !== -1
   }).slice(0, 300)
 
   runtime.ensureSettingsStyle()
 
-  return E('div', { 'data-ghost-settings': '', style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
-    E('div', { style: sectionTitle }, '快捷键'),
+  return E('div', { 'data-ghost-settings': '', dir: i18n.dir(), lang: i18n.getLang(), style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
+
+    E('div', { style: sectionTitle }, t('lang.title')),
     E('div', { style: rowStyle },
-      E('span', { style: { minWidth: '96px' } }, '接受补全'),
+      E('span', { style: { minWidth: '96px' } }, t('lang.label')),
+      E('select', {
+        style: selectStyle,
+        value: i18n.getLang(),
+        onChange: (ev) => { i18n.setLang(ev.target.value); setTick((value) => value + 1) },
+      }, i18n.LANGUAGES.map((lang) => E('option', { key: lang.code, value: lang.code }, lang.label))),
+    ),
+
+    E('div', { style: sectionTitle }, t('shortcuts.title')),
+    E('div', { style: rowStyle },
+      E('span', { style: { minWidth: '96px' } }, t('shortcuts.accept')),
       E('select', {
         style: selectStyle,
         value: config.currentKeyConfig().accept,
         onChange: (ev) => { saveKeyConfig(Object.assign({}, config.currentKeyConfig(), { accept: ev.target.value })); force((n) => n + 1) },
-      }, KEY_CHOICES.map((choice) => E('option', { key: choice.value, value: choice.value }, choice.label))),
+      }, KEY_CHOICES.map((choice) => E('option', { key: choice.value, value: choice.value }, t(choice.labelKey)))),
       acceptInfo === null
-        ? E('span', { style: muted }, '宿主快捷键服务不可用, 无法检测冲突')
+        ? E('span', { style: muted }, t('shortcuts.hostUnavailable'))
         : (acceptInfo.conflicts.length > 0
-          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, '被占用: ' + acceptInfo.conflicts.join(', '))
-          : E('span', { style: muted }, '未发现冲突')),
+          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, t('shortcuts.conflict', { keys: acceptInfo.conflicts.join(', ') }))
+          : E('span', { style: muted }, t('shortcuts.noConflict'))),
     ),
     E('div', { style: rowStyle },
-      E('span', { style: { minWidth: '96px' } }, '取消/换候选'),
+      E('span', { style: { minWidth: '96px' } }, t('shortcuts.dismiss')),
       E('select', {
         style: selectStyle,
         value: config.currentKeyConfig().dismiss,
         onChange: (ev) => { saveKeyConfig(Object.assign({}, config.currentKeyConfig(), { dismiss: ev.target.value })); force((n) => n + 1) },
-      }, DISMISS_CHOICES.map((choice) => E('option', { key: choice.value, value: choice.value }, choice.label))),
+      }, DISMISS_CHOICES.map((choice) => E('option', { key: choice.value, value: choice.value }, t(choice.labelKey)))),
       dismissInfo === null
         ? E('span', { style: muted }, '—')
         : (dismissInfo.conflicts.length > 0
-          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, '被占用: ' + dismissInfo.conflicts.join(', '))
-          : E('span', { style: muted }, '未发现冲突')),
+          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, t('shortcuts.conflict', { keys: dismissInfo.conflicts.join(', ') }))
+          : E('span', { style: muted }, t('shortcuts.noConflict'))),
     ),
-    E('div', { style: { ...muted, marginTop: '4px' } }, '说明: 输入框内的 Tab / Esc 由插件接管; 若与宿主命令冲突会在此提示, 换一个键即可。'),
+    E('div', { style: { ...muted, marginTop: '4px' } }, t('shortcuts.note')),
 
-    E('div', { style: sectionTitle }, '模型'),
+    E('div', { style: sectionTitle }, t('model.title')),
     E('div', { style: rowStyle },
-      E('span', { style: { minWidth: '96px' } }, '预测模型'),
+      E('span', { style: { minWidth: '96px' } }, t('model.provider')),
       E('select', {
         style: selectStyle,
         value: routeSel.provider,
@@ -165,7 +179,7 @@ function GhostSettingsCard(props) {
           setRouteSel(next)
         },
       },
-        E('option', { value: '' }, '自动(默认路由)'),
+        E('option', { value: '' }, t('model.autoRoute')),
         catalog.providers.map((provider) => E('option', { key: provider, value: provider }, provider)),
       ),
       E('select', {
@@ -178,33 +192,36 @@ function GhostSettingsCard(props) {
           setRouteSel(next)
         },
       },
-        E('option', { value: '' }, routeSel.provider === '' ? '—' : '自动'),
+        E('option', { value: '' }, routeSel.provider === '' ? '—' : t('model.auto')),
         (catalog.models[routeSel.provider] || []).map((model) => E('option', { key: model, value: model }, model)),
       ),
       E('button', {
         type: 'button',
         style: { ...selectStyle, cursor: 'pointer' },
         onClick: () => {
-          if (routeSel.provider === '' || routeSel.model === '') { setTestState('请先选 provider 与模型'); return }
-          setTestState('测试中…')
+          if (routeSel.provider === '' || routeSel.model === '') { setTestState(t('model.needSelection')); return }
+          setTestState(t('model.testing'))
           fetch(API_BASE + '/probe', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ variant: 'prepare-session', prompt: '用一句中文打个招呼', route: routeSel, sessionId: currentSessionId() }),
           }).then((resp) => resp.json()).then((body) => {
             const first = body !== null && typeof body === 'object' && body.data !== null && typeof body.data === 'object' && Array.isArray(body.data.results) ? body.data.results[0] : null
-            if (first === null) { setTestState('测试失败: 无结果'); return }
-            if (typeof first.error === 'string' && first.error !== '') { setTestState('失败: ' + first.error.slice(0, 80)); return }
-            const text = typeof first.text === 'string' && first.text !== '' ? first.text : '(空响应)'
+            if (first === null) { setTestState(t('model.testNoResult')); return }
+            if (typeof first.error === 'string' && first.error !== '') { setTestState(t('model.testFailed', { message: first.error.slice(0, 80) })); return }
+            const text = typeof first.text === 'string' && first.text !== '' ? first.text : t('model.emptyResponse')
             setTestState('OK: ' + text.slice(0, 60))
-          }).catch((error) => { setTestState('失败: ' + (error && error.message ? error.message : String(error))) })
+          }).catch((error) => { setTestState(t('model.testFailed', { message: error && error.message ? error.message : String(error) })) })
         },
-      }, '测试'),
+      }, t('model.test')),
     ),
-    E('div', { style: { ...muted, marginTop: '2px' } }, routeSel.provider === '' ? '当前: 自动(优先 opencode-go 套餐, 默认 deepseek-v4.1-flash; 不可用会自动回落)' : ('当前: ' + routeSel.provider + ' / ' + (routeSel.model === '' ? '自动' : routeSel.model))),
+    E('div', { style: { ...muted, marginTop: '2px' } },
+      routeSel.provider === ''
+        ? t('model.currentAuto')
+        : t('model.current', { provider: routeSel.provider, model: routeSel.model === '' ? t('model.auto') : routeSel.model })),
     E('div', { style: { ...muted, minHeight: '16px' } }, testState),
 
-    E('div', { style: sectionTitle }, '词条类型（每种一个开关）'),
+    E('div', { style: sectionTitle }, t('layers.title')),
     LAYER_DEFS.map((def) => {
       const stat = layerStats[def.key]
       const rate = stat !== undefined && stat.shown > 0 ? Math.round((stat.accepted / stat.shown) * 100) : null
@@ -220,33 +237,35 @@ function GhostSettingsCard(props) {
               force((n) => n + 1)
             },
           }),
-          def.label,
+          t(def.labelKey),
         ),
-        E('span', { style: { ...muted, flex: 1 } }, def.hint),
-        E('span', { style: { ...muted, minWidth: '150px', textAlign: 'right' } },
+        E('span', { style: { ...muted, flex: 1 } }, t(def.hintKey)),
+        E('span', { style: { ...muted, minWidth: '150px', textAlign: 'end' } },
           stat === undefined || stat.shown === 0
-            ? '暂无数据'
-            : ('展示 ' + stat.shown + ' / 接受 ' + stat.accepted + (rate === null ? '' : ' · ' + rate + '%')),
+            ? t('layers.noData')
+            : (rate === null
+              ? t('layers.stats', { shown: stat.shown, accepted: stat.accepted })
+              : t('layers.statsRate', { shown: stat.shown, accepted: stat.accepted, rate: rate })),
         ),
       )
     }),
     E('div', { style: { ...muted, marginTop: '4px', lineHeight: '1.6' } },
-      '默认值按实测接受率设定：个人词库(36%)、约束短语(27%)、模型整句(19%) 开启；',
+      t('layers.noteA'),
       E('br'),
-      '回合建议(0.8%)、方向轨迹(0%)、斜杠指令(0%) 默认关闭——它们的模型调用很贵，但几乎没人接受。',
+      t('layers.noteB'),
     ),
 
-    E('div', { style: sectionTitle }, '显示优先级'),
+    E('div', { style: sectionTitle }, t('priority.title')),
     E('div', { style: { ...muted, lineHeight: '1.8' } },
-      '1. 宿主菜单 / 弹窗（斜杠菜单、命令弹窗、审批框）—— 最高，虚影自动让位',
+      t('priority.host'),
       E('br'),
-      '2. 输入法组合态 —— 虚影隐藏，Tab 不被拦截',
+      t('priority.ime'),
       E('br'),
-      '3. 输入框为空 → 回合建议（暖色）；输入框有内容 → 只有模型预测（蓝色）',
+      t('priority.empty'),
       E('br'),
-      '   词库命中的候选不再单独显示，而是作为「参考约束」喂给模型，由模型统一输出',
+      t('priority.emptySub'),
       E('br'),
-      '4. Placeholder —— 虚影出现时自动隐藏，虚影消失后恢复',
+      t('priority.placeholder'),
     ),
 
     /* 回退开关: 默认关闭。跨 provider 回退在服务端永久禁止。 */
@@ -257,16 +276,16 @@ function GhostSettingsCard(props) {
           checked: readFallbackEnabled(),
           onChange: (ev) => { writeFallbackEnabled(ev.target.checked); force((n) => n + 1) },
         }),
-        '允许失败时自动换用同一 provider 内的其它模型',
+        t('fallback.label'),
       ),
     ),
     E('div', { style: { ...muted, marginTop: '2px', lineHeight: '1.6' } },
-      '默认关闭：只调用你选定的那一个模型，失败就不显示预测，绝不会动别的官方通道。',
+      t('fallback.noteA'),
       E('br'),
-      '跨 provider 回退已永久禁止（不会自动切到原厂账号/API 计费）。',
+      t('fallback.noteB'),
     ),
 
-    E('div', { style: sectionTitle }, '开关'),
+    E('div', { style: sectionTitle }, t('toggles.title')),
     E('div', { style: rowStyle },
       E('label', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
         E('input', {
@@ -274,7 +293,7 @@ function GhostSettingsCard(props) {
           checked: enabled,
           onChange: (ev) => { writeEnabled(ev.target.checked); window.dispatchEvent(new Event(NS + ':dicts')); force((n) => n + 1) },
         }),
-        '启用幽灵补全',
+        t('toggles.enabled'),
       ),
     ),
     E('div', { style: rowStyle },
@@ -284,53 +303,50 @@ function GhostSettingsCard(props) {
           checked: modelOn,
           onChange: (ev) => { writeModelEnabled(ev.target.checked); force((n) => n + 1) },
         }),
-        '启用模型预测(整句)',
+        t('toggles.model'),
       ),
     ),
 
-    E('div', { style: sectionTitle }, '流量监控'),
+    E('div', { style: sectionTitle }, t('metrics.title')),
     E('div', { style: { ...muted, display: 'flex', gap: '8px', flexWrap: 'wrap' } },
-      E('span', { style: badge }, '请求 ' + (metrics.totals === null ? 0 : (metrics.totals.count || 0))),
-      E('span', { style: badge }, '输入 ' + (metrics.totals === null ? 0 : (metrics.totals.inputTokens || 0)) + ' tok'),
-      E('span', { style: badge }, '输出 ' + (metrics.totals === null ? 0 : (metrics.totals.outputTokens || 0)) + ' tok'),
-      E('span', { style: badge }, '平均 ' + (metrics.totals === null ? 0 : (metrics.totals.avgMs || 0)) + ' ms'),
+      E('span', { style: badge }, t('metrics.requests', { n: metrics.totals === null ? 0 : (metrics.totals.count || 0) })),
+      E('span', { style: badge }, t('metrics.input', { n: metrics.totals === null ? 0 : (metrics.totals.inputTokens || 0) })),
+      E('span', { style: badge }, t('metrics.output', { n: metrics.totals === null ? 0 : (metrics.totals.outputTokens || 0) })),
+      E('span', { style: badge }, t('metrics.avg', { n: metrics.totals === null ? 0 : (metrics.totals.avgMs || 0) })),
     ),
     E('div', { style: { maxHeight: '190px', overflowY: 'auto', marginTop: '6px', fontSize: '12px' } },
       metrics.events.length === 0
-        ? E('div', { style: muted }, '还没有请求记录 —— 在输入框里打几个字、或等一轮对话，就会出现在这里')
+        ? E('div', { style: muted }, t('metrics.empty'))
         : metrics.events.slice().reverse().slice(0, 14).map((event, index) => E('div', {
           key: String(event.seq === undefined ? index : event.seq),
           style: { display: 'flex', gap: '8px', alignItems: 'center', padding: '2px 0' },
         },
-          E('span', { style: { ...badge, minWidth: '46px', textAlign: 'center' } }, event.kind === 'suggest' ? '建议' : '预测'),
+          E('span', { style: { ...badge, minWidth: '46px', textAlign: 'center' } }, event.kind === 'suggest' ? t('metrics.kindSuggest') : t('metrics.kindPredict')),
           E('span', { style: { flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
             String(event.provider || '') + '/' + String(event.model || '')),
-          E('span', { style: { width: '62px', textAlign: 'right' } }, String(event.ms || 0) + ' ms'),
-          E('span', { style: { width: '92px', textAlign: 'right' } },
+          E('span', { style: { width: '62px', textAlign: 'end' } }, String(event.ms || 0) + ' ms'),
+          E('span', { style: { width: '92px', textAlign: 'end' } },
             String(event.inputTokens || 0) + ' / ' + String(event.outputTokens || 0) + ' tok'),
           E('span', {
             style: { width: '18px', textAlign: 'center', color: event.ok === true ? 'inherit' : 'var(--dsw-alias-state-warn-label)' },
           }, event.ok === true ? '✓' : '✗'),
         )),
     ),
-    E('div', { style: { ...muted, marginTop: '2px' } },
-      '只统计本插件发起的模型调用（预测 / 回合建议），保留最近 50 条；输入/输出为 token 数，耗时为服务端到完成的时间。'),
-    '',
-    E('div', { style: sectionTitle }, '词库概览'),
-    E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', ...muted } },
-      E('span', { style: badge }, '名词 ' + nouns.length),
-      E('span', { style: badge }, '约束 ' + constraints.length),
-      E('span', { style: badge }, '指令 ' + commands.length),
-      E('span', { style: badge }, '方向轨迹 ' + domains.length + ' 个领域'),
-      E('span', { style: badge }, '个人学习 ' + learnedKeys.length),
-      E('span', { style: badge }, '接受统计 ' + acceptedKeys.length),
-      E('span', { style: badge }, '外部导入 ' + dictionary.getCustomEntries().length),
-    ),
-    E('div', { style: { ...muted, marginTop: '6px' } },
-      '来源: 内置词库(assets/builtin-dicts.json) · 个人学习(你发送过的消息自动沉淀) · 社区包(package/packs/*.json) · 方向层(内置轨迹的下一站建议)',
-    ),
+    E('div', { style: { ...muted, marginTop: '2px' } }, t('metrics.note')),
 
-    E('div', { style: sectionTitle }, '外部词库'),
+    E('div', { style: sectionTitle }, t('dict.title')),
+    E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', ...muted } },
+      E('span', { style: badge }, t('dict.nouns', { n: nouns.length })),
+      E('span', { style: badge }, t('dict.constraints', { n: constraints.length })),
+      E('span', { style: badge }, t('dict.commands', { n: commands.length })),
+      E('span', { style: badge }, t('dict.directions', { n: domains.length })),
+      E('span', { style: badge }, t('dict.learned', { n: learnedKeys.length })),
+      E('span', { style: badge }, t('dict.accepted', { n: acceptedKeys.length })),
+      E('span', { style: badge }, t('dict.custom', { n: dictionary.getCustomEntries().length })),
+    ),
+    E('div', { style: { ...muted, marginTop: '6px' } }, t('dict.sourceNote')),
+
+    E('div', { style: sectionTitle }, t('import.title')),
     E('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
       E('input', {
         type: 'file',
@@ -343,7 +359,7 @@ function GhostSettingsCard(props) {
           if (!file) return
           file.text().then((raw) => {
             const parsed = parseImportText(raw, file.name)
-            if (parsed.length === 0) { setTestState('导入失败: 文件里没有可用词条'); return }
+            if (parsed.length === 0) { setTestState(t('import.failed')); return }
             const merged = dictionary.getCustomEntries().slice()
             const seen = new Set(merged.map((entry) => normalizeText(entry.text)))
             for (const item of parsed) {
@@ -354,10 +370,10 @@ function GhostSettingsCard(props) {
             }
             saveCustomEntries(merged.slice(0, 2000))
             window.dispatchEvent(new Event(NS + ':dicts'))
-            setTestState('已导入 ' + parsed.length + ' 条, 当前外部词库共 ' + merged.length + ' 条')
+            setTestState(t('import.done', { n: parsed.length, total: merged.length }))
             input.value = ''
           }).catch((error) => {
-            setTestState('读取文件失败: ' + (error && error.message ? error.message : String(error)))
+            setTestState(t('import.readError', { message: error && error.message ? error.message : String(error) }))
             input.value = ''
           })
         },
@@ -366,49 +382,49 @@ function GhostSettingsCard(props) {
         type: 'button',
         style: { ...selectStyle, cursor: 'pointer' },
         onClick: () => { if (fileRef.current) fileRef.current.click() },
-      }, '导入词库文件'),
+      }, t('import.choose')),
       E('button', {
         type: 'button',
         style: { ...selectStyle, cursor: 'pointer' },
         onClick: () => {
           saveCustomEntries([])
           window.dispatchEvent(new Event(NS + ':dicts'))
-          setTestState('已清空外部词库')
+          setTestState(t('import.cleared'))
         },
-      }, '清空'),
-      E('span', { style: muted }, '当前 ' + dictionary.getCustomEntries().length + ' 条'),
+      }, t('import.clear')),
+      E('span', { style: muted }, t('import.current', { n: dictionary.getCustomEntries().length })),
     ),
-    E('div', { style: { ...muted, marginTop: '4px' } }, '支持 .txt / .md（每行一条，可用 # 注释）、.csv（取第一列）、.json（字符串数组 / {nouns,constraints,commands} / ghost-pack）。导入的词条与内置词库同级参与补全，可用上方搜索框查看与来源筛选。'),
+    E('div', { style: { ...muted, marginTop: '4px' } }, t('import.hint')),
 
-    E('div', { style: sectionTitle }, '词库与预测词来源'),
+    E('div', { style: sectionTitle }, t('browse.title')),
     E('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
       E('input', {
-        placeholder: '搜索词条…',
+        placeholder: t('browse.search'),
         value: query,
         onChange: (ev) => setQuery(ev.target.value),
         style: { ...selectStyle, minWidth: '200px', padding: '4px 8px' },
       }),
       E('select', { style: selectStyle, value: layer, onChange: (ev) => setLayer(ev.target.value) },
-        E('option', { value: 'all' }, '全部来源'),
-        E('option', { value: '内置·名词' }, '内置·名词'),
-        E('option', { value: '内置·约束' }, '内置·约束'),
-        E('option', { value: '内置·指令' }, '内置·指令'),
-        E('option', { value: '个人学习' }, '个人学习'),
-        E('option', { value: '外部导入' }, '外部导入'),
+        E('option', { value: 'all' }, t('browse.allSources')),
+        E('option', { value: 'noun' }, t('source.noun')),
+        E('option', { value: 'constraint' }, t('source.constraint')),
+        E('option', { value: 'command' }, t('source.command')),
+        E('option', { value: 'learned' }, t('source.learned')),
+        E('option', { value: 'custom' }, t('source.custom')),
       ),
-      E('span', { style: muted }, '匹配 ' + filtered.length + ' 条'),
+      E('span', { style: muted }, t('browse.matched', { n: filtered.length })),
     ),
     E('div', { style: { maxHeight: '260px', overflowY: 'auto', marginTop: '6px' } },
       filtered.length === 0
-        ? E('div', { style: muted }, '没有匹配的词条')
+        ? E('div', { style: muted }, t('browse.noMatch'))
         : filtered.map((row, index) => {
           const stat = statsOf(row.text)
           return E('div', { key: row.text + ':' + index, style: { display: 'flex', gap: '8px', alignItems: 'center', padding: '3px 0', fontSize: '12px' } },
-            E('span', { style: { ...badge, minWidth: '74px', textAlign: 'center' } }, row.source),
+            E('span', { style: { ...badge, minWidth: '74px', textAlign: 'center' } }, t('source.' + row.source)),
             E('span', { style: { flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.text),
             stat === null
               ? E('span', { style: muted }, '—')
-              : E('span', { style: muted }, '见' + stat.shown + ' / 收' + stat.accepted),
+              : E('span', { style: muted }, t('browse.stat', { shown: stat.shown, accepted: stat.accepted })),
           )
         }),
     ),

@@ -517,6 +517,7 @@ GC.define('constants', function () {
   const LS_ROUTE = NS + '.route.v1'
   const LS_FALLBACK = NS + '.fallback.v1'
   const LS_LAYERS = NS + '.layers.v1'
+  const LS_LANG = NS + '.lang.v1'
 
   /* 改名迁移（0.12.0）: 旧包名 dsh-ghost-completion 的浏览器端状态在首次加载时
      复制到新前缀，学习词库 / 导入词库 / 键位 / 分层开关 / 路由选择都不丢。
@@ -525,7 +526,7 @@ GC.define('constants', function () {
   const LEGACY_NS = 'dsh-ghost-completion'
   function migrateLegacyStorage() {
     if (typeof localStorage === 'undefined' || localStorage === null) return
-    const keys = [SETTINGS_KEY, LS_LEARNED, LS_ENABLED, LS_ACCEPTED, LS_CUSTOM, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS]
+    const keys = [SETTINGS_KEY, LS_LEARNED, LS_ENABLED, LS_ACCEPTED, LS_CUSTOM, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_LANG]
     try {
       for (const key of keys) {
         if (localStorage.getItem(key) !== null) continue
@@ -553,7 +554,7 @@ GC.define('constants', function () {
   return {
     NS, SETTINGS_KEY, API_BASE,
     LS_LEARNED, LS_ENABLED, LS_ACCEPTED, LS_CUSTOM, LS_KEYS, LS_MODEL,
-    LS_ROUTE, LS_FALLBACK, LS_LAYERS,
+    LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_LANG,
     LEARNED_CAP, ACCEPTED_CAP, WRITE_THROTTLE_MS, RECALC_DEBOUNCE_MS,
     RESCAN_THROTTLE_MS, GHOST_MAX_CHARS, PREDICT_IDLE_MS, PREDICT_MIN_PREFIX,
     PREDICT_CACHE_MAX, GHOST_COLOR_LOCAL, GHOST_COLOR_LLM, GHOST_COLOR_SUGGEST,
@@ -1345,17 +1346,17 @@ fetchDicts()
 GC.define("config", function (require) {
   'use strict'
   const {
-    NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_ENABLED,
+    NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_ENABLED, LS_LANG,
   } = require('constants')
 const KEY_CHOICES = [
-  { value: 'Tab', label: 'Tab' },
-  { value: 'Ctrl+Space', label: 'Ctrl + 空格' },
-  { value: 'ArrowRight', label: '→ (行尾)' },
-  { value: 'Ctrl+Enter', label: 'Ctrl + Enter' },
+  { value: 'Tab', labelKey: 'key.tab' },
+  { value: 'Ctrl+Space', labelKey: 'key.ctrlSpace' },
+  { value: 'ArrowRight', labelKey: 'key.arrowRight' },
+  { value: 'Ctrl+Enter', labelKey: 'key.ctrlEnter' },
 ]
 const DISMISS_CHOICES = [
-  { value: 'Escape', label: 'Esc' },
-  { value: 'Shift+Escape', label: 'Shift + Esc' },
+  { value: 'Escape', labelKey: 'key.esc' },
+  { value: 'Shift+Escape', labelKey: 'key.shiftEsc' },
 ]
 
 function loadKeyConfig() {
@@ -1387,14 +1388,14 @@ function saveKeyConfig(next) {
 /* 每种词条一个开关。默认值按实测接受率决定: 个人词库/约束/模型开,
    暖色回合建议(0.8%)、方向轨迹(0%)、斜杠指令(0%) 默认关。 */
 const LAYER_DEFS = [
-  { key: 'learned', label: '个人词库', hint: '你自己说过、被沉淀下来的词' },
-  { key: 'constraints', label: '约束短语', hint: '提示词条款（如“先给方案再动手”）' },
-  { key: 'nouns', label: '名词术语', hint: '串口调试、LVGL 这类专业名词' },
-  { key: 'custom', label: '外部导入', hint: '设置页导入的词库文件' },
-  { key: 'direction', label: '方向轨迹', hint: '技术栈的“下一站”建议' },
-  { key: 'commands', label: '斜杠指令', hint: '/plan、/gcc 这类命令' },
-  { key: 'llm', label: '模型整句预测', hint: '蓝色整句（消耗 token）' },
-  { key: 'suggest', label: '回合建议', hint: '暖色下一步（消耗 token）' },
+  { key: 'learned', labelKey: 'layer.learned.label', hintKey: 'layer.learned.hint' },
+  { key: 'constraints', labelKey: 'layer.constraints.label', hintKey: 'layer.constraints.hint' },
+  { key: 'nouns', labelKey: 'layer.nouns.label', hintKey: 'layer.nouns.hint' },
+  { key: 'custom', labelKey: 'layer.custom.label', hintKey: 'layer.custom.hint' },
+  { key: 'direction', labelKey: 'layer.direction.label', hintKey: 'layer.direction.hint' },
+  { key: 'commands', labelKey: 'layer.commands.label', hintKey: 'layer.commands.hint' },
+  { key: 'llm', labelKey: 'layer.llm.label', hintKey: 'layer.llm.hint' },
+  { key: 'suggest', labelKey: 'layer.suggest.label', hintKey: 'layer.suggest.hint' },
 ]
 const LAYER_DEFAULTS = { learned: true, constraints: true, nouns: true, custom: true, direction: false, commands: false, llm: true, suggest: false }
 
@@ -1531,12 +1532,1173 @@ function describeKeys(shortcuts, spec) {
     }
   }
 
+  /** 插件界面的语言选择 (null = 还没有选过, 由 i18n 跟随浏览器)。 */
+  function readLang() {
+    try {
+      const raw = localStorage.getItem(LS_LANG)
+      return typeof raw === 'string' && raw !== '' ? raw : null
+    } catch (error) { void error; return null }
+  }
+
+  function writeLang(code) {
+    try { localStorage.setItem(LS_LANG, String(code)) } catch (error) { void error }
+  }
+
   return {
     KEY_CHOICES, DISMISS_CHOICES, LAYER_DEFS, currentKeyConfig, getLayerConfig,
     getShortcutsRef, setShortcutsRef, saveKeyConfig, layerOn, saveLayerConfig,
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
+    readLang, writeLang,
     loadRouteConfig, saveRouteConfig, keyMatches, specToBinding, describeKeys,
   }
+})
+
+/* ---- src/client/lang-zh-hans.js ---- */
+GC.define('lang-zh-hans', function () {
+  'use strict'
+  return {
+    'lang.title': '语言',
+    'lang.label': '界面语言',
+    'shortcuts.title': '快捷键',
+    'shortcuts.accept': '接受补全',
+    'shortcuts.dismiss': '取消/换候选',
+    'shortcuts.hostUnavailable': '宿主快捷键服务不可用, 无法检测冲突',
+    'shortcuts.conflict': '被占用: {keys}',
+    'shortcuts.noConflict': '未发现冲突',
+    'shortcuts.note': '说明: 输入框内的 Tab / Esc 由插件接管; 若与宿主命令冲突会在此提示, 换一个键即可。',
+    'model.title': '模型',
+    'model.provider': '预测模型',
+    'model.autoRoute': '自动(默认路由)',
+    'model.auto': '自动',
+    'model.testing': '测试中…',
+    'model.needSelection': '请先选 provider 与模型',
+    'model.test': '测试',
+    'model.testNoResult': '测试失败: 无结果',
+    'model.testFailed': '失败: {message}',
+    'model.emptyResponse': '(空响应)',
+    'model.currentAuto': '当前: 自动(优先 opencode-go 套餐, 默认 deepseek-v4.1-flash; 不可用会自动回落)',
+    'model.current': '当前: {provider} / {model}',
+    'layers.title': '词条类型（每种一个开关）',
+    'layers.noData': '暂无数据',
+    'layers.stats': '展示 {shown} / 接受 {accepted}',
+    'layers.statsRate': '展示 {shown} / 接受 {accepted} · {rate}%',
+    'layers.noteA': '默认值按实测接受率设定：个人词库(36%)、约束短语(27%)、模型整句(19%) 开启；',
+    'layers.noteB': '回合建议(0.8%)、方向轨迹(0%)、斜杠指令(0%) 默认关闭——它们的模型调用很贵，但几乎没人接受。',
+    'layer.learned.label': '个人词库',
+    'layer.learned.hint': '你自己说过、被沉淀下来的词',
+    'layer.constraints.label': '约束短语',
+    'layer.constraints.hint': '提示词条款（如“先给方案再动手”）',
+    'layer.nouns.label': '名词术语',
+    'layer.nouns.hint': '串口调试、LVGL 这类专业名词',
+    'layer.custom.label': '外部导入',
+    'layer.custom.hint': '设置页导入的词库文件',
+    'layer.direction.label': '方向轨迹',
+    'layer.direction.hint': '技术栈的“下一站”建议',
+    'layer.commands.label': '斜杠指令',
+    'layer.commands.hint': '/plan、/gcc 这类命令',
+    'layer.llm.label': '模型整句预测',
+    'layer.llm.hint': '蓝色整句（消耗 token）',
+    'layer.suggest.label': '回合建议',
+    'layer.suggest.hint': '暖色下一步（消耗 token）',
+    'priority.title': '显示优先级',
+    'priority.host': '1. 宿主菜单 / 弹窗（斜杠菜单、命令弹窗、审批框）—— 最高，虚影自动让位',
+    'priority.ime': '2. 输入法组合态 —— 虚影隐藏，Tab 不被拦截',
+    'priority.empty': '3. 输入框为空 → 回合建议（暖色）；输入框有内容 → 只有模型预测（蓝色）',
+    'priority.emptySub': '   词库命中的候选不再单独显示，而是作为「参考约束」喂给模型，由模型统一输出',
+    'priority.placeholder': '4. Placeholder —— 虚影出现时自动隐藏，虚影消失后恢复',
+    'fallback.label': '允许失败时自动换用同一 provider 内的其它模型',
+    'fallback.noteA': '默认关闭：只调用你选定的那一个模型，失败就不显示预测，绝不会动别的官方通道。',
+    'fallback.noteB': '跨 provider 回退已永久禁止（不会自动切到原厂账号/API 计费）。',
+    'toggles.title': '开关',
+    'toggles.enabled': '启用幽灵补全',
+    'toggles.model': '启用模型预测(整句)',
+    'metrics.title': '流量监控',
+    'metrics.requests': '请求 {n}',
+    'metrics.input': '输入 {n} tok',
+    'metrics.output': '输出 {n} tok',
+    'metrics.avg': '平均 {n} ms',
+    'metrics.empty': '还没有请求记录 —— 在输入框里打几个字、或等一轮对话，就会出现在这里',
+    'metrics.kindSuggest': '建议',
+    'metrics.kindPredict': '预测',
+    'metrics.note': '只统计本插件发起的模型调用（预测 / 回合建议），保留最近 50 条；输入/输出为 token 数，耗时为服务端到完成的时间。',
+    'dict.title': '词库概览',
+    'dict.nouns': '名词 {n}',
+    'dict.constraints': '约束 {n}',
+    'dict.commands': '指令 {n}',
+    'dict.directions': '方向轨迹 {n} 个领域',
+    'dict.learned': '个人学习 {n}',
+    'dict.accepted': '接受统计 {n}',
+    'dict.custom': '外部导入 {n}',
+    'dict.sourceNote': '来源: 内置词库(assets/builtin-dicts.json) · 个人学习(你发送过的消息自动沉淀) · 社区包(package/packs/*.json) · 方向层(内置轨迹的下一站建议)',
+    'import.title': '外部词库',
+    'import.failed': '导入失败: 文件里没有可用词条',
+    'import.done': '已导入 {n} 条, 当前外部词库共 {total} 条',
+    'import.readError': '读取文件失败: {message}',
+    'import.choose': '导入词库文件',
+    'import.clear': '清空',
+    'import.cleared': '已清空外部词库',
+    'import.current': '当前 {n} 条',
+    'import.hint': '支持 .txt / .md（每行一条，可用 # 注释）、.csv（取第一列）、.json（字符串数组 / {nouns,constraints,commands} / ghost-pack）。导入的词条与内置词库同级参与补全，可用上方搜索框查看与来源筛选。',
+    'browse.title': '词库与预测词来源',
+    'browse.search': '搜索词条…',
+    'browse.allSources': '全部来源',
+    'browse.matched': '匹配 {n} 条',
+    'browse.noMatch': '没有匹配的词条',
+    'browse.stat': '见{shown} / 收{accepted}',
+    'source.noun': '内置·名词',
+    'source.constraint': '内置·约束',
+    'source.command': '内置·指令',
+    'source.learned': '个人学习',
+    'source.custom': '外部导入',
+    'key.tab': 'Tab',
+    'key.ctrlSpace': 'Ctrl + 空格',
+    'key.arrowRight': '→ (行尾)',
+    'key.ctrlEnter': 'Ctrl + Enter',
+    'key.esc': 'Esc',
+    'key.shiftEsc': 'Shift + Esc',
+  }
+})
+
+/* ---- src/client/lang-zh-hant.js ---- */
+GC.define('lang-zh-hant', function () {
+  'use strict'
+  return {
+    'lang.title': '語言',
+    'lang.label': '介面語言',
+    'shortcuts.title': '快速鍵',
+    'shortcuts.accept': '接受補全',
+    'shortcuts.dismiss': '取消／換候選',
+    'shortcuts.hostUnavailable': '宿主快速鍵服務不可用，無法偵測衝突',
+    'shortcuts.conflict': '被佔用：{keys}',
+    'shortcuts.noConflict': '未發現衝突',
+    'shortcuts.note': '說明：輸入框內的 Tab / Esc 由外掛接管；若與宿主指令衝突會在此提示，換一個鍵即可。',
+    'model.title': '模型',
+    'model.provider': '預測模型',
+    'model.autoRoute': '自動（預設路由）',
+    'model.auto': '自動',
+    'model.testing': '測試中…',
+    'model.needSelection': '請先選 provider 與模型',
+    'model.test': '測試',
+    'model.testNoResult': '測試失敗：沒有結果',
+    'model.testFailed': '失敗：{message}',
+    'model.emptyResponse': '（空白回應）',
+    'model.currentAuto': '目前：自動（優先 opencode-go 套餐，預設 deepseek-v4.1-flash；不可用時自動回落）',
+    'model.current': '目前：{provider} / {model}',
+    'layers.title': '詞條類型（每種一個開關）',
+    'layers.noData': '尚無資料',
+    'layers.stats': '顯示 {shown} / 接受 {accepted}',
+    'layers.statsRate': '顯示 {shown} / 接受 {accepted} · {rate}%',
+    'layers.noteA': '預設值依實測接受率設定：個人詞庫(36%)、約束短語(27%)、模型整句(19%) 開啟；',
+    'layers.noteB': '回合建議(0.8%)、方向軌跡(0%)、斜線指令(0%) 預設關閉——它們的模型呼叫很貴，但幾乎沒人接受。',
+    'layer.learned.label': '個人詞庫',
+    'layer.learned.hint': '你自己說過、被沉澱下來的詞',
+    'layer.constraints.label': '約束短語',
+    'layer.constraints.hint': '提示詞條款（例如「先給方案再動手」）',
+    'layer.nouns.label': '名詞術語',
+    'layer.nouns.hint': '序列埠除錯、LVGL 這類專業名詞',
+    'layer.custom.label': '外部匯入',
+    'layer.custom.hint': '設定頁匯入的詞庫檔案',
+    'layer.direction.label': '方向軌跡',
+    'layer.direction.hint': '技術棧的「下一站」建議',
+    'layer.commands.label': '斜線指令',
+    'layer.commands.hint': '/plan、/gcc 這類指令',
+    'layer.llm.label': '模型整句預測',
+    'layer.llm.hint': '藍色整句（消耗 token）',
+    'layer.suggest.label': '回合建議',
+    'layer.suggest.hint': '暖色下一步（消耗 token）',
+    'priority.title': '顯示優先級',
+    'priority.host': '1. 宿主選單／彈窗（斜線選單、指令面板、審批框）—— 最高，虛影自動讓位',
+    'priority.ime': '2. 輸入法組字狀態 —— 虛影隱藏，Tab 不被攔截',
+    'priority.empty': '3. 輸入框為空 → 回合建議（暖色）；輸入框有內容 → 只有模型預測（藍色）',
+    'priority.emptySub': '   詞庫命中的候選不再單獨顯示，而是作為「參考約束」餵給模型，由模型統一輸出',
+    'priority.placeholder': '4. Placeholder —— 虛影出現時自動隱藏，虛影消失後恢復',
+    'fallback.label': '允許失敗時自動換用同一 provider 內的其他模型',
+    'fallback.noteA': '預設關閉：只呼叫你選定的那一個模型，失敗就不顯示預測，絕不會動其他官方通道。',
+    'fallback.noteB': '跨 provider 回退已永久禁止（不會自動切到原廠帳號／API 計費）。',
+    'toggles.title': '開關',
+    'toggles.enabled': '啟用幽靈補全',
+    'toggles.model': '啟用模型預測（整句）',
+    'metrics.title': '流量監控',
+    'metrics.requests': '請求 {n}',
+    'metrics.input': '輸入 {n} tok',
+    'metrics.output': '輸出 {n} tok',
+    'metrics.avg': '平均 {n} ms',
+    'metrics.empty': '還沒有請求紀錄 —— 在輸入框裡打幾個字、或等一輪對話，就會出現在這裡',
+    'metrics.kindSuggest': '建議',
+    'metrics.kindPredict': '預測',
+    'metrics.note': '只統計本外掛發起的模型呼叫（預測／回合建議），保留最近 50 筆；輸入／輸出為 token 數，耗時為伺服器端到完成的時間。',
+    'dict.title': '詞庫概覽',
+    'dict.nouns': '名詞 {n}',
+    'dict.constraints': '約束 {n}',
+    'dict.commands': '指令 {n}',
+    'dict.directions': '方向軌跡 {n} 個領域',
+    'dict.learned': '個人學習 {n}',
+    'dict.accepted': '接受統計 {n}',
+    'dict.custom': '外部匯入 {n}',
+    'dict.sourceNote': '來源：內建詞庫(assets/builtin-dicts.json) · 個人學習(你送出過的訊息自動沉澱) · 社群套件(package/packs/*.json) · 方向層(內建軌跡的下一站建議)',
+    'import.title': '外部詞庫',
+    'import.failed': '匯入失敗：檔案裡沒有可用的詞條',
+    'import.done': '已匯入 {n} 條，目前外部詞庫共 {total} 條',
+    'import.readError': '讀取檔案失敗：{message}',
+    'import.choose': '匯入詞庫檔案',
+    'import.clear': '清空',
+    'import.cleared': '已清空外部詞庫',
+    'import.current': '目前 {n} 條',
+    'import.hint': '支援 .txt / .md（每行一條，可用 # 註解）、.csv（取第一欄）、.json（字串陣列／{nouns,constraints,commands}／ghost-pack）。匯入的詞條與內建詞庫同級參與補全，可用上方搜尋框查看與來源篩選。',
+    'browse.title': '詞庫與預測詞來源',
+    'browse.search': '搜尋詞條…',
+    'browse.allSources': '全部來源',
+    'browse.matched': '符合 {n} 條',
+    'browse.noMatch': '沒有符合的詞條',
+    'browse.stat': '見{shown} / 收{accepted}',
+    'source.noun': '內建·名詞',
+    'source.constraint': '內建·約束',
+    'source.command': '內建·指令',
+    'source.learned': '個人學習',
+    'source.custom': '外部匯入',
+    'key.tab': 'Tab',
+    'key.ctrlSpace': 'Ctrl + 空格',
+    'key.arrowRight': '→（行尾）',
+    'key.ctrlEnter': 'Ctrl + Enter',
+    'key.esc': 'Esc',
+    'key.shiftEsc': 'Shift + Esc',
+  }
+})
+
+/* ---- src/client/lang-en.js ---- */
+GC.define('lang-en', function () {
+  'use strict'
+  return {
+    'lang.title': 'Language',
+    'lang.label': 'Interface language',
+    'shortcuts.title': 'Shortcuts',
+    'shortcuts.accept': 'Accept completion',
+    'shortcuts.dismiss': 'Dismiss / next candidate',
+    'shortcuts.hostUnavailable': 'Host shortcut service unavailable; conflicts cannot be checked',
+    'shortcuts.conflict': 'In use: {keys}',
+    'shortcuts.noConflict': 'No conflicts found',
+    'shortcuts.note': 'Tab / Esc in the composer are handled by this plugin; conflicts with host commands are reported here — pick another key if needed.',
+    'model.title': 'Model',
+    'model.provider': 'Prediction model',
+    'model.autoRoute': 'Auto (default route)',
+    'model.auto': 'Auto',
+    'model.testing': 'Testing…',
+    'model.needSelection': 'Pick a provider and a model first',
+    'model.test': 'Test',
+    'model.testNoResult': 'Test failed: no result',
+    'model.testFailed': 'Failed: {message}',
+    'model.emptyResponse': '(empty response)',
+    'model.currentAuto': 'Current: auto (prefers the OpenCode Go plan, defaults to deepseek-v4.1-flash; falls back when unavailable)',
+    'model.current': 'Current: {provider} / {model}',
+    'layers.title': 'Entry types (one switch each)',
+    'layers.noData': 'No data yet',
+    'layers.stats': 'Shown {shown} / accepted {accepted}',
+    'layers.statsRate': 'Shown {shown} / accepted {accepted} · {rate}%',
+    'layers.noteA': 'Defaults follow measured acceptance: personal dictionary (36%), constraint phrases (27%) and whole-sentence model (19%) are on;',
+    'layers.noteB': 'turn suggestions (0.8%), direction track (0%) and slash commands (0%) are off — they cost model calls but are rarely accepted.',
+    'layer.learned.label': 'Personal dictionary',
+    'layer.learned.hint': 'Words you have used and that were learned',
+    'layer.constraints.label': 'Constraint phrases',
+    'layer.constraints.hint': 'Prompt clauses such as “give a plan before acting”',
+    'layer.nouns.label': 'Terms',
+    'layer.nouns.hint': 'Domain terms such as serial debugging or LVGL',
+    'layer.custom.label': 'Imported',
+    'layer.custom.hint': 'Dictionary files imported on the settings page',
+    'layer.direction.label': 'Direction track',
+    'layer.direction.hint': 'Suggested “next stop” for your stack',
+    'layer.commands.label': 'Slash commands',
+    'layer.commands.hint': 'Commands such as /plan or /gcc',
+    'layer.llm.label': 'Whole-sentence model',
+    'layer.llm.hint': 'Blue sentence (uses tokens)',
+    'layer.suggest.label': 'Turn suggestions',
+    'layer.suggest.hint': 'Warm-coloured next step (uses tokens)',
+    'priority.title': 'Display priority',
+    'priority.host': '1. Host menus / dialogs (slash menu, command palette, approval) — highest; the ghost steps aside',
+    'priority.ime': '2. IME composition — the ghost hides and Tab is not intercepted',
+    'priority.empty': '3. Empty composer → turn suggestions (warm); non-empty → model prediction only (blue)',
+    'priority.emptySub': '   Dictionary hits are no longer shown separately; they feed the model as reference constraints',
+    'priority.placeholder': '4. Placeholder — hidden while the ghost is visible, restored afterwards',
+    'fallback.label': 'Allow falling back to another model of the same provider on failure',
+    'fallback.noteA': 'Off by default: only the model you picked is called; on failure no prediction is shown. Other official channels are never touched.',
+    'fallback.noteB': 'Cross-provider fallback is permanently disabled (no automatic switch to the official account/API billing).',
+    'toggles.title': 'Switches',
+    'toggles.enabled': 'Enable ghost completion',
+    'toggles.model': 'Enable whole-sentence model prediction',
+    'metrics.title': 'Traffic',
+    'metrics.requests': 'Requests {n}',
+    'metrics.input': 'Input {n} tok',
+    'metrics.output': 'Output {n} tok',
+    'metrics.avg': 'Avg {n} ms',
+    'metrics.empty': 'No requests yet — type a few characters in the composer or wait for a turn and they will show up here',
+    'metrics.kindSuggest': 'Suggest',
+    'metrics.kindPredict': 'Predict',
+    'metrics.note': 'Only model calls made by this plugin (prediction / turn suggestions) are counted; the last 50 are kept. Input/output are token counts; latency is server-side time to completion.',
+    'dict.title': 'Dictionary overview',
+    'dict.nouns': 'Nouns {n}',
+    'dict.constraints': 'Constraints {n}',
+    'dict.commands': 'Commands {n}',
+    'dict.directions': 'Direction track {n} domains',
+    'dict.learned': 'Learned {n}',
+    'dict.accepted': 'Accept stats {n}',
+    'dict.custom': 'Imported {n}',
+    'dict.sourceNote': 'Sources: built-in dictionary (assets/builtin-dicts.json) · personal learning (messages you sent) · community packs (package/packs/*.json) · direction layer (next-stop hints)',
+    'import.title': 'External dictionary',
+    'import.failed': 'Import failed: no usable entries in the file',
+    'import.done': 'Imported {n} entries; external dictionary now has {total}',
+    'import.readError': 'Failed to read the file: {message}',
+    'import.choose': 'Import dictionary file',
+    'import.clear': 'Clear',
+    'import.cleared': 'External dictionary cleared',
+    'import.current': 'Currently {n} entries',
+    'import.hint': 'Supports .txt / .md (one per line, # comments allowed), .csv (first column) and .json (string array / {nouns,constraints,commands} / ghost-pack). Imported entries complete alongside the built-in dictionary; use the search box above to browse them by source.',
+    'browse.title': 'Dictionary and prediction sources',
+    'browse.search': 'Search entries…',
+    'browse.allSources': 'All sources',
+    'browse.matched': 'Matched {n} entries',
+    'browse.noMatch': 'No matching entries',
+    'browse.stat': 'Shown {shown} / accepted {accepted}',
+    'source.noun': 'Built-in · nouns',
+    'source.constraint': 'Built-in · constraints',
+    'source.command': 'Built-in · commands',
+    'source.learned': 'Personal learning',
+    'source.custom': 'Imported',
+    'key.tab': 'Tab',
+    'key.ctrlSpace': 'Ctrl + Space',
+    'key.arrowRight': '→ (end of line)',
+    'key.ctrlEnter': 'Ctrl + Enter',
+    'key.esc': 'Esc',
+    'key.shiftEsc': 'Shift + Esc',
+  }
+})
+
+/* ---- src/client/lang-ja.js ---- */
+GC.define('lang-ja', function () {
+  'use strict'
+  return {
+    'lang.title': '言語',
+    'lang.label': '表示言語',
+    'shortcuts.title': 'ショートカット',
+    'shortcuts.accept': '補完を確定',
+    'shortcuts.dismiss': '消す／次の候補',
+    'shortcuts.hostUnavailable': 'ホストのショートカットサービスが利用できず、競合を確認できません',
+    'shortcuts.conflict': '使用中: {keys}',
+    'shortcuts.noConflict': '競合は見つかりません',
+    'shortcuts.note': '入力欄の Tab / Esc はこのプラグインが処理します。ホストのコマンドと競合する場合はここに表示されるので、別のキーに変えてください。',
+    'model.title': 'モデル',
+    'model.provider': '予測モデル',
+    'model.autoRoute': '自動（既定ルート）',
+    'model.auto': '自動',
+    'model.testing': 'テスト中…',
+    'model.needSelection': '先に provider とモデルを選んでください',
+    'model.test': 'テスト',
+    'model.testNoResult': 'テスト失敗: 結果がありません',
+    'model.testFailed': '失敗: {message}',
+    'model.emptyResponse': '（空の応答）',
+    'model.currentAuto': '現在: 自動（OpenCode Go プランを優先、既定は deepseek-v4.1-flash。利用できない場合は自動でフォールバック）',
+    'model.current': '現在: {provider} / {model}',
+    'layers.title': 'エントリ種別（それぞれ個別スイッチ）',
+    'layers.noData': 'データなし',
+    'layers.stats': '表示 {shown} / 採用 {accepted}',
+    'layers.statsRate': '表示 {shown} / 採用 {accepted} · {rate}%',
+    'layers.noteA': '既定値は実測の採用率に基づきます: 個人辞書(36%)、制約フレーズ(27%)、モデル全文(19%) はオン、',
+    'layers.noteB': 'ターン提案(0.8%)、方向トラック(0%)、スラッシュコマンド(0%) はオフ — モデル呼び出しの割にほとんど採用されないためです。',
+    'layer.learned.label': '個人辞書',
+    'layer.learned.hint': 'あなたが使った言葉から学習した語',
+    'layer.constraints.label': '制約フレーズ',
+    'layer.constraints.hint': '「まず案を出してから動く」などのプロンプト条項',
+    'layer.nouns.label': '専門用語',
+    'layer.nouns.hint': 'シリアルデバッグや LVGL などの専門用語',
+    'layer.custom.label': '外部取り込み',
+    'layer.custom.hint': '設定ページで取り込んだ辞書ファイル',
+    'layer.direction.label': '方向トラック',
+    'layer.direction.hint': '技術スタックの「次の一歩」提案',
+    'layer.commands.label': 'スラッシュコマンド',
+    'layer.commands.hint': '/plan や /gcc などのコマンド',
+    'layer.llm.label': 'モデル全文予測',
+    'layer.llm.hint': '青い全文（トークンを消費）',
+    'layer.suggest.label': 'ターン提案',
+    'layer.suggest.hint': '暖色の次の一手（トークンを消費）',
+    'priority.title': '表示の優先順位',
+    'priority.host': '1. ホストのメニュー／ダイアログ（スラッシュメニュー、コマンドパレット、承認）— 最優先。ゴーストは自動で退きます',
+    'priority.ime': '2. IME 変換中 — ゴーストは非表示、Tab は横取りされません',
+    'priority.empty': '3. 入力欄が空 → ターン提案（暖色）／入力あり → モデル予測のみ（青）',
+    'priority.emptySub': '   辞書ヒットは単独表示せず、参照制約としてモデルに渡し、モデルがまとめて出力します',
+    'priority.placeholder': '4. Placeholder — ゴースト表示中は隠れ、消えると戻ります',
+    'fallback.label': '失敗時に同じ provider 内の別モデルへの切り替えを許可',
+    'fallback.noteA': '既定はオフ: 選んだモデルだけを呼び、失敗時は予測を表示しません。他の公式チャネルには一切触れません。',
+    'fallback.noteB': 'provider をまたぐフォールバックは恒久的に無効（公式アカウント/API の課金に自動で切り替わることはありません）。',
+    'toggles.title': 'スイッチ',
+    'toggles.enabled': 'ゴースト補完を有効にする',
+    'toggles.model': 'モデル全文予測を有効にする',
+    'metrics.title': 'トラフィック',
+    'metrics.requests': 'リクエスト {n}',
+    'metrics.input': '入力 {n} tok',
+    'metrics.output': '出力 {n} tok',
+    'metrics.avg': '平均 {n} ms',
+    'metrics.empty': 'まだリクエストがありません — 入力欄に数文字打つか、1 ターン待つとここに表示されます',
+    'metrics.kindSuggest': '提案',
+    'metrics.kindPredict': '予測',
+    'metrics.note': 'このプラグインによるモデル呼び出し（予測／ターン提案）のみを集計し、直近 50 件を保持します。入力/出力はトークン数、時間はサーバー側の完了までの時間です。',
+    'dict.title': '辞書の概要',
+    'dict.nouns': '名詞 {n}',
+    'dict.constraints': '制約 {n}',
+    'dict.commands': 'コマンド {n}',
+    'dict.directions': '方向トラック {n} 領域',
+    'dict.learned': '個人学習 {n}',
+    'dict.accepted': '採用統計 {n}',
+    'dict.custom': '外部取り込み {n}',
+    'dict.sourceNote': 'ソース: 内蔵辞書(assets/builtin-dicts.json) · 個人学習(送信したメッセージから自動学習) · コミュニティパック(package/packs/*.json) · 方向レイヤー(内蔵トラックの次の一歩)',
+    'import.title': '外部辞書',
+    'import.failed': '取り込み失敗: ファイルに使用可能なエントリがありません',
+    'import.done': '{n} 件を取り込みました。外部辞書は合計 {total} 件です',
+    'import.readError': 'ファイルの読み取りに失敗: {message}',
+    'import.choose': '辞書ファイルを取り込む',
+    'import.clear': 'クリア',
+    'import.cleared': '外部辞書をクリアしました',
+    'import.current': '現在 {n} 件',
+    'import.hint': '.txt / .md（1 行 1 件、# コメント可）、.csv（先頭列）、.json（文字列配列 / {nouns,constraints,commands} / ghost-pack）に対応。取り込んだエントリは内蔵辞書と同列に補完へ参加し、上の検索ボックスでソース別に確認できます。',
+    'browse.title': '辞書と予測語のソース',
+    'browse.search': 'エントリを検索…',
+    'browse.allSources': 'すべてのソース',
+    'browse.matched': '{n} 件が一致',
+    'browse.noMatch': '一致するエントリはありません',
+    'browse.stat': '表示{shown} / 採用{accepted}',
+    'source.noun': '内蔵·名詞',
+    'source.constraint': '内蔵·制約',
+    'source.command': '内蔵·コマンド',
+    'source.learned': '個人学習',
+    'source.custom': '外部取り込み',
+    'key.tab': 'Tab',
+    'key.ctrlSpace': 'Ctrl + Space',
+    'key.arrowRight': '→（行末）',
+    'key.ctrlEnter': 'Ctrl + Enter',
+    'key.esc': 'Esc',
+    'key.shiftEsc': 'Shift + Esc',
+  }
+})
+
+/* ---- src/client/lang-ko.js ---- */
+GC.define('lang-ko', function () {
+  'use strict'
+  return {
+    'lang.title': '언어',
+    'lang.label': '인터페이스 언어',
+    'shortcuts.title': '단축키',
+    'shortcuts.accept': '자동완성 수락',
+    'shortcuts.dismiss': '닫기 / 다음 후보',
+    'shortcuts.hostUnavailable': '호스트 단축키 서비스를 사용할 수 없어 충돌을 확인할 수 없습니다',
+    'shortcuts.conflict': '사용 중: {keys}',
+    'shortcuts.noConflict': '충돌 없음',
+    'shortcuts.note': '입력창의 Tab / Esc는 이 플러그인이 처리합니다. 호스트 명령과 충돌하면 여기에 표시되니 다른 키로 바꾸세요.',
+    'model.title': '모델',
+    'model.provider': '예측 모델',
+    'model.autoRoute': '자동(기본 경로)',
+    'model.auto': '자동',
+    'model.testing': '테스트 중…',
+    'model.needSelection': '먼저 provider와 모델을 선택하세요',
+    'model.test': '테스트',
+    'model.testNoResult': '테스트 실패: 결과 없음',
+    'model.testFailed': '실패: {message}',
+    'model.emptyResponse': '(빈 응답)',
+    'model.currentAuto': '현재: 자동(OpenCode Go 플랜 우선, 기본 deepseek-v4.1-flash, 사용 불가 시 자동 폴백)',
+    'model.current': '현재: {provider} / {model}',
+    'layers.title': '항목 유형(각각 개별 스위치)',
+    'layers.noData': '데이터 없음',
+    'layers.stats': '표시 {shown} / 수락 {accepted}',
+    'layers.statsRate': '표시 {shown} / 수락 {accepted} · {rate}%',
+    'layers.noteA': '기본값은 실측 수락률 기준입니다: 개인 사전(36%), 제약 구문(27%), 모델 전체 문장(19%)은 켜져 있고,',
+    'layers.noteB': '턴 제안(0.8%), 방향 트랙(0%), 슬래시 명령(0%)은 기본으로 꺼져 있습니다 — 모델 호출 비용에 비해 거의 수락되지 않습니다.',
+    'layer.learned.label': '개인 사전',
+    'layer.learned.hint': '내가 쓴 말에서 학습된 단어',
+    'layer.constraints.label': '제약 구문',
+    'layer.constraints.hint': '“먼저 계획을 제시한 뒤 실행” 같은 프롬프트 조항',
+    'layer.nouns.label': '용어',
+    'layer.nouns.hint': '시리얼 디버깅, LVGL 같은 전문 용어',
+    'layer.custom.label': '외부 가져오기',
+    'layer.custom.hint': '설정 페이지에서 가져온 사전 파일',
+    'layer.direction.label': '방향 트랙',
+    'layer.direction.hint': '기술 스택의 “다음 단계” 제안',
+    'layer.commands.label': '슬래시 명령',
+    'layer.commands.hint': '/plan, /gcc 같은 명령',
+    'layer.llm.label': '모델 전체 문장',
+    'layer.llm.hint': '파란 전체 문장(토큰 사용)',
+    'layer.suggest.label': '턴 제안',
+    'layer.suggest.hint': '따뜻한 색 다음 단계(토큰 사용)',
+    'priority.title': '표시 우선순위',
+    'priority.host': '1. 호스트 메뉴/대화상자(슬래시 메뉴, 명령 팔레트, 승인) — 최우선, 고스트는 자동으로 물러납니다',
+    'priority.ime': '2. IME 조합 상태 — 고스트 숨김, Tab 가로채지 않음',
+    'priority.empty': '3. 입력창이 비어 있음 → 턴 제안(따뜻한 색); 내용 있음 → 모델 예측만(파란색)',
+    'priority.emptySub': '   사전 일치 항목은 따로 표시하지 않고 참조 제약으로 모델에 전달되어 모델이 한 번에 출력합니다',
+    'priority.placeholder': '4. Placeholder — 고스트가 보이면 숨기고 사라지면 복원',
+    'fallback.label': '실패 시 같은 provider의 다른 모델로 자동 전환 허용',
+    'fallback.noteA': '기본 꺼짐: 선택한 모델만 호출하고 실패하면 예측을 표시하지 않습니다. 다른 공식 채널은 건드리지 않습니다.',
+    'fallback.noteB': 'provider 간 폴백은 영구 비활성(공식 계정/API 과금으로 자동 전환되지 않음).',
+    'toggles.title': '스위치',
+    'toggles.enabled': '고스트 자동완성 사용',
+    'toggles.model': '모델 전체 문장 예측 사용',
+    'metrics.title': '트래픽',
+    'metrics.requests': '요청 {n}',
+    'metrics.input': '입력 {n} tok',
+    'metrics.output': '출력 {n} tok',
+    'metrics.avg': '평균 {n} ms',
+    'metrics.empty': '아직 요청 기록이 없습니다 — 입력창에 몇 글자 입력하거나 한 턴 기다리면 여기에 표시됩니다',
+    'metrics.kindSuggest': '제안',
+    'metrics.kindPredict': '예측',
+    'metrics.note': '이 플러그인이 만든 모델 호출(예측/턴 제안)만 집계하며 최근 50건을 보관합니다. 입력/출력은 토큰 수, 소요 시간은 서버 완료까지의 시간입니다.',
+    'dict.title': '사전 개요',
+    'dict.nouns': '명사 {n}',
+    'dict.constraints': '제약 {n}',
+    'dict.commands': '명령 {n}',
+    'dict.directions': '방향 트랙 {n}개 영역',
+    'dict.learned': '개인 학습 {n}',
+    'dict.accepted': '수락 통계 {n}',
+    'dict.custom': '외부 가져오기 {n}',
+    'dict.sourceNote': '출처: 내장 사전(assets/builtin-dicts.json) · 개인 학습(보낸 메시지에서 자동 학습) · 커뮤니티 팩(package/packs/*.json) · 방향 레이어(내장 트랙의 다음 단계)',
+    'import.title': '외부 사전',
+    'import.failed': '가져오기 실패: 파일에 사용할 수 있는 항목이 없습니다',
+    'import.done': '{n}개를 가져왔습니다. 외부 사전은 총 {total}개입니다',
+    'import.readError': '파일 읽기 실패: {message}',
+    'import.choose': '사전 파일 가져오기',
+    'import.clear': '비우기',
+    'import.cleared': '외부 사전을 비웠습니다',
+    'import.current': '현재 {n}개',
+    'import.hint': '.txt / .md(줄당 하나, # 주석 가능), .csv(첫 열), .json(문자열 배열 / {nouns,constraints,commands} / ghost-pack) 지원. 가져온 항목은 내장 사전과 같은 등급으로 자동완성에 참여하며, 위 검색창에서 출처별로 확인할 수 있습니다.',
+    'browse.title': '사전 및 예측어 출처',
+    'browse.search': '항목 검색…',
+    'browse.allSources': '모든 출처',
+    'browse.matched': '{n}개 일치',
+    'browse.noMatch': '일치하는 항목이 없습니다',
+    'browse.stat': '표시{shown} / 수락{accepted}',
+    'source.noun': '내장·명사',
+    'source.constraint': '내장·제약',
+    'source.command': '내장·명령',
+    'source.learned': '개인 학습',
+    'source.custom': '외부 가져오기',
+    'key.tab': 'Tab',
+    'key.ctrlSpace': 'Ctrl + Space',
+    'key.arrowRight': '→(줄 끝)',
+    'key.ctrlEnter': 'Ctrl + Enter',
+    'key.esc': 'Esc',
+    'key.shiftEsc': 'Shift + Esc',
+  }
+})
+
+/* ---- src/client/lang-fr.js ---- */
+GC.define('lang-fr', function () {
+  'use strict'
+  return {
+    'lang.title': 'Langue',
+    'lang.label': "Langue de l'interface",
+    'shortcuts.title': 'Raccourcis',
+    'shortcuts.accept': 'Accepter la complétion',
+    'shortcuts.dismiss': 'Fermer / candidat suivant',
+    'shortcuts.hostUnavailable': "Service de raccourcis de l'hôte indisponible ; impossible de vérifier les conflits",
+    'shortcuts.conflict': 'Déjà utilisé : {keys}',
+    'shortcuts.noConflict': 'Aucun conflit',
+    'shortcuts.note': "Tab / Esc dans le champ sont gérés par ce plugin ; les conflits avec les commandes de l'hôte sont signalés ici — changez de touche si besoin.",
+    'model.title': 'Modèle',
+    'model.provider': 'Modèle de prédiction',
+    'model.autoRoute': 'Auto (route par défaut)',
+    'model.auto': 'Auto',
+    'model.testing': 'Test en cours…',
+    'model.needSelection': "Choisissez d'abord un provider et un modèle",
+    'model.test': 'Tester',
+    'model.testNoResult': 'Échec du test : aucun résultat',
+    'model.testFailed': 'Échec : {message}',
+    'model.emptyResponse': '(réponse vide)',
+    'model.currentAuto': "Actuel : auto (privilégie l'offre OpenCode Go, deepseek-v4.1-flash par défaut ; repli automatique si indisponible)",
+    'model.current': 'Actuel : {provider} / {model}',
+    'layers.title': "Types d'entrées (un interrupteur chacun)",
+    'layers.noData': 'Aucune donnée',
+    'layers.stats': 'Affichées {shown} / acceptées {accepted}',
+    'layers.statsRate': 'Affichées {shown} / acceptées {accepted} · {rate} %',
+    'layers.noteA': "Les valeurs par défaut suivent le taux d'acceptation mesuré : dictionnaire personnel (36 %), phrases de contrainte (27 %) et modèle phrase entière (19 %) sont activés ;",
+    'layers.noteB': 'suggestions de tour (0,8 %), piste de direction (0 %) et commandes slash (0 %) sont désactivées — elles coûtent des appels modèle mais sont rarement acceptées.',
+    'layer.learned.label': 'Dictionnaire personnel',
+    'layer.learned.hint': 'Mots que vous avez utilisés et qui ont été appris',
+    'layer.constraints.label': 'Phrases de contrainte',
+    'layer.constraints.hint': "Clauses de prompt du type « donner un plan avant d'agir »",
+    'layer.nouns.label': 'Termes',
+    'layer.nouns.hint': 'Termes métier comme le débogage série ou LVGL',
+    'layer.custom.label': 'Importé',
+    'layer.custom.hint': 'Fichiers de dictionnaire importés dans les réglages',
+    'layer.direction.label': 'Piste de direction',
+    'layer.direction.hint': '« Prochaine étape » suggérée pour votre stack',
+    'layer.commands.label': 'Commandes slash',
+    'layer.commands.hint': 'Commandes comme /plan ou /gcc',
+    'layer.llm.label': 'Modèle phrase entière',
+    'layer.llm.hint': 'Phrase en bleu (consomme des tokens)',
+    'layer.suggest.label': 'Suggestions de tour',
+    'layer.suggest.hint': 'Étape suivante en couleur chaude (consomme des tokens)',
+    'priority.title': "Priorité d'affichage",
+    'priority.host': "1. Menus / dialogues de l'hôte (menu slash, palette de commandes, approbation) — priorité maximale ; le ghost s'efface",
+    'priority.ime': "2. Composition IME — le ghost se cache et Tab n'est pas intercepté",
+    'priority.empty': '3. Champ vide → suggestions de tour (chaud) ; non vide → prédiction du modèle seulement (bleu)',
+    'priority.emptySub': "   Les correspondances du dictionnaire ne s'affichent plus séparément ; elles sont fournies au modèle comme contraintes de référence",
+    'priority.placeholder': "4. Placeholder — masqué pendant l'affichage du ghost, restauré ensuite",
+    'fallback.label': "Autoriser le repli vers un autre modèle du même provider en cas d'échec",
+    'fallback.noteA': "Désactivé par défaut : seul le modèle choisi est appelé ; en cas d'échec, aucune prédiction n'est affichée. Les autres canaux officiels ne sont jamais touchés.",
+    'fallback.noteB': 'Le repli entre providers est définitivement désactivé (aucun basculement automatique vers la facturation du compte/API officiel).',
+    'toggles.title': 'Interrupteurs',
+    'toggles.enabled': 'Activer la complétion ghost',
+    'toggles.model': 'Activer la prédiction de phrase entière',
+    'metrics.title': 'Trafic',
+    'metrics.requests': 'Requêtes {n}',
+    'metrics.input': 'Entrée {n} tok',
+    'metrics.output': 'Sortie {n} tok',
+    'metrics.avg': 'Moyenne {n} ms',
+    'metrics.empty': "Aucune requête pour l'instant — tapez quelques caractères dans le champ ou attendez un tour pour les voir ici",
+    'metrics.kindSuggest': 'Suggestion',
+    'metrics.kindPredict': 'Prédiction',
+    'metrics.note': "Seuls les appels modèle de ce plugin (prédiction / suggestions de tour) sont comptés ; les 50 derniers sont conservés. Entrée/sortie sont des nombres de tokens ; la latence est le temps serveur jusqu'à l'achèvement.",
+    'dict.title': 'Aperçu du dictionnaire',
+    'dict.nouns': 'Noms {n}',
+    'dict.constraints': 'Contraintes {n}',
+    'dict.commands': 'Commandes {n}',
+    'dict.directions': 'Piste de direction {n} domaines',
+    'dict.learned': 'Apprentissage {n}',
+    'dict.accepted': "Statistiques d'acceptation {n}",
+    'dict.custom': 'Importés {n}',
+    'dict.sourceNote': 'Sources : dictionnaire intégré (assets/builtin-dicts.json) · apprentissage personnel (messages envoyés) · packs communautaires (package/packs/*.json) · couche direction (suggestions de prochaine étape)',
+    'import.title': 'Dictionnaire externe',
+    'import.failed': "Échec de l'import : aucune entrée utilisable dans le fichier",
+    'import.done': 'Entrées importées : {n} ; le dictionnaire externe en compte maintenant {total}',
+    'import.readError': 'Échec de lecture du fichier : {message}',
+    'import.choose': 'Importer un fichier de dictionnaire',
+    'import.clear': 'Vider',
+    'import.cleared': 'Dictionnaire externe vidé',
+    'import.current': 'Actuellement {n} entrées',
+    'import.hint': "Prend en charge .txt / .md (une par ligne, commentaires # autorisés), .csv (première colonne) et .json (tableau de chaînes / {nouns,constraints,commands} / ghost-pack). Les entrées importées complètent au même niveau que le dictionnaire intégré ; utilisez la recherche ci-dessus pour les parcourir par source.",
+    'browse.title': 'Sources du dictionnaire et des prédictions',
+    'browse.search': 'Rechercher des entrées…',
+    'browse.allSources': 'Toutes les sources',
+    'browse.matched': '{n} entrées correspondantes',
+    'browse.noMatch': 'Aucune entrée correspondante',
+    'browse.stat': 'Affichées {shown} / acceptées {accepted}',
+    'source.noun': 'Intégré · noms',
+    'source.constraint': 'Intégré · contraintes',
+    'source.command': 'Intégré · commandes',
+    'source.learned': 'Apprentissage personnel',
+    'source.custom': 'Importé',
+    'key.tab': 'Tab',
+    'key.ctrlSpace': 'Ctrl + Espace',
+    'key.arrowRight': '→ (fin de ligne)',
+    'key.ctrlEnter': 'Ctrl + Entrée',
+    'key.esc': 'Échap',
+    'key.shiftEsc': 'Maj + Échap',
+  }
+})
+
+/* ---- src/client/lang-de.js ---- */
+GC.define('lang-de', function () {
+  'use strict'
+  return {
+    'lang.title': 'Sprache',
+    'lang.label': 'Oberflächensprache',
+    'shortcuts.title': 'Tastenkürzel',
+    'shortcuts.accept': 'Vervollständigung übernehmen',
+    'shortcuts.dismiss': 'Schließen / nächster Vorschlag',
+    'shortcuts.hostUnavailable': 'Host-Kürzeldienst nicht verfügbar; Konflikte können nicht geprüft werden',
+    'shortcuts.conflict': 'Belegt: {keys}',
+    'shortcuts.noConflict': 'Keine Konflikte',
+    'shortcuts.note': 'Tab / Esc im Eingabefeld werden von diesem Plugin verarbeitet; Konflikte mit Host-Befehlen erscheinen hier — ggf. eine andere Taste wählen.',
+    'model.title': 'Modell',
+    'model.provider': 'Vorhersagemodell',
+    'model.autoRoute': 'Automatisch (Standardroute)',
+    'model.auto': 'Automatisch',
+    'model.testing': 'Teste…',
+    'model.needSelection': 'Zuerst Provider und Modell wählen',
+    'model.test': 'Testen',
+    'model.testNoResult': 'Test fehlgeschlagen: kein Ergebnis',
+    'model.testFailed': 'Fehlgeschlagen: {message}',
+    'model.emptyResponse': '(leere Antwort)',
+    'model.currentAuto': 'Aktuell: automatisch (bevorzugt den OpenCode-Go-Tarif, standardmäßig deepseek-v4.1-flash; bei Nichtverfügbarkeit automatischer Fallback)',
+    'model.current': 'Aktuell: {provider} / {model}',
+    'layers.title': 'Eintragstypen (je ein Schalter)',
+    'layers.noData': 'Noch keine Daten',
+    'layers.stats': 'Angezeigt {shown} / übernommen {accepted}',
+    'layers.statsRate': 'Angezeigt {shown} / übernommen {accepted} · {rate} %',
+    'layers.noteA': 'Standardwerte nach gemessener Übernahmerate: persönliches Wörterbuch (36 %), Constraint-Phrasen (27 %) und Modell-Ganzsatz (19 %) sind an;',
+    'layers.noteB': 'Turn-Vorschläge (0,8 %), Richtungspfad (0 %) und Slash-Befehle (0 %) sind aus — sie kosten Modellaufrufe, werden aber selten übernommen.',
+    'layer.learned.label': 'Persönliches Wörterbuch',
+    'layer.learned.hint': 'Wörter, die du verwendet hast und die gelernt wurden',
+    'layer.constraints.label': 'Constraint-Phrasen',
+    'layer.constraints.hint': 'Prompt-Klauseln wie „erst einen Plan geben, dann handeln“',
+    'layer.nouns.label': 'Fachbegriffe',
+    'layer.nouns.hint': 'Fachbegriffe wie serielle Fehlersuche oder LVGL',
+    'layer.custom.label': 'Importiert',
+    'layer.custom.hint': 'In den Einstellungen importierte Wörterbuchdateien',
+    'layer.direction.label': 'Richtungspfad',
+    'layer.direction.hint': 'Vorgeschlagener „nächster Schritt“ für deinen Stack',
+    'layer.commands.label': 'Slash-Befehle',
+    'layer.commands.hint': 'Befehle wie /plan oder /gcc',
+    'layer.llm.label': 'Modell-Ganzsatz',
+    'layer.llm.hint': 'Blauer Satz (verbraucht Tokens)',
+    'layer.suggest.label': 'Turn-Vorschläge',
+    'layer.suggest.hint': 'Warm eingefärbter nächster Schritt (verbraucht Tokens)',
+    'priority.title': 'Anzeigepriorität',
+    'priority.host': '1. Host-Menüs / Dialoge (Slash-Menü, Befehlspalette, Genehmigung) — höchste; der Ghost weicht',
+    'priority.ime': '2. IME-Komposition — der Ghost wird ausgeblendet, Tab nicht abgefangen',
+    'priority.empty': '3. Eingabefeld leer → Turn-Vorschläge (warm); nicht leer → nur Modellvorhersage (blau)',
+    'priority.emptySub': '   Wörterbuchtreffer werden nicht mehr separat angezeigt, sondern dem Modell als Referenzbedingungen übergeben',
+    'priority.placeholder': '4. Placeholder — während des Ghost ausgeblendet, danach wiederhergestellt',
+    'fallback.label': 'Bei Fehlschlag automatisch auf ein anderes Modell desselben Providers ausweichen',
+    'fallback.noteA': 'Standardmäßig aus: nur das gewählte Modell wird aufgerufen; bei Fehlschlag wird keine Vorhersage angezeigt. Andere offizielle Kanäle werden nie berührt.',
+    'fallback.noteB': 'Providerübergreifender Fallback ist dauerhaft deaktiviert (kein automatischer Wechsel zur offiziellen Konto-/API-Abrechnung).',
+    'toggles.title': 'Schalter',
+    'toggles.enabled': 'Ghost-Vervollständigung aktivieren',
+    'toggles.model': 'Ganzsatz-Modellvorhersage aktivieren',
+    'metrics.title': 'Traffic',
+    'metrics.requests': 'Anfragen {n}',
+    'metrics.input': 'Eingabe {n} tok',
+    'metrics.output': 'Ausgabe {n} tok',
+    'metrics.avg': 'Ø {n} ms',
+    'metrics.empty': 'Noch keine Anfragen — tippe ein paar Zeichen ins Eingabefeld oder warte einen Turn ab',
+    'metrics.kindSuggest': 'Vorschlag',
+    'metrics.kindPredict': 'Vorhersage',
+    'metrics.note': 'Gezählt werden nur Modellaufrufe dieses Plugins (Vorhersage / Turn-Vorschläge); die letzten 50 werden behalten. Ein-/Ausgabe sind Token-Zahlen; die Latenz ist die Serverzeit bis zum Abschluss.',
+    'dict.title': 'Wörterbuch-Übersicht',
+    'dict.nouns': 'Nomen {n}',
+    'dict.constraints': 'Constraints {n}',
+    'dict.commands': 'Befehle {n}',
+    'dict.directions': 'Richtungspfad {n} Bereiche',
+    'dict.learned': 'Gelernt {n}',
+    'dict.accepted': 'Übernahme-Statistik {n}',
+    'dict.custom': 'Importiert {n}',
+    'dict.sourceNote': 'Quellen: eingebautes Wörterbuch (assets/builtin-dicts.json) · persönliches Lernen (gesendete Nachrichten) · Community-Packs (package/packs/*.json) · Richtungsebene (Hinweise zum nächsten Schritt)',
+    'import.title': 'Externes Wörterbuch',
+    'import.failed': 'Import fehlgeschlagen: keine brauchbaren Einträge in der Datei',
+    'import.done': '{n} Einträge importiert; das externe Wörterbuch hat jetzt {total}',
+    'import.readError': 'Datei konnte nicht gelesen werden: {message}',
+    'import.choose': 'Wörterbuchdatei importieren',
+    'import.clear': 'Leeren',
+    'import.cleared': 'Externes Wörterbuch geleert',
+    'import.current': 'Derzeit {n} Einträge',
+    'import.hint': 'Unterstützt .txt / .md (eins pro Zeile, #-Kommentare erlaubt), .csv (erste Spalte) und .json (String-Array / {nouns,constraints,commands} / ghost-pack). Importierte Einträge vervollständigen gleichrangig mit dem eingebauten Wörterbuch; die Suche oben filtert nach Quelle.',
+    'browse.title': 'Quellen für Wörterbuch und Vorhersagen',
+    'browse.search': 'Einträge suchen…',
+    'browse.allSources': 'Alle Quellen',
+    'browse.matched': '{n} Einträge passen',
+    'browse.noMatch': 'Keine passenden Einträge',
+    'browse.stat': 'Angezeigt {shown} / übernommen {accepted}',
+    'source.noun': 'Eingebaut · Nomen',
+    'source.constraint': 'Eingebaut · Constraints',
+    'source.command': 'Eingebaut · Befehle',
+    'source.learned': 'Persönliches Lernen',
+    'source.custom': 'Importiert',
+    'key.tab': 'Tab',
+    'key.ctrlSpace': 'Strg + Leertaste',
+    'key.arrowRight': '→ (Zeilenende)',
+    'key.ctrlEnter': 'Strg + Eingabe',
+    'key.esc': 'Esc',
+    'key.shiftEsc': 'Umschalt + Esc',
+  }
+})
+
+/* ---- src/client/lang-tr.js ---- */
+GC.define('lang-tr', function () {
+  'use strict'
+  return {
+    'lang.title': 'Dil',
+    'lang.label': 'Arayüz dili',
+    'shortcuts.title': 'Kısayollar',
+    'shortcuts.accept': 'Tamamlamayı kabul et',
+    'shortcuts.dismiss': 'Kapat / sonraki aday',
+    'shortcuts.hostUnavailable': 'Ana makine kısayol hizmeti kullanılamıyor; çakışmalar denetlenemiyor',
+    'shortcuts.conflict': 'Kullanımda: {keys}',
+    'shortcuts.noConflict': 'Çakışma yok',
+    'shortcuts.note': 'Giriş alanındaki Tab / Esc bu eklenti tarafından işlenir; ana makine komutlarıyla çakışma burada gösterilir — gerekirse başka bir tuş seçin.',
+    'model.title': 'Model',
+    'model.provider': 'Tahmin modeli',
+    'model.autoRoute': 'Otomatik (varsayılan yol)',
+    'model.auto': 'Otomatik',
+    'model.testing': 'Test ediliyor…',
+    'model.needSelection': 'Önce provider ve model seçin',
+    'model.test': 'Test et',
+    'model.testNoResult': 'Test başarısız: sonuç yok',
+    'model.testFailed': 'Başarısız: {message}',
+    'model.emptyResponse': '(boş yanıt)',
+    'model.currentAuto': 'Geçerli: otomatik (OpenCode Go paketini tercih eder, varsayılan deepseek-v4.1-flash; kullanılamazsa otomatik geri döner)',
+    'model.current': 'Geçerli: {provider} / {model}',
+    'layers.title': 'Girdi türleri (her biri için bir anahtar)',
+    'layers.noData': 'Henüz veri yok',
+    'layers.stats': 'Gösterim {shown} / kabul {accepted}',
+    'layers.statsRate': 'Gösterim {shown} / kabul {accepted} · %{rate}',
+    'layers.noteA': 'Varsayılanlar ölçülen kabul oranına göre: kişisel sözlük (%36), kısıt ifadeleri (%27) ve model tam cümle (%19) açık;',
+    'layers.noteB': 'tur önerileri (%0,8), yön izi (%0) ve eğik çizgi komutları (%0) kapalı — model çağrısı maliyetine karşın nadiren kabul ediliyorlar.',
+    'layer.learned.label': 'Kişisel sözlük',
+    'layer.learned.hint': 'Kullandığınız ve öğrenilen kelimeler',
+    'layer.constraints.label': 'Kısıt ifadeleri',
+    'layer.constraints.hint': '“önce plan ver, sonra uygula” gibi istem maddeleri',
+    'layer.nouns.label': 'Terimler',
+    'layer.nouns.hint': 'seri hata ayıklama, LVGL gibi teknik terimler',
+    'layer.custom.label': 'İçe aktarılan',
+    'layer.custom.hint': 'Ayarlar sayfasından içe aktarılan sözlük dosyaları',
+    'layer.direction.label': 'Yön izi',
+    'layer.direction.hint': 'Teknoloji yığınınız için önerilen “sonraki durak”',
+    'layer.commands.label': 'Eğik çizgi komutları',
+    'layer.commands.hint': '/plan, /gcc gibi komutlar',
+    'layer.llm.label': 'Model tam cümle',
+    'layer.llm.hint': 'Mavi cümle (token tüketir)',
+    'layer.suggest.label': 'Tur önerileri',
+    'layer.suggest.hint': 'Sıcak renkli sonraki adım (token tüketir)',
+    'priority.title': 'Görüntüleme önceliği',
+    'priority.host': '1. Ana makine menüleri / iletişim kutuları (eğik çizgi menüsü, komut paleti, onay) — en yüksek; hayalet geri çekilir',
+    'priority.ime': '2. IME birleştirme durumu — hayalet gizlenir, Tab yakalanmaz',
+    'priority.empty': '3. Giriş alanı boş → tur önerileri (sıcak); dolu → yalnızca model tahmini (mavi)',
+    'priority.emptySub': '   Sözlük eşleşmeleri artık ayrı gösterilmez; modele referans kısıt olarak verilir',
+    'priority.placeholder': '4. Placeholder — hayalet görünürken gizlenir, kaybolunca geri gelir',
+    'fallback.label': 'Başarısızlıkta aynı provider içindeki başka modele otomatik geçişe izin ver',
+    'fallback.noteA': 'Varsayılan kapalı: yalnızca seçtiğiniz model çağrılır; başarısız olursa tahmin gösterilmez. Diğer resmi kanallara asla dokunulmaz.',
+    'fallback.noteB': "Provider'lar arası geri dönüş kalıcı olarak kapalı (resmi hesap/API faturalandırmasına otomatik geçiş yok).",
+    'toggles.title': 'Anahtarlar',
+    'toggles.enabled': 'Hayalet tamamlamayı etkinleştir',
+    'toggles.model': 'Tam cümle model tahminini etkinleştir',
+    'metrics.title': 'Trafik',
+    'metrics.requests': 'İstek {n}',
+    'metrics.input': 'Giriş {n} tok',
+    'metrics.output': 'Çıkış {n} tok',
+    'metrics.avg': 'Ort. {n} ms',
+    'metrics.empty': 'Henüz istek yok — giriş alanına birkaç karakter yazın veya bir tur bekleyin, burada görünecekler',
+    'metrics.kindSuggest': 'Öneri',
+    'metrics.kindPredict': 'Tahmin',
+    'metrics.note': 'Yalnızca bu eklentinin model çağrıları (tahmin / tur önerileri) sayılır; son 50 tutulur. Giriş/çıkış token sayısıdır; gecikme sunucunun tamamlanma süresidir.',
+    'dict.title': 'Sözlük özeti',
+    'dict.nouns': 'Adlar {n}',
+    'dict.constraints': 'Kısıtlar {n}',
+    'dict.commands': 'Komutlar {n}',
+    'dict.directions': 'Yön izi {n} alan',
+    'dict.learned': 'Öğrenilen {n}',
+    'dict.accepted': 'Kabul istatistiği {n}',
+    'dict.custom': 'İçe aktarılan {n}',
+    'dict.sourceNote': 'Kaynaklar: yerleşik sözlük (assets/builtin-dicts.json) · kişisel öğrenme (gönderdiğiniz mesajlar) · topluluk paketleri (package/packs/*.json) · yön katmanı (sonraki durak ipuçları)',
+    'import.title': 'Dış sözlük',
+    'import.failed': 'İçe aktarma başarısız: dosyada kullanılabilir girdi yok',
+    'import.done': '{n} girdi içe aktarıldı; dış sözlükte artık {total} girdi var',
+    'import.readError': 'Dosya okunamadı: {message}',
+    'import.choose': 'Sözlük dosyası içe aktar',
+    'import.clear': 'Temizle',
+    'import.cleared': 'Dış sözlük temizlendi',
+    'import.current': 'Şu anda {n} girdi',
+    'import.hint': '.txt / .md (satır başına bir, # yorumları), .csv (ilk sütun) ve .json (dize dizisi / {nouns,constraints,commands} / ghost-pack) desteklenir. İçe aktarılan girdiler yerleşik sözlükle aynı düzeyde tamamlamaya katılır; yukarıdaki arama kutusundan kaynağa göre inceleyebilirsiniz.',
+    'browse.title': 'Sözlük ve tahmin kaynakları',
+    'browse.search': 'Girdi ara…',
+    'browse.allSources': 'Tüm kaynaklar',
+    'browse.matched': '{n} girdi eşleşti',
+    'browse.noMatch': 'Eşleşen girdi yok',
+    'browse.stat': 'Gösterim{shown} / kabul{accepted}',
+    'source.noun': 'Yerleşik · adlar',
+    'source.constraint': 'Yerleşik · kısıtlar',
+    'source.command': 'Yerleşik · komutlar',
+    'source.learned': 'Kişisel öğrenme',
+    'source.custom': 'İçe aktarılan',
+    'key.tab': 'Tab',
+    'key.ctrlSpace': 'Ctrl + Boşluk',
+    'key.arrowRight': '→ (satır sonu)',
+    'key.ctrlEnter': 'Ctrl + Enter',
+    'key.esc': 'Esc',
+    'key.shiftEsc': 'Shift + Esc',
+  }
+})
+
+/* ---- src/client/lang-fa.js ---- */
+GC.define('lang-fa', function () {
+  'use strict'
+  return {
+    'lang.title': 'زبان',
+    'lang.label': 'زبان رابط کاربری',
+    'shortcuts.title': 'میانبرها',
+    'shortcuts.accept': 'پذیرش تکمیل',
+    'shortcuts.dismiss': 'بستن / گزینه بعدی',
+    'shortcuts.hostUnavailable': 'سرویس میانبر میزبان در دسترس نیست؛ تضادها بررسی نمی‌شوند',
+    'shortcuts.conflict': 'در حال استفاده: {keys}',
+    'shortcuts.noConflict': 'تضادی یافت نشد',
+    'shortcuts.note': 'کلیدهای Tab / Esc در کادر ورودی توسط این افزونه مدیریت می‌شوند؛ تضاد با فرمان‌های میزبان اینجا گزارش می‌شود — در صورت نیاز کلید دیگری انتخاب کنید.',
+    'model.title': 'مدل',
+    'model.provider': 'مدل پیش‌بینی',
+    'model.autoRoute': 'خودکار (مسیر پیش‌فرض)',
+    'model.auto': 'خودکار',
+    'model.testing': 'در حال آزمون…',
+    'model.needSelection': 'ابتدا provider و مدل را انتخاب کنید',
+    'model.test': 'آزمون',
+    'model.testNoResult': 'آزمون ناموفق: نتیجه‌ای نیست',
+    'model.testFailed': 'ناموفق: {message}',
+    'model.emptyResponse': '(پاسخ خالی)',
+    'model.currentAuto': 'کنونی: خودکار (اولویت با بسته OpenCode Go، پیش‌فرض deepseek-v4.1-flash؛ در صورت نبود، به‌طور خودکار جایگزین می‌شود)',
+    'model.current': 'کنونی: {provider} / {model}',
+    'layers.title': 'انواع ورودی (هر کدام یک کلید)',
+    'layers.noData': 'هنوز داده‌ای نیست',
+    'layers.stats': 'نمایش {shown} / پذیرش {accepted}',
+    'layers.statsRate': 'نمایش {shown} / پذیرش {accepted} · {rate}٪',
+    'layers.noteA': 'پیش‌فرض‌ها بر اساس نرخ پذیرش اندازه‌گیری‌شده: واژه‌نامه شخصی (۳۶٪)، عبارات محدودیت (۲۷٪) و جمله کامل مدل (۱۹٪) روشن‌اند؛',
+    'layers.noteB': 'پیشنهادهای نوبت (۰٫۸٪)، مسیر جهت (۰٪) و فرمان‌های اسلش (۰٪) خاموش‌اند — هزینه فراخوانی مدل دارند اما به‌ندرت پذیرفته می‌شوند.',
+    'layer.learned.label': 'واژه‌نامه شخصی',
+    'layer.learned.hint': 'واژه‌هایی که استفاده کرده‌اید و آموخته شده‌اند',
+    'layer.constraints.label': 'عبارات محدودیت',
+    'layer.constraints.hint': 'بندهای دستور مانند «اول برنامه بده، بعد عمل کن»',
+    'layer.nouns.label': 'اصطلاحات',
+    'layer.nouns.hint': 'اصطلاحات تخصصی مانند اشکال‌زدایی سریال یا LVGL',
+    'layer.custom.label': 'واردشده',
+    'layer.custom.hint': 'فایل‌های واژه‌نامه واردشده در صفحه تنظیمات',
+    'layer.direction.label': 'مسیر جهت',
+    'layer.direction.hint': '«ایستگاه بعدی» پیشنهادی برای پشته فناوری شما',
+    'layer.commands.label': 'فرمان‌های اسلش',
+    'layer.commands.hint': 'فرمان‌هایی مانند /plan یا /gcc',
+    'layer.llm.label': 'جمله کامل مدل',
+    'layer.llm.hint': 'جمله آبی (مصرف توکن)',
+    'layer.suggest.label': 'پیشنهادهای نوبت',
+    'layer.suggest.hint': 'گام بعدی با رنگ گرم (مصرف توکن)',
+    'priority.title': 'اولویت نمایش',
+    'priority.host': '۱. منوها / دیالوگ‌های میزبان (منوی اسلش، پالت فرمان، تأیید) — بالاترین؛ شبح کنار می‌رود',
+    'priority.ime': '۲. حالت ترکیب IME — شبح پنهان می‌شود و Tab گرفته نمی‌شود',
+    'priority.empty': '۳. کادر ورودی خالی → پیشنهادهای نوبت (گرم)؛ دارای متن → فقط پیش‌بینی مدل (آبی)',
+    'priority.emptySub': '   موارد یافته‌شده در واژه‌نامه دیگر جدا نمایش داده نمی‌شوند و به‌عنوان محدودیت مرجع به مدل داده می‌شوند',
+    'priority.placeholder': '۴. Placeholder — هنگام نمایش شبح پنهان و پس از آن بازگردانده می‌شود',
+    'fallback.label': 'در صورت شکست، جایگزینی خودکار با مدل دیگری از همان provider مجاز باشد',
+    'fallback.noteA': 'پیش‌فرض خاموش: فقط مدل انتخاب‌شده فراخوانی می‌شود؛ در صورت شکست هیچ پیش‌بینی‌ای نمایش داده نمی‌شود. هرگز به کانال‌های رسمی دیگر دست زده نمی‌شود.',
+    'fallback.noteB': 'جایگزینی بین providerها برای همیشه غیرفعال است (تغییر خودکار به صورت‌حساب/API رسمی رخ نمی‌دهد).',
+    'toggles.title': 'کلیدها',
+    'toggles.enabled': 'فعال‌کردن تکمیل شبح',
+    'toggles.model': 'فعال‌کردن پیش‌بینی جمله کامل',
+    'metrics.title': 'ترافیک',
+    'metrics.requests': 'درخواست‌ها {n}',
+    'metrics.input': 'ورودی {n} tok',
+    'metrics.output': 'خروجی {n} tok',
+    'metrics.avg': 'میانگین {n} ms',
+    'metrics.empty': 'هنوز درخواستی نیست — چند نویسه در کادر ورودی تایپ کنید یا یک نوبت صبر کنید تا اینجا نمایش داده شود',
+    'metrics.kindSuggest': 'پیشنهاد',
+    'metrics.kindPredict': 'پیش‌بینی',
+    'metrics.note': 'فقط فراخوانی‌های مدل این افزونه (پیش‌بینی / پیشنهادهای نوبت) شمرده می‌شوند و ۵۰ مورد آخر نگه داشته می‌شود. ورودی/خروجی تعداد توکن و تأخیر زمان سمت سرور تا تکمیل است.',
+    'dict.title': 'نمای کلی واژه‌نامه',
+    'dict.nouns': 'اسم‌ها {n}',
+    'dict.constraints': 'محدودیت‌ها {n}',
+    'dict.commands': 'فرمان‌ها {n}',
+    'dict.directions': 'مسیر جهت {n} حوزه',
+    'dict.learned': 'آموخته {n}',
+    'dict.accepted': 'آمار پذیرش {n}',
+    'dict.custom': 'واردشده {n}',
+    'dict.sourceNote': 'منابع: واژه‌نامه داخلی (assets/builtin-dicts.json) · یادگیری شخصی (پیام‌های ارسالی) · بسته‌های انجمن (package/packs/*.json) · لایه جهت (نکات ایستگاه بعدی)',
+    'import.title': 'واژه‌نامه خارجی',
+    'import.failed': 'واردکردن ناموفق: هیچ ورودی قابل استفاده‌ای در فایل نیست',
+    'import.done': '{n} ورودی وارد شد؛ واژه‌نامه خارجی اکنون {total} مورد دارد',
+    'import.readError': 'خواندن فایل ناموفق: {message}',
+    'import.choose': 'واردکردن فایل واژه‌نامه',
+    'import.clear': 'پاک‌کردن',
+    'import.cleared': 'واژه‌نامه خارجی پاک شد',
+    'import.current': 'اکنون {n} مورد',
+    'import.hint': 'پشتیبانی از .txt / .md (یک مورد در هر خط، توضیح # مجاز)، .csv (ستون اول) و .json (آرایه رشته / {nouns,constraints,commands} / ghost-pack). ورودی‌های واردشده هم‌سطح واژه‌نامه داخلی در تکمیل شرکت می‌کنند؛ از کادر جستجوی بالا برای مرور بر اساس منبع استفاده کنید.',
+    'browse.title': 'منابع واژه‌نامه و پیش‌بینی',
+    'browse.search': 'جستجوی ورودی‌ها…',
+    'browse.allSources': 'همه منابع',
+    'browse.matched': '{n} مورد مطابقت',
+    'browse.noMatch': 'موردی مطابقت ندارد',
+    'browse.stat': 'نمایش {shown} / پذیرش {accepted}',
+    'source.noun': 'داخلی · اسم‌ها',
+    'source.constraint': 'داخلی · محدودیت‌ها',
+    'source.command': 'داخلی · فرمان‌ها',
+    'source.learned': 'یادگیری شخصی',
+    'source.custom': 'واردشده',
+    'key.tab': 'Tab',
+    'key.ctrlSpace': 'Ctrl + Space',
+    'key.arrowRight': '→ (پایان خط)',
+    'key.ctrlEnter': 'Ctrl + Enter',
+    'key.esc': 'Esc',
+    'key.shiftEsc': 'Shift + Esc',
+  }
+})
+
+/* ---- src/client/lang-es.js ---- */
+GC.define('lang-es', function () {
+  'use strict'
+  return {
+    'lang.title': 'Idioma',
+    'lang.label': 'Idioma de la interfaz',
+    'shortcuts.title': 'Atajos',
+    'shortcuts.accept': 'Aceptar finalización',
+    'shortcuts.dismiss': 'Cerrar / siguiente candidato',
+    'shortcuts.hostUnavailable': 'Servicio de atajos del host no disponible; no se pueden comprobar conflictos',
+    'shortcuts.conflict': 'En uso: {keys}',
+    'shortcuts.noConflict': 'No se han encontrado conflictos',
+    'shortcuts.note': 'Tab / Esc en el cuadro de entrada los gestiona este plugin; los conflictos con comandos del host se muestran aquí — cambia la tecla si es necesario.',
+    'model.title': 'Modelo',
+    'model.provider': 'Modelo de predicción',
+    'model.autoRoute': 'Automático (ruta predeterminada)',
+    'model.auto': 'Automático',
+    'model.testing': 'Probando…',
+    'model.needSelection': 'Elige primero un provider y un modelo',
+    'model.test': 'Probar',
+    'model.testNoResult': 'Prueba fallida: sin resultado',
+    'model.testFailed': 'Falló: {message}',
+    'model.emptyResponse': '(respuesta vacía)',
+    'model.currentAuto': 'Actual: automático (prefiere el plan OpenCode Go, deepseek-v4.1-flash por defecto; si no está disponible, se repliega automáticamente)',
+    'model.current': 'Actual: {provider} / {model}',
+    'layers.title': 'Tipos de entrada (un interruptor cada uno)',
+    'layers.noData': 'Aún no hay datos',
+    'layers.stats': 'Mostradas {shown} / aceptadas {accepted}',
+    'layers.statsRate': 'Mostradas {shown} / aceptadas {accepted} · {rate} %',
+    'layers.noteA': 'Los valores por defecto siguen la tasa de aceptación medida: diccionario personal (36 %), frases de restricción (27 %) y modelo de frase completa (19 %) están activados;',
+    'layers.noteB': 'sugerencias de turno (0,8 %), pista de dirección (0 %) y comandos de barra (0 %) están desactivados — cuestan llamadas al modelo pero casi nunca se aceptan.',
+    'layer.learned.label': 'Diccionario personal',
+    'layer.learned.hint': 'Palabras que has usado y se han aprendido',
+    'layer.constraints.label': 'Frases de restricción',
+    'layer.constraints.hint': 'Cláusulas de prompt como «dar un plan antes de actuar»',
+    'layer.nouns.label': 'Términos',
+    'layer.nouns.hint': 'Términos técnicos como depuración serie o LVGL',
+    'layer.custom.label': 'Importado',
+    'layer.custom.hint': 'Archivos de diccionario importados en los ajustes',
+    'layer.direction.label': 'Pista de dirección',
+    'layer.direction.hint': '«Próxima parada» sugerida para tu stack',
+    'layer.commands.label': 'Comandos de barra',
+    'layer.commands.hint': 'Comandos como /plan o /gcc',
+    'layer.llm.label': 'Modelo de frase completa',
+    'layer.llm.hint': 'Frase azul (consume tokens)',
+    'layer.suggest.label': 'Sugerencias de turno',
+    'layer.suggest.hint': 'Siguiente paso en color cálido (consume tokens)',
+    'priority.title': 'Prioridad de visualización',
+    'priority.host': '1. Menús / diálogos del host (menú de barra, paleta de comandos, aprobación) — máxima; el ghost se aparta',
+    'priority.ime': '2. Composición IME — el ghost se oculta y Tab no se intercepta',
+    'priority.empty': '3. Cuadro vacío → sugerencias de turno (cálido); con contenido → solo predicción del modelo (azul)',
+    'priority.emptySub': '   Las coincidencias del diccionario ya no se muestran por separado; se pasan al modelo como restricciones de referencia',
+    'priority.placeholder': '4. Placeholder — oculto mientras el ghost es visible, restaurado después',
+    'fallback.label': 'Permitir cambiar automáticamente a otro modelo del mismo provider si falla',
+    'fallback.noteA': 'Desactivado por defecto: solo se llama al modelo elegido; si falla, no se muestra predicción. Nunca se tocan otros canales oficiales.',
+    'fallback.noteB': 'El repliegue entre providers está deshabilitado permanentemente (sin cambio automático a la facturación de la cuenta/API oficial).',
+    'toggles.title': 'Interruptores',
+    'toggles.enabled': 'Activar finalización fantasma',
+    'toggles.model': 'Activar predicción de frase completa',
+    'metrics.title': 'Tráfico',
+    'metrics.requests': 'Peticiones {n}',
+    'metrics.input': 'Entrada {n} tok',
+    'metrics.output': 'Salida {n} tok',
+    'metrics.avg': 'Media {n} ms',
+    'metrics.empty': 'Aún no hay peticiones — escribe unos caracteres en el cuadro o espera un turno y aparecerán aquí',
+    'metrics.kindSuggest': 'Sugerencia',
+    'metrics.kindPredict': 'Predicción',
+    'metrics.note': 'Solo se cuentan las llamadas al modelo de este plugin (predicción / sugerencias de turno); se conservan las últimas 50. Entrada/salida son números de tokens; la latencia es el tiempo del servidor hasta completar.',
+    'dict.title': 'Resumen del diccionario',
+    'dict.nouns': 'Sustantivos {n}',
+    'dict.constraints': 'Restricciones {n}',
+    'dict.commands': 'Comandos {n}',
+    'dict.directions': 'Pista de dirección {n} dominios',
+    'dict.learned': 'Aprendido {n}',
+    'dict.accepted': 'Estadísticas de aceptación {n}',
+    'dict.custom': 'Importado {n}',
+    'dict.sourceNote': 'Fuentes: diccionario integrado (assets/builtin-dicts.json) · aprendizaje personal (mensajes enviados) · paquetes de la comunidad (package/packs/*.json) · capa de dirección (sugerencias de próxima parada)',
+    'import.title': 'Diccionario externo',
+    'import.failed': 'Importación fallida: no hay entradas utilizables en el archivo',
+    'import.done': 'Se importaron {n} entradas; el diccionario externo tiene ahora {total}',
+    'import.readError': 'No se pudo leer el archivo: {message}',
+    'import.choose': 'Importar archivo de diccionario',
+    'import.clear': 'Vaciar',
+    'import.cleared': 'Diccionario externo vaciado',
+    'import.current': 'Actualmente {n} entradas',
+    'import.hint': 'Admite .txt / .md (una por línea, comentarios # permitidos), .csv (primera columna) y .json (array de cadenas / {nouns,constraints,commands} / ghost-pack). Las entradas importadas completan al mismo nivel que el diccionario integrado; usa el buscador de arriba para revisarlas por fuente.',
+    'browse.title': 'Fuentes del diccionario y de las predicciones',
+    'browse.search': 'Buscar entradas…',
+    'browse.allSources': 'Todas las fuentes',
+    'browse.matched': '{n} entradas coinciden',
+    'browse.noMatch': 'No hay entradas coincidentes',
+    'browse.stat': 'Mostradas {shown} / aceptadas {accepted}',
+    'source.noun': 'Integrado · sustantivos',
+    'source.constraint': 'Integrado · restricciones',
+    'source.command': 'Integrado · comandos',
+    'source.learned': 'Aprendizaje personal',
+    'source.custom': 'Importado',
+    'key.tab': 'Tab',
+    'key.ctrlSpace': 'Ctrl + Espacio',
+    'key.arrowRight': '→ (final de línea)',
+    'key.ctrlEnter': 'Ctrl + Intro',
+    'key.esc': 'Esc',
+    'key.shiftEsc': 'Mayús + Esc',
+  }
+})
+
+/* ---- src/client/i18n.js ---- */
+GC.define('i18n', function (require) {
+  'use strict'
+
+  const config = require('config')
+
+  /** 语言包: 模块 id -> 词条表。 */
+  const PACKS = {
+    'zh-Hans': require('lang-zh-hans'),
+    'zh-Hant': require('lang-zh-hant'),
+    'en': require('lang-en'),
+    'ja': require('lang-ja'),
+    'ko': require('lang-ko'),
+    'fr': require('lang-fr'),
+    'de': require('lang-de'),
+    'tr': require('lang-tr'),
+    'fa': require('lang-fa'),
+    'es': require('lang-es'),
+  }
+
+  /* 下拉里显示各语言的本名; 顺序 = 选择器里的顺序。 */
+  const LANGUAGES = [
+    { code: 'zh-Hans', label: '简体中文' },
+    { code: 'zh-Hant', label: '繁體中文' },
+    { code: 'en', label: 'English' },
+    { code: 'ja', label: '日本語' },
+    { code: 'ko', label: '한국어' },
+    { code: 'fr', label: 'Français' },
+    { code: 'de', label: 'Deutsch' },
+    { code: 'tr', label: 'Türkçe' },
+    { code: 'fa', label: 'فارسی' },
+    { code: 'es', label: 'Español' },
+  ]
+
+  const RTL = new Set(['fa'])
+  const CODES = new Set(Object.keys(PACKS))
+
+  /* 浏览器语言 -> 支持的语言。zh 按简/繁分: Hant / TW / HK / MO 走繁中。 */
+  function resolveLanguage(tag) {
+    const t = String(tag === undefined || tag === null ? '' : tag).toLowerCase()
+    if (t === '') return 'en'
+    if (t.indexOf('zh') === 0) return /(hant|tw|hk|mo)/.test(t) ? 'zh-Hant' : 'zh-Hans'
+    for (const code of ['ja', 'ko', 'fr', 'de', 'tr', 'fa', 'es', 'en']) {
+      if (t === code || t.indexOf(code + '-') === 0) return code
+    }
+    return 'en'
+  }
+
+  function browserLanguage() {
+    try {
+      if (typeof navigator === 'undefined' || navigator === null) return ''
+      if (typeof navigator.language === 'string' && navigator.language !== '') return navigator.language
+      if (Array.isArray(navigator.languages) && typeof navigator.languages[0] === 'string') return navigator.languages[0]
+    } catch (error) { void error }
+    return ''
+  }
+
+  /* 首次运行跟随浏览器语言; 之后以存储为准。 */
+  const stored = config.readLang()
+  let current = typeof stored === 'string' && CODES.has(stored) ? stored : resolveLanguage(browserLanguage())
+
+  function t(key, vars) {
+    const pack = PACKS[current] ?? PACKS.en
+    let text = pack[key]
+    if (typeof text !== 'string') text = PACKS.en[key]
+    if (typeof text !== 'string') return key
+    if (vars !== undefined && vars !== null) {
+      text = text.replace(/\{(\w+)\}/g, (match, name) => (vars[name] === undefined ? match : String(vars[name])))
+    }
+    return text
+  }
+
+  function getLang() { return current }
+  function setLang(code) {
+    if (!CODES.has(code)) return
+    current = code
+    config.writeLang(code)
+  }
+  function isRTL() { return RTL.has(current) }
+  function dir() { return isRTL() ? 'rtl' : 'ltr' }
+  function languageLabel() {
+    for (const lang of LANGUAGES) if (lang.code === current) return lang.label
+    return current
+  }
+
+  return { t, getLang, setLang, isRTL, dir, languageLabel, resolveLanguage, LANGUAGES }
 })
 
 /* ---- src/client/bridge.js ---- */
@@ -1635,6 +2797,8 @@ GC.define("settings-card", function (require) {
   const stores = require('stores')
   const { currentSessionId } = require('context')
   const runtime = require('runtime')
+  const i18n = require('i18n')
+  const t = i18n.t
   const {
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
     layerOn, saveLayerConfig, describeKeys, loadRouteConfig, saveRouteConfig,
@@ -1732,55 +2896,67 @@ function GhostSettingsCard(props) {
       rows.push({ text, source })
     }
   }
-  pushRows(nouns, '内置·名词')
-  pushRows(constraints, '内置·约束')
-  pushRows(commands, '内置·指令')
-  for (const entry of dictionary.getCustomEntries()) rows.push({ text: entry.text, source: '外部导入' })
-  for (const key of learnedKeys) rows.push({ text: key, source: '个人学习' })
+  /* source 是稳定的内部 key; 展示与筛选文案都走 i18n, 不参与匹配。 */
+  pushRows(nouns, 'noun')
+  pushRows(constraints, 'constraint')
+  pushRows(commands, 'command')
+  for (const entry of dictionary.getCustomEntries()) rows.push({ text: entry.text, source: 'custom' })
+  for (const key of learnedKeys) rows.push({ text: key, source: 'learned' })
   const statsOf = (text) => stores.acceptedStatOf(text)
   const filter = layer === 'all' ? null : layer
   const q = query.trim().toLowerCase()
   const filtered = rows.filter((row) => {
-    if (filter !== null && row.source.indexOf(filter) === -1) return false
+    if (filter !== null && row.source !== filter) return false
     if (q === '') return true
     return row.text.toLowerCase().indexOf(q) !== -1
   }).slice(0, 300)
 
   runtime.ensureSettingsStyle()
 
-  return E('div', { 'data-ghost-settings': '', style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
-    E('div', { style: sectionTitle }, '快捷键'),
+  return E('div', { 'data-ghost-settings': '', dir: i18n.dir(), lang: i18n.getLang(), style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
+
+    E('div', { style: sectionTitle }, t('lang.title')),
     E('div', { style: rowStyle },
-      E('span', { style: { minWidth: '96px' } }, '接受补全'),
+      E('span', { style: { minWidth: '96px' } }, t('lang.label')),
+      E('select', {
+        style: selectStyle,
+        value: i18n.getLang(),
+        onChange: (ev) => { i18n.setLang(ev.target.value); setTick((value) => value + 1) },
+      }, i18n.LANGUAGES.map((lang) => E('option', { key: lang.code, value: lang.code }, lang.label))),
+    ),
+
+    E('div', { style: sectionTitle }, t('shortcuts.title')),
+    E('div', { style: rowStyle },
+      E('span', { style: { minWidth: '96px' } }, t('shortcuts.accept')),
       E('select', {
         style: selectStyle,
         value: config.currentKeyConfig().accept,
         onChange: (ev) => { saveKeyConfig(Object.assign({}, config.currentKeyConfig(), { accept: ev.target.value })); force((n) => n + 1) },
-      }, KEY_CHOICES.map((choice) => E('option', { key: choice.value, value: choice.value }, choice.label))),
+      }, KEY_CHOICES.map((choice) => E('option', { key: choice.value, value: choice.value }, t(choice.labelKey)))),
       acceptInfo === null
-        ? E('span', { style: muted }, '宿主快捷键服务不可用, 无法检测冲突')
+        ? E('span', { style: muted }, t('shortcuts.hostUnavailable'))
         : (acceptInfo.conflicts.length > 0
-          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, '被占用: ' + acceptInfo.conflicts.join(', '))
-          : E('span', { style: muted }, '未发现冲突')),
+          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, t('shortcuts.conflict', { keys: acceptInfo.conflicts.join(', ') }))
+          : E('span', { style: muted }, t('shortcuts.noConflict'))),
     ),
     E('div', { style: rowStyle },
-      E('span', { style: { minWidth: '96px' } }, '取消/换候选'),
+      E('span', { style: { minWidth: '96px' } }, t('shortcuts.dismiss')),
       E('select', {
         style: selectStyle,
         value: config.currentKeyConfig().dismiss,
         onChange: (ev) => { saveKeyConfig(Object.assign({}, config.currentKeyConfig(), { dismiss: ev.target.value })); force((n) => n + 1) },
-      }, DISMISS_CHOICES.map((choice) => E('option', { key: choice.value, value: choice.value }, choice.label))),
+      }, DISMISS_CHOICES.map((choice) => E('option', { key: choice.value, value: choice.value }, t(choice.labelKey)))),
       dismissInfo === null
         ? E('span', { style: muted }, '—')
         : (dismissInfo.conflicts.length > 0
-          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, '被占用: ' + dismissInfo.conflicts.join(', '))
-          : E('span', { style: muted }, '未发现冲突')),
+          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, t('shortcuts.conflict', { keys: dismissInfo.conflicts.join(', ') }))
+          : E('span', { style: muted }, t('shortcuts.noConflict'))),
     ),
-    E('div', { style: { ...muted, marginTop: '4px' } }, '说明: 输入框内的 Tab / Esc 由插件接管; 若与宿主命令冲突会在此提示, 换一个键即可。'),
+    E('div', { style: { ...muted, marginTop: '4px' } }, t('shortcuts.note')),
 
-    E('div', { style: sectionTitle }, '模型'),
+    E('div', { style: sectionTitle }, t('model.title')),
     E('div', { style: rowStyle },
-      E('span', { style: { minWidth: '96px' } }, '预测模型'),
+      E('span', { style: { minWidth: '96px' } }, t('model.provider')),
       E('select', {
         style: selectStyle,
         value: routeSel.provider,
@@ -1791,7 +2967,7 @@ function GhostSettingsCard(props) {
           setRouteSel(next)
         },
       },
-        E('option', { value: '' }, '自动(默认路由)'),
+        E('option', { value: '' }, t('model.autoRoute')),
         catalog.providers.map((provider) => E('option', { key: provider, value: provider }, provider)),
       ),
       E('select', {
@@ -1804,33 +2980,36 @@ function GhostSettingsCard(props) {
           setRouteSel(next)
         },
       },
-        E('option', { value: '' }, routeSel.provider === '' ? '—' : '自动'),
+        E('option', { value: '' }, routeSel.provider === '' ? '—' : t('model.auto')),
         (catalog.models[routeSel.provider] || []).map((model) => E('option', { key: model, value: model }, model)),
       ),
       E('button', {
         type: 'button',
         style: { ...selectStyle, cursor: 'pointer' },
         onClick: () => {
-          if (routeSel.provider === '' || routeSel.model === '') { setTestState('请先选 provider 与模型'); return }
-          setTestState('测试中…')
+          if (routeSel.provider === '' || routeSel.model === '') { setTestState(t('model.needSelection')); return }
+          setTestState(t('model.testing'))
           fetch(API_BASE + '/probe', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ variant: 'prepare-session', prompt: '用一句中文打个招呼', route: routeSel, sessionId: currentSessionId() }),
           }).then((resp) => resp.json()).then((body) => {
             const first = body !== null && typeof body === 'object' && body.data !== null && typeof body.data === 'object' && Array.isArray(body.data.results) ? body.data.results[0] : null
-            if (first === null) { setTestState('测试失败: 无结果'); return }
-            if (typeof first.error === 'string' && first.error !== '') { setTestState('失败: ' + first.error.slice(0, 80)); return }
-            const text = typeof first.text === 'string' && first.text !== '' ? first.text : '(空响应)'
+            if (first === null) { setTestState(t('model.testNoResult')); return }
+            if (typeof first.error === 'string' && first.error !== '') { setTestState(t('model.testFailed', { message: first.error.slice(0, 80) })); return }
+            const text = typeof first.text === 'string' && first.text !== '' ? first.text : t('model.emptyResponse')
             setTestState('OK: ' + text.slice(0, 60))
-          }).catch((error) => { setTestState('失败: ' + (error && error.message ? error.message : String(error))) })
+          }).catch((error) => { setTestState(t('model.testFailed', { message: error && error.message ? error.message : String(error) })) })
         },
-      }, '测试'),
+      }, t('model.test')),
     ),
-    E('div', { style: { ...muted, marginTop: '2px' } }, routeSel.provider === '' ? '当前: 自动(优先 opencode-go 套餐, 默认 deepseek-v4.1-flash; 不可用会自动回落)' : ('当前: ' + routeSel.provider + ' / ' + (routeSel.model === '' ? '自动' : routeSel.model))),
+    E('div', { style: { ...muted, marginTop: '2px' } },
+      routeSel.provider === ''
+        ? t('model.currentAuto')
+        : t('model.current', { provider: routeSel.provider, model: routeSel.model === '' ? t('model.auto') : routeSel.model })),
     E('div', { style: { ...muted, minHeight: '16px' } }, testState),
 
-    E('div', { style: sectionTitle }, '词条类型（每种一个开关）'),
+    E('div', { style: sectionTitle }, t('layers.title')),
     LAYER_DEFS.map((def) => {
       const stat = layerStats[def.key]
       const rate = stat !== undefined && stat.shown > 0 ? Math.round((stat.accepted / stat.shown) * 100) : null
@@ -1846,33 +3025,35 @@ function GhostSettingsCard(props) {
               force((n) => n + 1)
             },
           }),
-          def.label,
+          t(def.labelKey),
         ),
-        E('span', { style: { ...muted, flex: 1 } }, def.hint),
-        E('span', { style: { ...muted, minWidth: '150px', textAlign: 'right' } },
+        E('span', { style: { ...muted, flex: 1 } }, t(def.hintKey)),
+        E('span', { style: { ...muted, minWidth: '150px', textAlign: 'end' } },
           stat === undefined || stat.shown === 0
-            ? '暂无数据'
-            : ('展示 ' + stat.shown + ' / 接受 ' + stat.accepted + (rate === null ? '' : ' · ' + rate + '%')),
+            ? t('layers.noData')
+            : (rate === null
+              ? t('layers.stats', { shown: stat.shown, accepted: stat.accepted })
+              : t('layers.statsRate', { shown: stat.shown, accepted: stat.accepted, rate: rate })),
         ),
       )
     }),
     E('div', { style: { ...muted, marginTop: '4px', lineHeight: '1.6' } },
-      '默认值按实测接受率设定：个人词库(36%)、约束短语(27%)、模型整句(19%) 开启；',
+      t('layers.noteA'),
       E('br'),
-      '回合建议(0.8%)、方向轨迹(0%)、斜杠指令(0%) 默认关闭——它们的模型调用很贵，但几乎没人接受。',
+      t('layers.noteB'),
     ),
 
-    E('div', { style: sectionTitle }, '显示优先级'),
+    E('div', { style: sectionTitle }, t('priority.title')),
     E('div', { style: { ...muted, lineHeight: '1.8' } },
-      '1. 宿主菜单 / 弹窗（斜杠菜单、命令弹窗、审批框）—— 最高，虚影自动让位',
+      t('priority.host'),
       E('br'),
-      '2. 输入法组合态 —— 虚影隐藏，Tab 不被拦截',
+      t('priority.ime'),
       E('br'),
-      '3. 输入框为空 → 回合建议（暖色）；输入框有内容 → 只有模型预测（蓝色）',
+      t('priority.empty'),
       E('br'),
-      '   词库命中的候选不再单独显示，而是作为「参考约束」喂给模型，由模型统一输出',
+      t('priority.emptySub'),
       E('br'),
-      '4. Placeholder —— 虚影出现时自动隐藏，虚影消失后恢复',
+      t('priority.placeholder'),
     ),
 
     /* 回退开关: 默认关闭。跨 provider 回退在服务端永久禁止。 */
@@ -1883,16 +3064,16 @@ function GhostSettingsCard(props) {
           checked: readFallbackEnabled(),
           onChange: (ev) => { writeFallbackEnabled(ev.target.checked); force((n) => n + 1) },
         }),
-        '允许失败时自动换用同一 provider 内的其它模型',
+        t('fallback.label'),
       ),
     ),
     E('div', { style: { ...muted, marginTop: '2px', lineHeight: '1.6' } },
-      '默认关闭：只调用你选定的那一个模型，失败就不显示预测，绝不会动别的官方通道。',
+      t('fallback.noteA'),
       E('br'),
-      '跨 provider 回退已永久禁止（不会自动切到原厂账号/API 计费）。',
+      t('fallback.noteB'),
     ),
 
-    E('div', { style: sectionTitle }, '开关'),
+    E('div', { style: sectionTitle }, t('toggles.title')),
     E('div', { style: rowStyle },
       E('label', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
         E('input', {
@@ -1900,7 +3081,7 @@ function GhostSettingsCard(props) {
           checked: enabled,
           onChange: (ev) => { writeEnabled(ev.target.checked); window.dispatchEvent(new Event(NS + ':dicts')); force((n) => n + 1) },
         }),
-        '启用幽灵补全',
+        t('toggles.enabled'),
       ),
     ),
     E('div', { style: rowStyle },
@@ -1910,53 +3091,50 @@ function GhostSettingsCard(props) {
           checked: modelOn,
           onChange: (ev) => { writeModelEnabled(ev.target.checked); force((n) => n + 1) },
         }),
-        '启用模型预测(整句)',
+        t('toggles.model'),
       ),
     ),
 
-    E('div', { style: sectionTitle }, '流量监控'),
+    E('div', { style: sectionTitle }, t('metrics.title')),
     E('div', { style: { ...muted, display: 'flex', gap: '8px', flexWrap: 'wrap' } },
-      E('span', { style: badge }, '请求 ' + (metrics.totals === null ? 0 : (metrics.totals.count || 0))),
-      E('span', { style: badge }, '输入 ' + (metrics.totals === null ? 0 : (metrics.totals.inputTokens || 0)) + ' tok'),
-      E('span', { style: badge }, '输出 ' + (metrics.totals === null ? 0 : (metrics.totals.outputTokens || 0)) + ' tok'),
-      E('span', { style: badge }, '平均 ' + (metrics.totals === null ? 0 : (metrics.totals.avgMs || 0)) + ' ms'),
+      E('span', { style: badge }, t('metrics.requests', { n: metrics.totals === null ? 0 : (metrics.totals.count || 0) })),
+      E('span', { style: badge }, t('metrics.input', { n: metrics.totals === null ? 0 : (metrics.totals.inputTokens || 0) })),
+      E('span', { style: badge }, t('metrics.output', { n: metrics.totals === null ? 0 : (metrics.totals.outputTokens || 0) })),
+      E('span', { style: badge }, t('metrics.avg', { n: metrics.totals === null ? 0 : (metrics.totals.avgMs || 0) })),
     ),
     E('div', { style: { maxHeight: '190px', overflowY: 'auto', marginTop: '6px', fontSize: '12px' } },
       metrics.events.length === 0
-        ? E('div', { style: muted }, '还没有请求记录 —— 在输入框里打几个字、或等一轮对话，就会出现在这里')
+        ? E('div', { style: muted }, t('metrics.empty'))
         : metrics.events.slice().reverse().slice(0, 14).map((event, index) => E('div', {
           key: String(event.seq === undefined ? index : event.seq),
           style: { display: 'flex', gap: '8px', alignItems: 'center', padding: '2px 0' },
         },
-          E('span', { style: { ...badge, minWidth: '46px', textAlign: 'center' } }, event.kind === 'suggest' ? '建议' : '预测'),
+          E('span', { style: { ...badge, minWidth: '46px', textAlign: 'center' } }, event.kind === 'suggest' ? t('metrics.kindSuggest') : t('metrics.kindPredict')),
           E('span', { style: { flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
             String(event.provider || '') + '/' + String(event.model || '')),
-          E('span', { style: { width: '62px', textAlign: 'right' } }, String(event.ms || 0) + ' ms'),
-          E('span', { style: { width: '92px', textAlign: 'right' } },
+          E('span', { style: { width: '62px', textAlign: 'end' } }, String(event.ms || 0) + ' ms'),
+          E('span', { style: { width: '92px', textAlign: 'end' } },
             String(event.inputTokens || 0) + ' / ' + String(event.outputTokens || 0) + ' tok'),
           E('span', {
             style: { width: '18px', textAlign: 'center', color: event.ok === true ? 'inherit' : 'var(--dsw-alias-state-warn-label)' },
           }, event.ok === true ? '✓' : '✗'),
         )),
     ),
-    E('div', { style: { ...muted, marginTop: '2px' } },
-      '只统计本插件发起的模型调用（预测 / 回合建议），保留最近 50 条；输入/输出为 token 数，耗时为服务端到完成的时间。'),
-    '',
-    E('div', { style: sectionTitle }, '词库概览'),
-    E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', ...muted } },
-      E('span', { style: badge }, '名词 ' + nouns.length),
-      E('span', { style: badge }, '约束 ' + constraints.length),
-      E('span', { style: badge }, '指令 ' + commands.length),
-      E('span', { style: badge }, '方向轨迹 ' + domains.length + ' 个领域'),
-      E('span', { style: badge }, '个人学习 ' + learnedKeys.length),
-      E('span', { style: badge }, '接受统计 ' + acceptedKeys.length),
-      E('span', { style: badge }, '外部导入 ' + dictionary.getCustomEntries().length),
-    ),
-    E('div', { style: { ...muted, marginTop: '6px' } },
-      '来源: 内置词库(assets/builtin-dicts.json) · 个人学习(你发送过的消息自动沉淀) · 社区包(package/packs/*.json) · 方向层(内置轨迹的下一站建议)',
-    ),
+    E('div', { style: { ...muted, marginTop: '2px' } }, t('metrics.note')),
 
-    E('div', { style: sectionTitle }, '外部词库'),
+    E('div', { style: sectionTitle }, t('dict.title')),
+    E('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', ...muted } },
+      E('span', { style: badge }, t('dict.nouns', { n: nouns.length })),
+      E('span', { style: badge }, t('dict.constraints', { n: constraints.length })),
+      E('span', { style: badge }, t('dict.commands', { n: commands.length })),
+      E('span', { style: badge }, t('dict.directions', { n: domains.length })),
+      E('span', { style: badge }, t('dict.learned', { n: learnedKeys.length })),
+      E('span', { style: badge }, t('dict.accepted', { n: acceptedKeys.length })),
+      E('span', { style: badge }, t('dict.custom', { n: dictionary.getCustomEntries().length })),
+    ),
+    E('div', { style: { ...muted, marginTop: '6px' } }, t('dict.sourceNote')),
+
+    E('div', { style: sectionTitle }, t('import.title')),
     E('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
       E('input', {
         type: 'file',
@@ -1969,7 +3147,7 @@ function GhostSettingsCard(props) {
           if (!file) return
           file.text().then((raw) => {
             const parsed = parseImportText(raw, file.name)
-            if (parsed.length === 0) { setTestState('导入失败: 文件里没有可用词条'); return }
+            if (parsed.length === 0) { setTestState(t('import.failed')); return }
             const merged = dictionary.getCustomEntries().slice()
             const seen = new Set(merged.map((entry) => normalizeText(entry.text)))
             for (const item of parsed) {
@@ -1980,10 +3158,10 @@ function GhostSettingsCard(props) {
             }
             saveCustomEntries(merged.slice(0, 2000))
             window.dispatchEvent(new Event(NS + ':dicts'))
-            setTestState('已导入 ' + parsed.length + ' 条, 当前外部词库共 ' + merged.length + ' 条')
+            setTestState(t('import.done', { n: parsed.length, total: merged.length }))
             input.value = ''
           }).catch((error) => {
-            setTestState('读取文件失败: ' + (error && error.message ? error.message : String(error)))
+            setTestState(t('import.readError', { message: error && error.message ? error.message : String(error) }))
             input.value = ''
           })
         },
@@ -1992,49 +3170,49 @@ function GhostSettingsCard(props) {
         type: 'button',
         style: { ...selectStyle, cursor: 'pointer' },
         onClick: () => { if (fileRef.current) fileRef.current.click() },
-      }, '导入词库文件'),
+      }, t('import.choose')),
       E('button', {
         type: 'button',
         style: { ...selectStyle, cursor: 'pointer' },
         onClick: () => {
           saveCustomEntries([])
           window.dispatchEvent(new Event(NS + ':dicts'))
-          setTestState('已清空外部词库')
+          setTestState(t('import.cleared'))
         },
-      }, '清空'),
-      E('span', { style: muted }, '当前 ' + dictionary.getCustomEntries().length + ' 条'),
+      }, t('import.clear')),
+      E('span', { style: muted }, t('import.current', { n: dictionary.getCustomEntries().length })),
     ),
-    E('div', { style: { ...muted, marginTop: '4px' } }, '支持 .txt / .md（每行一条，可用 # 注释）、.csv（取第一列）、.json（字符串数组 / {nouns,constraints,commands} / ghost-pack）。导入的词条与内置词库同级参与补全，可用上方搜索框查看与来源筛选。'),
+    E('div', { style: { ...muted, marginTop: '4px' } }, t('import.hint')),
 
-    E('div', { style: sectionTitle }, '词库与预测词来源'),
+    E('div', { style: sectionTitle }, t('browse.title')),
     E('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
       E('input', {
-        placeholder: '搜索词条…',
+        placeholder: t('browse.search'),
         value: query,
         onChange: (ev) => setQuery(ev.target.value),
         style: { ...selectStyle, minWidth: '200px', padding: '4px 8px' },
       }),
       E('select', { style: selectStyle, value: layer, onChange: (ev) => setLayer(ev.target.value) },
-        E('option', { value: 'all' }, '全部来源'),
-        E('option', { value: '内置·名词' }, '内置·名词'),
-        E('option', { value: '内置·约束' }, '内置·约束'),
-        E('option', { value: '内置·指令' }, '内置·指令'),
-        E('option', { value: '个人学习' }, '个人学习'),
-        E('option', { value: '外部导入' }, '外部导入'),
+        E('option', { value: 'all' }, t('browse.allSources')),
+        E('option', { value: 'noun' }, t('source.noun')),
+        E('option', { value: 'constraint' }, t('source.constraint')),
+        E('option', { value: 'command' }, t('source.command')),
+        E('option', { value: 'learned' }, t('source.learned')),
+        E('option', { value: 'custom' }, t('source.custom')),
       ),
-      E('span', { style: muted }, '匹配 ' + filtered.length + ' 条'),
+      E('span', { style: muted }, t('browse.matched', { n: filtered.length })),
     ),
     E('div', { style: { maxHeight: '260px', overflowY: 'auto', marginTop: '6px' } },
       filtered.length === 0
-        ? E('div', { style: muted }, '没有匹配的词条')
+        ? E('div', { style: muted }, t('browse.noMatch'))
         : filtered.map((row, index) => {
           const stat = statsOf(row.text)
           return E('div', { key: row.text + ':' + index, style: { display: 'flex', gap: '8px', alignItems: 'center', padding: '3px 0', fontSize: '12px' } },
-            E('span', { style: { ...badge, minWidth: '74px', textAlign: 'center' } }, row.source),
+            E('span', { style: { ...badge, minWidth: '74px', textAlign: 'center' } }, t('source.' + row.source)),
             E('span', { style: { flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, row.text),
             stat === null
               ? E('span', { style: muted }, '—')
-              : E('span', { style: muted }, '见' + stat.shown + ' / 收' + stat.accepted),
+              : E('span', { style: muted }, t('browse.stat', { shown: stat.shown, accepted: stat.accepted })),
           )
         }),
     ),
