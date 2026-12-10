@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
+  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -116,6 +116,7 @@ La captura muestra la **tarjeta de ajustes completa** en inglés: cambia el idio
 - Asignación de teclas con **detección de conflictos** (si el host ya usa un atajo, se te avisa)
 - Selección del modelo de predicción (provider / modelo) más un botón de prueba con un clic
 - **10 idiomas de interfaz, cambiables dentro de la tarjeta de ajustes**: 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Türkçe / فارسی / Español — se inicia con el idioma del navegador y solo afecta a la interfaz propia del plugin, nunca al host ni al sistema operativo
+- **Términos frecuentes**: agrega en local las frases profesionales recurrentes (≥5 usos), muestra la ruta de almacenamiento y exporta a JSON/CSV/Markdown/TXT; la subida está desactivada por defecto, solo vista previa y envío manual
 - **Ocho tipos de entrada, un interruptor cada uno**: diccionario personal, restricciones, sustantivos, importación externa,
   pista de dirección, comandos de barra, predicción de frases completas y sugerencias de turno. Cada fila muestra sus valores
   medidos de *mostradas / aceptadas / tasa de aceptación*, y los valores por defecto se derivan de esos datos

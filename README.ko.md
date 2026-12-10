@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
+  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -114,6 +114,7 @@
 - **충돌 감지**가 있는 키 바인딩(호스트가 이미 단축키를 쓰고 있으면 알려줍니다)
 - 예측 모델 선택(provider / model)과 원클릭 테스트 버튼
 - **설정 카드 안에서 전환할 수 있는 10개 UI 언어**: 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Türkçe / فارسی / Español — 브라우저 언어를 기본으로 하며 플러그인 자체 UI에만 적용되고 호스트나 OS는 바뀌지 않습니다
+- **자주 쓰는 용어**：자주 쓰는 전문 구문을 로컬에서 집계(5회 이상). 저장 위치 표시, JSON/CSV/Markdown/TXT 내보내기. 업로드는 기본 꺼짐, 미리보기와 수동 제출만
 - **항목 유형 여덟 가지, 각각 하나의 스위치**: 개인 사전, 제약 구문, 용어, 외부 가져오기,
   방향 트랙, 슬래시 명령, 모델 전체 문장, 턴 제안. 각 행에는 측정된 *표시 / 수락 / 수락률*이
   표시되며, 기본값은 그 데이터에서 도출됩니다

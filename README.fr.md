@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
+  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -117,6 +117,7 @@ La capture montre la **carte de réglages complète** en anglais — changez la 
 - Raccourcis clavier avec **détection des conflits** (si l'hôte possède déjà un raccourci, vous êtes prévenu)
 - Sélection du modèle de prédiction (provider / modèle) plus un bouton de test en un clic
 - **10 langues d'interface, permutables dans la carte de réglages** : 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Türkçe / فارسی / Español — par défaut la langue du navigateur, et cela n'affecte que l'interface propre au plugin, jamais l'hôte ni le système
+- **Termes fréquents** : agrégation locale des phrases professionnelles récurrentes (≥ 5 usages), chemin de stockage visible, export JSON/CSV/Markdown/TXT ; envoi désactivé par défaut, aperçu et soumission manuelle uniquement
 - **Huit types d'entrées, un interrupteur chacun** : dictionnaire personnel, contraintes, noms, import externe,
   piste de direction, commandes slash, prédiction de phrase entière, suggestions de tour. Chaque ligne affiche ses
   mesures *affichées / acceptées / taux d'acceptation*, et les valeurs par défaut sont dérivées de ces données

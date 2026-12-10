@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
+  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -104,6 +104,7 @@ Tab 接受、Esc 切換。預設**關閉**——它最貴，而且不是所有�
 - 快速鍵綁定 + **衝突偵測**（被宿主指令佔用會直接提示）
 - 預測模型選擇（provider / model）+ 一鍵測試
 - **設定卡片內可切換 10 種介面語言**：簡體中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Türkçe / فارسی / Español；首次跟隨瀏覽器，只作用於外掛自己的介面，不改宿主/系統語言
+- **個人高頻詞**：在本機統計常用專業短語（≥5 次），顯示儲存路徑，支援 JSON/CSV/Markdown/TXT 匯出；上傳預設關閉，僅預覽並手動提交
 - **8 類詞條各一個開關**：個人詞庫、約束短語、名詞術語、外部匯入、方向軌跡、斜線指令、模型整句預測、回合建議
   每層旁邊顯示實測「顯示 / 接受 / 接受率」，預設值就是依這份資料定的
 - 流量監控：最近 50 次模型呼叫的耗時與 token（只在本機記憶體裡）

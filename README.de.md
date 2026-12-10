@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Lizenz: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="Version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
+  <img alt="Version 0.13.0" src="https://img.shields.io/badge/version-0.14.0-2ea44f">
   <img alt="DSH-Web-GUI-Plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -117,6 +117,7 @@ Der Screenshot zeigt die **vollständige Einstellungs-Karte** auf Englisch — d
 - Tastenbelegung mit **Konflikterkennung** (ist ein Kürzel bereits vom Host belegt, wird dir das mitgeteilt)
 - Auswahl des Vorhersagemodells (Provider / Modell) plus Testschaltfläche mit einem Klick
 - **10 Oberflächensprachen, direkt in der Einstellungs-Karte umschaltbar**: 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Türkçe / فارسی / Español — folgt standardmäßig der Browsersprache und betrifft nur die Oberfläche des Plugins, nie den Host oder das Betriebssystem
+- **Häufige Begriffe**: lokale Aggregation wiederkehrender Fachbegriffe (≥ 5 Nutzungen), sichtbarer Speicherort, Export als JSON/CSV/Markdown/TXT; Upload standardmäßig aus, nur Vorschau und manuelles Einreichen
 - **Acht Eintragstypen, je ein Schalter**: persönliches Wörterbuch, Constraints, Nomen, externer Import,
   Richtungspfad, Slash-Befehle, Ganzsatz-Vorhersage, Turn-Vorschläge. Jede Zeile zeigt die gemessene Quote
   *angezeigt / übernommen / Übernahmerate*, und die Standardwerte leiten sich aus diesen Daten ab

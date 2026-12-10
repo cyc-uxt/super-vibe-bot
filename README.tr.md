@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
+  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -116,6 +116,7 @@ Ekran görüntüsü **ayarlar kartının tamamını** İngilizce olarak gösteri
 - **Çakışma algılama** özellikli tuş bağlamaları (ana makine bir kısayolu zaten kullanıyorsa size bildirilir)
 - Tahmin modeli seçimi (provider / model) ve tek tıkla test düğmesi
 - **Ayarlar kartı içinde değiştirilebilen 10 arayüz dili**: 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Türkçe / فارسی / Español — tarayıcı dilini varsayılan alır; yalnızca eklentinin kendi arayüzünü etkiler, ana makineyi veya işletim sistemini asla etkilemez
+- **Sık kullanılan terimler**: sık geçen teknik ifadeleri yerelde toplar (≥5 kullanım), kayıt yolunu gösterir, JSON/CSV/Markdown/TXT dışa aktarır; yükleme varsayılan kapalı, yalnızca önizleme ve elle gönderme
 - **Sekiz girdi türü, her biri için bir anahtar**: kişisel sözlük, kısıtlar, adlar, dış içe aktarma,
   yön izi, eğik çizgi komutları, tam cümle tahmini, tur önerileri. Her satır ölçülen
   *gösterim / kabul / kabul oranını* gösterir ve varsayılanlar bu verilerden türetilir

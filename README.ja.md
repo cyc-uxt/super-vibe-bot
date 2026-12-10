@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
+  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -115,6 +115,7 @@ Tab を横取りしません。
 - **競合検出**付きのキーバインド（ホストがすでにそのショートカットを使っている場合は通知されます）
 - 予測モデルの選択（provider / model）とワンクリックのテストボタン
 - **10 の UI 言語を設定カード内で切り替え可能**：简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Türkçe / فارسی / Español — 既定はブラウザの言語で、影響するのはプラグイン自身の UI のみ、ホストや OS には及びません
+- **よく使う語句**：よく使う専門フレーズをローカルで集計（5 回以上）。保存先を表示し、JSON/CSV/Markdown/TXT に書き出せます。アップロードは既定でオフ、プレビューと手動送信のみ
 - **8 つのエントリ種別、それぞれに 1 つのスイッチ**：個人辞書、制約フレーズ、専門用語、外部取り込み、
   方向トラック、スラッシュコマンド、モデル全文予測、ターン提案。各行には実測の*表示／採用／採用率*が
   表示され、既定値はそのデータから導かれています
