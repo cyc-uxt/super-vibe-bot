@@ -16,6 +16,11 @@ import { predictDiagnostics } from './predict-diagnostics.js'
 import { runPredict } from './predict.js'
 import { runSuggest } from './suggest.js'
 import { runProbe } from './probe.js'
+import { readFrequentDoc, writeFrequentDoc, clearFrequentDoc } from './frequent-store.js'
+
+/* Frequent-term document bodies are bigger than a prediction prompt but still
+   small: cap them so a broken client cannot fill the data dir. */
+const FREQUENT_BODY_LIMIT = 600 * 1024
 
 /* ============================== http plumbing ============================== */
 
@@ -173,6 +178,26 @@ export async function handle(req, res) {
       const bodyRoute = body !== null && typeof body === 'object' && body.route !== null && typeof body.route === 'object' ? body.route : null
       const result = await runProbe(variant, prompt, sessionId, bodyRoute)
       sendJson(res, 200, result)
+      return
+    }
+    if (req.method === 'GET' && pathname === ROUTE_PREFIX + '/frequent') {
+      sendJson(res, 200, { ok: true, data: readFrequentDoc() })
+      return
+    }
+    if (req.method === 'POST' && pathname === ROUTE_PREFIX + '/frequent') {
+      const raw = await readBody(req, FREQUENT_BODY_LIMIT)
+      let body = null
+      try { body = JSON.parse(raw) } catch (error) { void error }
+      const doc = body !== null && typeof body === 'object' ? (body.doc !== undefined ? body.doc : body) : null
+      try {
+        sendJson(res, 200, { ok: true, data: writeFrequentDoc(doc) })
+      } catch (error) {
+        sendJson(res, 200, { ok: false, error: { code: 'frequent-write-failed', message: error instanceof Error ? error.message : String(error) } })
+      }
+      return
+    }
+    if (req.method === 'DELETE' && pathname === ROUTE_PREFIX + '/frequent') {
+      sendJson(res, 200, { ok: true, data: clearFrequentDoc() })
       return
     }
     sendJson(res, req.method === 'GET' || req.method === 'POST' ? 404 : 405, {

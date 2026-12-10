@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
+  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -116,6 +116,7 @@ The screenshot shows the **whole settings card** in English — switch the inter
 - Key bindings with **conflict detection** (if the host already owns a shortcut, you are told)
 - Prediction model selection (provider / model) plus a one-click test button
 - **10 UI languages, switchable inside the settings card**: 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Türkçe / فارسی / Español — defaults to the browser language and only affects the plugin's own UI, never the host or the OS
+- **Personal frequent terms**: locally aggregated professional phrases (≥5 uses), with a visible storage path, JSON/CSV/Markdown/TXT export, and an opt-in GitHub contribution flow — off by default
 - **Eight entry layers, one switch each**: personal dictionary, constraints, nouns, external import,
   direction track, slash commands, whole-sentence prediction, turn suggestions. Each row shows its
   measured *shown / accepted / acceptance rate*, and the defaults are derived from that data

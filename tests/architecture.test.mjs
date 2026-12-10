@@ -106,6 +106,7 @@ test('storage keys stay inside their owning module', () => {
     LS_KEYS: ['config', 'constants'],
     LS_CUSTOM: ['dictionary', 'constants'],
     LS_LANG: ['config', 'constants'],
+    LS_FREQUENT_UPLOAD: ['config', 'constants'],
   }
   for (const name of readdirSync(CLIENT_DIR)) {
     if (!name.endsWith('.js')) continue
@@ -138,7 +139,9 @@ test('no module grows past its budget', () => {
     'src/client/overlay.js': 1500,
     'src/client/settings-card.js': 450,
     'src/client/i18n.js': 120,
-    'src/server/http.js': 200,
+    'src/client/frequent.js': 420,
+    'src/client/frequent-card.js': 220,
+    'src/server/http.js': 240,
   }
   for (const [file, max] of Object.entries(budgets)) {
     const lines = read(new URL(file, ROOT)).split('\n').length

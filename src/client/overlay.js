@@ -16,6 +16,7 @@ GC.define("overlay", function (require) {
   const dictionary = require('dictionary')
   const { getIndex, customCandidates, sessionDirectionEntries, getDirectionInfo } = dictionary
   const config = require('config')
+  const frequent = require('frequent')
   const { readEnabled, readModelEnabled, readFallbackEnabled, layerOn, keyMatches, currentKeyConfig } = config
   const context = require('context')
   const { harvestTranscriptFrom, routeForRequest, currentSessionId, conversationRunning } = context
@@ -42,6 +43,7 @@ function GhostLayer() {
 }
 
 function mountGhostLayer() {
+  frequent.init()
   /* ---- per-mount state ---- */
   let ed = null                  /* the attached composer editor (contenteditable) */
   let ghostEl = null             /* position:fixed pale suggestion span */
@@ -1176,7 +1178,9 @@ function mountGhostLayer() {
     if (ev.isComposing === true || editorComposing()) return
     if (ev.target !== ed) return
     /* Enter 场景在 keydown 同步读 —— 清空竞态之前 */
-    learnFromText(editorFullText())
+    const sent = editorFullText()
+    learnFromText(sent)
+    frequent.observeMessage(sent, dictionary.getBuiltinDicts())
     round = null
   }
 
@@ -1192,7 +1196,9 @@ function mountGhostLayer() {
       if (sendHit === null || !card.contains(sendHit)) return
     } catch (error) { void error; return }
     /* click/mousedown 场景在捕获阶段读 —— 清空竞态之前 */
-    learnFromText(editorFullText())
+    const sent = editorFullText()
+    learnFromText(sent)
+    frequent.observeMessage(sent, dictionary.getBuiltinDicts())
     round = null
   }
 

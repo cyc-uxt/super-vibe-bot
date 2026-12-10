@@ -518,6 +518,7 @@ GC.define('constants', function () {
   const LS_FALLBACK = NS + '.fallback.v1'
   const LS_LAYERS = NS + '.layers.v1'
   const LS_LANG = NS + '.lang.v1'
+  const LS_FREQUENT_UPLOAD = NS + '.frequent-upload.v1'
 
   /* 改名迁移（0.12.0）: 旧包名 dsh-ghost-completion 的浏览器端状态在首次加载时
      复制到新前缀，学习词库 / 导入词库 / 键位 / 分层开关 / 路由选择都不丢。
@@ -554,7 +555,7 @@ GC.define('constants', function () {
   return {
     NS, SETTINGS_KEY, API_BASE,
     LS_LEARNED, LS_ENABLED, LS_ACCEPTED, LS_CUSTOM, LS_KEYS, LS_MODEL,
-    LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_LANG,
+    LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_LANG, LS_FREQUENT_UPLOAD,
     LEARNED_CAP, ACCEPTED_CAP, WRITE_THROTTLE_MS, RECALC_DEBOUNCE_MS,
     RESCAN_THROTTLE_MS, GHOST_MAX_CHARS, PREDICT_IDLE_MS, PREDICT_MIN_PREFIX,
     PREDICT_CACHE_MAX, GHOST_COLOR_LOCAL, GHOST_COLOR_LLM, GHOST_COLOR_SUGGEST,
@@ -1346,7 +1347,7 @@ fetchDicts()
 GC.define("config", function (require) {
   'use strict'
   const {
-    NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_ENABLED, LS_LANG,
+    NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_ENABLED, LS_LANG, LS_FREQUENT_UPLOAD,
   } = require('constants')
 const KEY_CHOICES = [
   { value: 'Tab', labelKey: 'key.tab' },
@@ -1544,11 +1545,20 @@ function describeKeys(shortcuts, spec) {
     try { localStorage.setItem(LS_LANG, String(code)) } catch (error) { void error }
   }
 
+  /** 高频词上传开关: 默认关, 只在用户显式打开后才允许提交。 */
+  function readFrequentUpload() {
+    try { return localStorage.getItem(LS_FREQUENT_UPLOAD) === '1' } catch (error) { void error; return false }
+  }
+
+  function writeFrequentUpload(on) {
+    try { localStorage.setItem(LS_FREQUENT_UPLOAD, on ? '1' : '0') } catch (error) { void error }
+  }
+
   return {
     KEY_CHOICES, DISMISS_CHOICES, LAYER_DEFS, currentKeyConfig, getLayerConfig,
     getShortcutsRef, setShortcutsRef, saveKeyConfig, layerOn, saveLayerConfig,
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
-    readLang, writeLang,
+    readLang, writeLang, readFrequentUpload, writeFrequentUpload,
     loadRouteConfig, saveRouteConfig, keyMatches, specToBinding, describeKeys,
   }
 })
@@ -1656,6 +1666,32 @@ GC.define('lang-zh-hans', function () {
     'key.ctrlEnter': 'Ctrl + Enter',
     'key.esc': 'Esc',
     'key.shiftEsc': 'Shift + Esc',
+    'frequent.title': "个人高频词",
+    'frequent.summary': "{terms} 个词 · 共 {count} 次",
+    'frequent.updated': "更新于 {when}",
+    'frequent.syncing': "保存中…",
+    'frequent.topN': "数量",
+    'frequent.filter': "显示",
+    'frequent.all': "全部",
+    'frequent.new': "新词",
+    'frequent.base': "基础词库已有",
+    'frequent.empty': "还没有高频词 —— 多发送几条消息，重复出现的词会出现在这里。",
+    'frequent.baseBadge': "基础",
+    'frequent.newBadge': "新词",
+    'frequent.verify': "查证",
+    'frequent.path': "保存位置：{path}",
+    'frequent.pathError': "本地文件不可用：{message}",
+    'frequent.export': "导出",
+    'frequent.exportJson': "JSON",
+    'frequent.exportCsv': "CSV",
+    'frequent.exportMd': "Markdown",
+    'frequent.exportTxt': "TXT",
+    'frequent.upload': "参与基础词库优化",
+    'frequent.uploadHelp': "只有在你检查并亲自于 GitHub 提交后，才会分享聚合后的词和次数；不包含消息、草稿、上下文或身份信息。关闭时不会有任何内容离开本机。",
+    'frequent.uploadPreview': "预览",
+    'frequent.uploadCopy': "复制 JSON",
+    'frequent.uploadIssue': "打开 GitHub Issue",
+    'frequent.privacy': "词条只保存在本机；导出文件包含你打过的词，分享前请注意范围。",
   }
 })
 
@@ -1762,6 +1798,32 @@ GC.define('lang-zh-hant', function () {
     'key.ctrlEnter': 'Ctrl + Enter',
     'key.esc': 'Esc',
     'key.shiftEsc': 'Shift + Esc',
+    'frequent.title': "個人高頻詞",
+    'frequent.summary': "{terms} 個詞 · 共 {count} 次",
+    'frequent.updated': "更新於 {when}",
+    'frequent.syncing': "儲存中…",
+    'frequent.topN': "數量",
+    'frequent.filter': "顯示",
+    'frequent.all': "全部",
+    'frequent.new': "新詞",
+    'frequent.base': "基礎詞庫已有",
+    'frequent.empty': "還沒有高頻詞 —— 多傳送幾則訊息，重複出現的詞會出現在這裡。",
+    'frequent.baseBadge': "基礎",
+    'frequent.newBadge': "新詞",
+    'frequent.verify': "查證",
+    'frequent.path': "儲存位置：{path}",
+    'frequent.pathError': "本機檔案不可用：{message}",
+    'frequent.export': "匯出",
+    'frequent.exportJson': "JSON",
+    'frequent.exportCsv': "CSV",
+    'frequent.exportMd': "Markdown",
+    'frequent.exportTxt': "TXT",
+    'frequent.upload': "參與基礎詞庫最佳化",
+    'frequent.uploadHelp': "只有在你檢查並親自於 GitHub 提交後，才會分享彙整後的詞與次數；不包含訊息、草稿、上下文或身分資訊。關閉時不會有任何內容離開本機。",
+    'frequent.uploadPreview': "預覽",
+    'frequent.uploadCopy': "複製 JSON",
+    'frequent.uploadIssue': "開啟 GitHub Issue",
+    'frequent.privacy': "詞條只保存在本機；匯出檔案包含你打過的詞，分享前請注意範圍。",
   }
 })
 
@@ -1868,6 +1930,32 @@ GC.define('lang-en', function () {
     'key.ctrlEnter': 'Ctrl + Enter',
     'key.esc': 'Esc',
     'key.shiftEsc': 'Shift + Esc',
+    'frequent.title': "Frequent terms",
+    'frequent.summary': "{terms} terms · {count} occurrences",
+    'frequent.updated': "updated {when}",
+    'frequent.syncing': "Saving…",
+    'frequent.topN': "Top",
+    'frequent.filter': "Show",
+    'frequent.all': "All",
+    'frequent.new': "New terms",
+    'frequent.base': "In base dictionary",
+    'frequent.empty': "No frequent terms yet — send a few messages and the ones you repeat will show up here.",
+    'frequent.baseBadge': "base",
+    'frequent.newBadge': "new",
+    'frequent.verify': "Verify",
+    'frequent.path': "Saved to {path}",
+    'frequent.pathError': "Local file unavailable: {message}",
+    'frequent.export': "Export",
+    'frequent.exportJson': "JSON",
+    'frequent.exportCsv': "CSV",
+    'frequent.exportMd': "Markdown",
+    'frequent.exportTxt': "TXT",
+    'frequent.upload': "Contribute to the base dictionary",
+    'frequent.uploadHelp': "Only aggregated terms and counts are shared, and only after you review and submit them yourself on GitHub. Messages, drafts, context and identity are never included. Leave this off and nothing leaves this machine.",
+    'frequent.uploadPreview': "Preview",
+    'frequent.uploadCopy': "Copy JSON",
+    'frequent.uploadIssue': "Open GitHub issue",
+    'frequent.privacy': "Terms are stored locally; exports contain words you typed — share carefully.",
   }
 })
 
@@ -1974,6 +2062,32 @@ GC.define('lang-ja', function () {
     'key.ctrlEnter': 'Ctrl + Enter',
     'key.esc': 'Esc',
     'key.shiftEsc': 'Shift + Esc',
+    'frequent.title': "よく使う語句",
+    'frequent.summary': "{terms} 語 · {count} 回",
+    'frequent.updated': "更新 {when}",
+    'frequent.syncing': "保存中…",
+    'frequent.topN': "表示件数",
+    'frequent.filter': "表示",
+    'frequent.all': "すべて",
+    'frequent.new': "新しい語",
+    'frequent.base': "基本辞書にあり",
+    'frequent.empty': "まだ頻出語がありません — 何通か送信すると、繰り返し使った語がここに表示されます。",
+    'frequent.baseBadge': "基本",
+    'frequent.newBadge': "新規",
+    'frequent.verify': "確認",
+    'frequent.path': "保存先: {path}",
+    'frequent.pathError': "ローカルファイルを利用できません: {message}",
+    'frequent.export': "エクスポート",
+    'frequent.exportJson': "JSON",
+    'frequent.exportCsv': "CSV",
+    'frequent.exportMd': "Markdown",
+    'frequent.exportTxt': "TXT",
+    'frequent.upload': "基本辞書の改善に協力",
+    'frequent.uploadHelp': "集計した語と回数のみを、あなたが確認して GitHub で自ら送信した場合に共有します。メッセージ・下書き・文脈・身元は含まれません。オフのままなら本機から何も送信されません。",
+    'frequent.uploadPreview': "プレビュー",
+    'frequent.uploadCopy': "JSON をコピー",
+    'frequent.uploadIssue': "GitHub Issue を開く",
+    'frequent.privacy': "語句は本機にのみ保存されます。エクスポートには入力した語が含まれるため、共有範囲に注意してください。",
   }
 })
 
@@ -2080,6 +2194,32 @@ GC.define('lang-ko', function () {
     'key.ctrlEnter': 'Ctrl + Enter',
     'key.esc': 'Esc',
     'key.shiftEsc': 'Shift + Esc',
+    'frequent.title': "자주 쓰는 용어",
+    'frequent.summary': "{terms}개 용어 · {count}회",
+    'frequent.updated': "{when} 업데이트",
+    'frequent.syncing': "저장 중…",
+    'frequent.topN': "표시 개수",
+    'frequent.filter': "표시",
+    'frequent.all': "전체",
+    'frequent.new': "새 용어",
+    'frequent.base': "기본 사전에 있음",
+    'frequent.empty': "아직 빈도 용어가 없습니다 — 메시지를 몇 번 보내면 반복해서 쓴 용어가 여기에 나타납니다.",
+    'frequent.baseBadge': "기본",
+    'frequent.newBadge': "새 용어",
+    'frequent.verify': "확인",
+    'frequent.path': "저장 위치: {path}",
+    'frequent.pathError': "로컬 파일을 사용할 수 없습니다: {message}",
+    'frequent.export': "내보내기",
+    'frequent.exportJson': "JSON",
+    'frequent.exportCsv': "CSV",
+    'frequent.exportMd': "Markdown",
+    'frequent.exportTxt': "TXT",
+    'frequent.upload': "기본 사전 개선에 참여",
+    'frequent.uploadHelp': "집계된 용어와 횟수만, 사용자가 검토한 뒤 GitHub에서 직접 제출할 때 공유됩니다. 메시지·초안·문맥·신원은 포함되지 않습니다. 꺼 두면 이 컴퓨터를 벗어나는 내용은 없습니다.",
+    'frequent.uploadPreview': "미리보기",
+    'frequent.uploadCopy': "JSON 복사",
+    'frequent.uploadIssue': "GitHub 이슈 열기",
+    'frequent.privacy': "용어는 이 컴퓨터에만 저장됩니다. 내보내기 파일에는 입력한 단어가 포함되니 공유 범위에 주의하세요.",
   }
 })
 
@@ -2186,6 +2326,32 @@ GC.define('lang-fr', function () {
     'key.ctrlEnter': 'Ctrl + Entrée',
     'key.esc': 'Échap',
     'key.shiftEsc': 'Maj + Échap',
+    'frequent.title': "Termes fréquents",
+    'frequent.summary': "{terms} termes · {count} occurrences",
+    'frequent.updated': "mis à jour {when}",
+    'frequent.syncing': "Enregistrement…",
+    'frequent.topN': "Afficher",
+    'frequent.filter': "Filtre",
+    'frequent.all': "Tous",
+    'frequent.new': "Nouveaux termes",
+    'frequent.base': "Déjà dans le dictionnaire de base",
+    'frequent.empty': "Aucun terme fréquent pour l'instant — envoyez quelques messages, ceux que vous répétez apparaîtront ici.",
+    'frequent.baseBadge': "base",
+    'frequent.newBadge': "nouveau",
+    'frequent.verify': "Vérifier",
+    'frequent.path': "Enregistré dans {path}",
+    'frequent.pathError': "Fichier local indisponible : {message}",
+    'frequent.export': "Exporter",
+    'frequent.exportJson': "JSON",
+    'frequent.exportCsv': "CSV",
+    'frequent.exportMd': "Markdown",
+    'frequent.exportTxt': "TXT",
+    'frequent.upload': "Contribuer au dictionnaire de base",
+    'frequent.uploadHelp': "Seuls les termes agrégés et leurs compteurs sont partagés, et uniquement après votre vérification et votre envoi manuel sur GitHub. Les messages, brouillons, contexte et identité ne sont jamais inclus. Laissez cette option désactivée : rien ne quitte cette machine.",
+    'frequent.uploadPreview': "Aperçu",
+    'frequent.uploadCopy': "Copier le JSON",
+    'frequent.uploadIssue': "Ouvrir un ticket GitHub",
+    'frequent.privacy': "Les termes restent en local ; les exports contiennent vos mots — partagez avec prudence.",
   }
 })
 
@@ -2292,6 +2458,32 @@ GC.define('lang-de', function () {
     'key.ctrlEnter': 'Strg + Eingabe',
     'key.esc': 'Esc',
     'key.shiftEsc': 'Umschalt + Esc',
+    'frequent.title': "Häufige Begriffe",
+    'frequent.summary': "{terms} Begriffe · {count} Vorkommen",
+    'frequent.updated': "aktualisiert {when}",
+    'frequent.syncing': "Speichern…",
+    'frequent.topN': "Anzeigen",
+    'frequent.filter': "Filter",
+    'frequent.all': "Alle",
+    'frequent.new': "Neue Begriffe",
+    'frequent.base': "Im Basiswörterbuch",
+    'frequent.empty': "Noch keine häufigen Begriffe — sende ein paar Nachrichten, dann erscheinen hier die wiederholten.",
+    'frequent.baseBadge': "Basis",
+    'frequent.newBadge': "neu",
+    'frequent.verify': "Prüfen",
+    'frequent.path': "Gespeichert unter {path}",
+    'frequent.pathError': "Lokale Datei nicht verfügbar: {message}",
+    'frequent.export': "Exportieren",
+    'frequent.exportJson': "JSON",
+    'frequent.exportCsv': "CSV",
+    'frequent.exportMd': "Markdown",
+    'frequent.exportTxt': "TXT",
+    'frequent.upload': "Zum Basiswörterbuch beitragen",
+    'frequent.uploadHelp': "Nur aggregierte Begriffe und Zähler werden geteilt, und erst nachdem du sie geprüft und selbst auf GitHub eingereicht hast. Nachrichten, Entwürfe, Kontext und Identität sind nie enthalten. Bleibt dies aus, verlässt nichts diesen Rechner.",
+    'frequent.uploadPreview': "Vorschau",
+    'frequent.uploadCopy': "JSON kopieren",
+    'frequent.uploadIssue': "GitHub-Issue öffnen",
+    'frequent.privacy': "Begriffe bleiben lokal; Exporte enthalten von dir getippte Wörter — teile sie sorgfältig.",
   }
 })
 
@@ -2398,6 +2590,32 @@ GC.define('lang-tr', function () {
     'key.ctrlEnter': 'Ctrl + Enter',
     'key.esc': 'Esc',
     'key.shiftEsc': 'Shift + Esc',
+    'frequent.title': "Sık kullanılan terimler",
+    'frequent.summary': "{terms} terim · {count} kullanım",
+    'frequent.updated': "{when} güncellendi",
+    'frequent.syncing': "Kaydediliyor…",
+    'frequent.topN': "Göster",
+    'frequent.filter': "Filtre",
+    'frequent.all': "Tümü",
+    'frequent.new': "Yeni terimler",
+    'frequent.base': "Temel sözlükte",
+    'frequent.empty': "Henüz sık terim yok — birkaç mesaj gönderin, tekrarladıklarınız burada görünecek.",
+    'frequent.baseBadge': "temel",
+    'frequent.newBadge': "yeni",
+    'frequent.verify': "Doğrula",
+    'frequent.path': "Kayıt yeri: {path}",
+    'frequent.pathError': "Yerel dosya kullanılamıyor: {message}",
+    'frequent.export': "Dışa aktar",
+    'frequent.exportJson': "JSON",
+    'frequent.exportCsv': "CSV",
+    'frequent.exportMd': "Markdown",
+    'frequent.exportTxt': "TXT",
+    'frequent.upload': "Temel sözlüğe katkıda bulun",
+    'frequent.uploadHelp': "Yalnızca toplanmış terimler ve sayıları, siz gözden geçirip GitHub üzerinde kendiniz gönderdikten sonra paylaşılır. Mesajlar, taslaklar, bağlam ve kimlik asla dahil edilmez. Kapalı bırakırsanız bu makineden hiçbir şey çıkmaz.",
+    'frequent.uploadPreview': "Önizleme",
+    'frequent.uploadCopy': "JSON'u kopyala",
+    'frequent.uploadIssue': "GitHub sorunu aç",
+    'frequent.privacy': "Terimler yerelde saklanır; dışa aktarılan dosyalar yazdığınız kelimeleri içerir — dikkatli paylaşın.",
   }
 })
 
@@ -2504,6 +2722,32 @@ GC.define('lang-fa', function () {
     'key.ctrlEnter': 'Ctrl + Enter',
     'key.esc': 'Esc',
     'key.shiftEsc': 'Shift + Esc',
+    'frequent.title': "اصطلاحات پرتکرار",
+    'frequent.summary': "{terms} اصطلاح · {count} بار",
+    'frequent.updated': "به‌روزرسانی {when}",
+    'frequent.syncing': "در حال ذخیره…",
+    'frequent.topN': "تعداد نمایش",
+    'frequent.filter': "نمایش",
+    'frequent.all': "همه",
+    'frequent.new': "اصطلاحات جدید",
+    'frequent.base': "در واژه‌نامه پایه",
+    'frequent.empty': "هنوز اصطلاح پرتکراری نیست — چند پیام بفرستید تا موارد تکراری اینجا ظاهر شوند.",
+    'frequent.baseBadge': "پایه",
+    'frequent.newBadge': "جدید",
+    'frequent.verify': "بررسی",
+    'frequent.path': "ذخیره در {path}",
+    'frequent.pathError': "فایل محلی در دسترس نیست: {message}",
+    'frequent.export': "خروجی",
+    'frequent.exportJson': "JSON",
+    'frequent.exportCsv': "CSV",
+    'frequent.exportMd': "Markdown",
+    'frequent.exportTxt': "TXT",
+    'frequent.upload': "مشارکت در واژه‌نامه پایه",
+    'frequent.uploadHelp': "فقط اصطلاحات تجمیعی و تعدادشان به اشتراک گذاشته می‌شود، آن هم پس از بازبینی و ارسال دستی شما در GitHub. پیام‌ها، پیش‌نویس‌ها، زمینه و هویت هرگز شامل نمی‌شوند. اگر خاموش بماند، چیزی از این دستگاه خارج نمی‌شود.",
+    'frequent.uploadPreview': "پیش‌نمایش",
+    'frequent.uploadCopy': "کپی JSON",
+    'frequent.uploadIssue': "بازکردن ایشوی GitHub",
+    'frequent.privacy': "اصطلاحات فقط روی همین دستگاه ذخیره می‌شوند؛ فایل خروجی شامل واژه‌هایی است که تایپ کرده‌اید — با احتیاط به اشتراک بگذارید.",
   }
 })
 
@@ -2610,6 +2854,32 @@ GC.define('lang-es', function () {
     'key.ctrlEnter': 'Ctrl + Intro',
     'key.esc': 'Esc',
     'key.shiftEsc': 'Mayús + Esc',
+    'frequent.title': "Términos frecuentes",
+    'frequent.summary': "{terms} términos · {count} apariciones",
+    'frequent.updated': "actualizado {when}",
+    'frequent.syncing': "Guardando…",
+    'frequent.topN': "Mostrar",
+    'frequent.filter': "Filtro",
+    'frequent.all': "Todos",
+    'frequent.new': "Términos nuevos",
+    'frequent.base': "En el diccionario base",
+    'frequent.empty': "Aún no hay términos frecuentes — envía algunos mensajes y aparecerán los que repitas.",
+    'frequent.baseBadge': "base",
+    'frequent.newBadge': "nuevo",
+    'frequent.verify': "Verificar",
+    'frequent.path': "Guardado en {path}",
+    'frequent.pathError': "Archivo local no disponible: {message}",
+    'frequent.export': "Exportar",
+    'frequent.exportJson': "JSON",
+    'frequent.exportCsv': "CSV",
+    'frequent.exportMd': "Markdown",
+    'frequent.exportTxt': "TXT",
+    'frequent.upload': "Contribuir al diccionario base",
+    'frequent.uploadHelp': "Solo se comparten los términos agregados y sus recuentos, y solo después de que tú los revises y los envíes manualmente en GitHub. Nunca se incluyen mensajes, borradores, contexto ni identidad. Si lo dejas apagado, nada sale de esta máquina.",
+    'frequent.uploadPreview': "Vista previa",
+    'frequent.uploadCopy': "Copiar JSON",
+    'frequent.uploadIssue': "Abrir incidencia en GitHub",
+    'frequent.privacy': "Los términos se guardan en local; las exportaciones contienen palabras que escribiste — compártelas con cuidado.",
   }
 })
 
@@ -2699,6 +2969,554 @@ GC.define('i18n', function (require) {
   }
 
   return { t, getLang, setLang, isRTL, dir, languageLabel, resolveLanguage, LANGUAGES }
+})
+
+/* ---- src/client/frequent.js ---- */
+GC.define('frequent', function (require) {
+  'use strict'
+  const { API_BASE, NS } = require('constants')
+
+  /* A candidate joins the document after it has been seen this many times. */
+  const MIN_COUNT = 5
+  const MAX_TERMS = 2000
+  const SAVE_DEBOUNCE_MS = 1200
+  const MAX_CANDIDATES_PER_MESSAGE = 120
+  const MAX_MESSAGE_CHARS = 2000
+
+  /* Greetings, acknowledgements and onomatopoeia are never "professional terms". */
+  const NOISE = new Set([
+    '你好', '您好', '大家好', '在吗', '在么', '谢谢', '多谢', '感谢', '辛苦了', '早上好', '下午好', '晚上好', '晚安', '再见', '拜拜',
+    '好的', '好', '行', '可以', '收到', '明白', '了解', '没问题', '没事', '不客气', '辛苦了',
+    '嗯', '哦', '啊', '呀', '哈', '嘿', '呵', '嘻嘻', '嘿嘿', '哈哈', '哈哈哈', '233', '666', '888',
+    'ok', 'okay', 'hi', 'hello', 'hey', 'thanks', 'thankyou', 'goodmorning', 'goodnight', 'bye', 'lol',
+  ])
+  const ONOMATOPOEIA = /^[哈嘿嘻呵嗯哦啊呀哇呜嗷嘤唔]+$/
+  const FILLER = /^(这个|那个|然后|所以|因为|但是|如果|就是|还是|现在|已经|没有|一个|什么|怎么|我们|你们|他们|自己)+$/
+
+  /* Engineering / architecture vocabulary used together with the built-in
+     dictionary to keep the personal document professional rather than chit-chat. */
+  const LEXICON = [
+    '串口', '并口', '总线', '协议', '驱动', '固件', '烧录', '寄存器', '中断', '时钟', '电源', '通信',
+    '网络', '数据库', '缓存', '线程', '进程', '内存', '日志', '监控', '报警', '容器', '集群', '部署',
+    '编译', '构建', '依赖', '版本', '分支', '提交', '测试', '调试', '接口', '架构', '模块', '服务',
+    'uart', 'i2c', 'spi', 'can', 'rtos', 'dma', 'gpio', 'adc', 'pwm', 'usb', 'tcp', 'udp', 'http',
+    'mqtt', 'modbus', 'rs485', 'lvgl', 'freertos', 'stm32', 'esp32', 'rust', 'docker', 'kubernetes',
+    'ci', 'cd', 'git', 'api', 'sdk', 'json', 'yaml', 'sql', 'linux', 'windows',
+  ]
+
+  let doc = { version: 1, updatedAt: null, terms: [] }
+  let ready = false
+  let path = null
+  let error = null
+  let saving = false
+  let saveTimer = 0
+  let initialized = false
+  let queued = []
+  let listeners = []
+
+  function keyOf(text) {
+    try {
+      return String(text).normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '')
+    } catch (error) {
+      void error
+      return String(text).toLowerCase().replace(/\s+/g, '')
+    }
+  }
+  function cleanText(text) {
+    return String(text).normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '').replace(/\s+/g, ' ').trim()
+  }
+  function baseSetOf(dicts) {
+    const set = new Set()
+    if (dicts === null || typeof dicts !== 'object') return set
+    const addList = (list) => {
+      if (!Array.isArray(list)) return
+      for (const item of list) {
+        const text = typeof item === 'string' ? item : (item !== null && typeof item === 'object' && typeof item.text === 'string' ? item.text : '')
+        if (text !== '') set.add(keyOf(text))
+      }
+    }
+    addList(dicts.nouns)
+    addList(dicts.constraints)
+    addList(dicts.commands)
+    if (dicts.directions !== null && typeof dicts.directions === 'object' && Array.isArray(dicts.directions.domains)) {
+      for (const domain of dicts.directions.domains) {
+        if (domain !== null && typeof domain === 'object' && typeof domain.name === 'string') set.add(keyOf(domain.name))
+      }
+    }
+    return set
+  }
+  function hasBase(key, bases) {
+    if (bases === null || bases === undefined) return false
+    for (const base of bases) {
+      if (base.length >= 2 && key.indexOf(base) !== -1) return true
+    }
+    return false
+  }
+  function hasLexicon(key) {
+    for (const word of LEXICON) if (key.indexOf(word) !== -1) return true
+    return false
+  }
+  function isProfessional(key, bases) {
+    return hasBase(key, bases) || hasLexicon(key) || /(调[试优]|驱动|协议|接口|配置|编译|烧录|部署|架构|模块|线程|缓存|内存|日志|固件|总线|串口|寄存器|中断|时钟|电源|通信|网络|数据库|服务|版本|分支|提交|依赖|构建|容器|集群|监控|报警)/.test(key)
+  }
+  function isNoise(key) {
+    if (NOISE.has(key)) return true
+    if (ONOMATOPOEIA.test(key)) return true
+    if (FILLER.test(key)) return true
+    if (key.length < 2 || key.length > 40) return true
+    if (!/[\u3400-\u4dbf\u4e00-\u9fff]/.test(key) && !/[a-z]{2,}/.test(key)) return true
+    if (/^[0-9]+$/.test(key)) return true
+    return false
+  }
+
+  /* Candidate windows around CJK dictionary/lexicon hits; this keeps the
+     n-gram explosion out and only proposes phrases that already look
+     professional. Latin-only phrases are ignored in v1. */
+  function extractCandidates(message, bases) {
+    const text = String(message === undefined || message === null ? '' : message).slice(0, MAX_MESSAGE_CHARS)
+    const lower = text.toLowerCase()
+    const out = new Map()
+    const add = (raw) => {
+      const display = cleanText(raw)
+      const key = keyOf(display)
+      if (display === '' || out.has(key)) return
+      if (!/[\u3400-\u4dbf\u4e00-\u9fff]/.test(display)) return
+      if (isNoise(key)) return
+      if (!isProfessional(key, bases)) return
+      out.set(key, display)
+    }
+    const seeds = []
+    const collect = (word) => {
+      if (word.length < 2 || !/[\u3400-\u4dbf\u4e00-\u9fff]/.test(word)) return
+      let from = 0
+      while (seeds.length < 200) {
+        const at = lower.indexOf(word, from)
+        if (at === -1) break
+        seeds.push({ at, length: word.length })
+        from = at + 1
+      }
+    }
+    if (bases !== null && bases !== undefined) for (const base of bases) collect(base)
+    for (const word of LEXICON) collect(word)
+    for (const seed of seeds) {
+      const startMin = Math.max(0, seed.at - 3)
+      const endMax = Math.min(text.length, seed.at + seed.length + 6)
+      for (let start = startMin; start <= seed.at; start += 1) {
+        for (let end = seed.at + seed.length; end <= Math.min(endMax, start + 24); end += 1) {
+          add(text.slice(start, end))
+          if (out.size >= MAX_CANDIDATES_PER_MESSAGE) break
+        }
+        if (out.size >= MAX_CANDIDATES_PER_MESSAGE) break
+      }
+      if (out.size >= MAX_CANDIDATES_PER_MESSAGE) break
+    }
+    return [...out.entries()].map(([key, display]) => ({ key, text: display }))
+  }
+
+  function levenshtein(a, b) {
+    if (a === b) return 0
+    const m = a.length
+    const n = b.length
+    if (m === 0) return n
+    if (n === 0) return m
+    let prev = new Array(n + 1)
+    for (let j = 0; j <= n; j += 1) prev[j] = j
+    for (let i = 1; i <= m; i += 1) {
+      const row = [i]
+      for (let j = 1; j <= n; j += 1) {
+        row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+      }
+      prev = row
+    }
+    return prev[n]
+  }
+  function similar(a, b) {
+    if (a === b) return true
+    if (a.length < 2 || b.length < 2) return false
+    const short = a.length <= b.length ? a : b
+    const long = a.length <= b.length ? b : a
+    if (short.length >= 3 && long.indexOf(short) !== -1 && long.length - short.length <= 6) return true
+    if (short.length >= 3 && long.length - short.length <= 3 && levenshtein(a, b) <= (short.length <= 8 ? 2 : 3)) return true
+    return false
+  }
+
+  function ensureDocShape(value) {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return { version: 1, updatedAt: null, terms: [] }
+    const terms = Array.isArray(value.terms) ? value.terms.filter((item) => item !== null && typeof item === 'object' && typeof item.text === 'string' && item.text.trim() !== '' && Number(item.count) > 0).map((item) => ({
+      id: typeof item.id === 'string' && item.id !== '' ? item.id : keyOf(item.text),
+      text: String(item.text).slice(0, 80),
+      count: Math.max(1, Math.floor(Number(item.count))),
+      first: Number.isFinite(item.first) ? item.first : Date.now(),
+      last: Number.isFinite(item.last) ? item.last : Date.now(),
+      base: item.base === true,
+      variants: Array.isArray(item.variants) ? item.variants.filter((v) => v !== null && typeof v === 'object' && typeof v.text === 'string' && Number(v.count) > 0).map((v) => ({ text: String(v.text).slice(0, 80), count: Math.max(1, Math.floor(Number(v.count))), last: Number.isFinite(v.last) ? v.last : null })).slice(0, 20) : [],
+    })) : []
+    return { version: 1, updatedAt: Number.isFinite(value.updatedAt) ? value.updatedAt : null, terms }
+  }
+  function capDoc(value) {
+    if (value.terms.length <= MAX_TERMS) return value
+    value.terms.sort((a, b) => b.count - a.count || (b.last || 0) - (a.last || 0))
+    value.terms = value.terms.slice(0, MAX_TERMS)
+    return value
+  }
+
+  function mergeCandidate(next, key, display, now, bases) {
+    let target = null
+    for (const term of next.terms) {
+      if (similar(term.id, key) || term.variants.some((variant) => similar(keyOf(variant.text), key))) { target = term; break }
+    }
+    if (target === null) {
+      const term = {
+        id: key,
+        text: display,
+        count: 1,
+        first: now,
+        last: now,
+        base: false,
+        variants: [{ text: display, count: 1, last: now }],
+      }
+      term.base = bases !== null && bases !== undefined && bases.has(key)
+      next.terms.push(term)
+      return
+    }
+    target.count += 1
+    target.last = now
+    const variant = target.variants.find((item) => keyOf(item.text) === key || similar(keyOf(item.text), key))
+    if (variant === undefined) target.variants.push({ text: display, count: 1, last: now })
+    else { variant.count += 1; variant.last = now }
+    target.variants.sort((a, b) => b.count - a.count || (b.last || 0) - (a.last || 0))
+    if (target.variants.length > 20) target.variants = target.variants.slice(0, 20)
+    target.text = target.variants[0].text
+    target.base = bases !== null && bases !== undefined && bases.has(keyOf(target.text))
+    return
+  }
+
+  function observeMessage(message, dicts) {
+    const bases = baseSetOf(dicts)
+    if (!ready) { if (queued.length < 20) queued.push({ message, dicts }); return }
+    ingest(message, bases)
+  }
+  function ingest(message, bases) {
+    const now = Date.now()
+    const candidates = extractCandidates(message, bases)
+    if (candidates.length === 0) return
+    /* One message counts once per canonical phrase: collapse similar windows
+       first (keep the longest surface form), then bump each group. */
+    const collapsed = []
+    for (const candidate of candidates) {
+      const existing = collapsed.find((item) => similar(item.key, candidate.key))
+      if (existing === undefined) collapsed.push(candidate)
+      else if (candidate.text.length > existing.text.length) { existing.key = candidate.key; existing.text = candidate.text }
+    }
+    const next = ensureDocShape(doc)
+    for (const candidate of collapsed) mergeCandidate(next, candidate.key, candidate.text, now, bases)
+    doc = capDoc(next)
+    doc.updatedAt = now
+    notify()
+    scheduleSave()
+  }
+
+  function promotedFrom(value, bases) {
+    return ensureDocShape(value).terms
+      .filter((term) => term.count >= MIN_COUNT)
+      .map((term) => ({
+        ...term,
+        base: term.base === true || (bases !== null && bases !== undefined && bases.has(keyOf(term.text))),
+      }))
+      .sort((a, b) => b.count - a.count || (b.last || 0) - (a.last || 0))
+  }
+  function promotedTerms(baseOverride) { return promotedFrom(doc, baseOverride) }
+
+  function summarizeDoc(value, options) {
+    const opts = options !== null && typeof options === 'object' ? options : {}
+    const topN = Number.isFinite(opts.topN) ? Math.max(1, Math.floor(opts.topN)) : 20
+    const filter = opts.filter === 'new' || opts.filter === 'base' ? opts.filter : 'all'
+    const bases = opts.bases === null || opts.bases === undefined ? null : opts.bases
+    const all = promotedFrom(value, bases)
+    const filtered = all.filter((term) => filter === 'all' || (filter === 'new' ? term.base !== true : term.base === true))
+    return {
+      terms: filtered.slice(0, topN),
+      stats: {
+        terms: all.length,
+        count: all.reduce((sum, term) => sum + term.count, 0),
+        base: all.filter((term) => term.base === true).length,
+        fresh: all.filter((term) => term.base !== true).length,
+        updatedAt: ensureDocShape(value).updatedAt,
+      },
+    }
+  }
+  function summarize(options) { return summarizeDoc(doc, options) }
+
+  function isoOrDash(value) {
+    if (!Number.isFinite(value)) return '—'
+    try { return new Date(value).toISOString().slice(0, 10) } catch (error) { void error; return '—' }
+  }
+  function csvCell(value) {
+    const text = String(value)
+    return /[",\n\r]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text
+  }
+  function formatDoc(value, format) {
+    const terms = promotedFrom(value, null)
+    if (format === 'csv') {
+      const lines = ['text,count,last,base']
+      for (const term of terms) lines.push([csvCell(term.text), term.count, csvCell(isoOrDash(term.last)), term.base === true ? '1' : '0'].join(','))
+      return { filename: filename('csv'), mime: 'text/csv;charset=utf-8', content: '\uFEFF' + lines.join('\r\n') + '\r\n' }
+    }
+    if (format === 'md') {
+      const lines = ['| Term | Count | Last used | Source |', '|---|---|---|---|']
+      for (const term of terms) lines.push('| ' + term.text.replaceAll('|', '\\|') + ' | ' + term.count + ' | ' + isoOrDash(term.last) + ' | ' + (term.base ? 'base' : 'new') + ' |')
+      return { filename: filename('md'), mime: 'text/markdown;charset=utf-8', content: lines.join('\n') + '\n' }
+    }
+    if (format === 'txt') {
+      return { filename: filename('txt'), mime: 'text/plain;charset=utf-8', content: terms.map((term) => term.text + '\t' + term.count).join('\n') + '\n' }
+    }
+    const payload = {
+      schemaVersion: 1,
+      generator: NS,
+      exportedAt: new Date().toISOString(),
+      totalTerms: terms.length,
+      totalCount: terms.reduce((sum, term) => sum + term.count, 0),
+      terms: terms.map((term) => ({ text: term.text, count: term.count, last: term.last, base: term.base === true, variants: term.variants.map((variant) => ({ text: variant.text, count: variant.count })) })),
+    }
+    return { filename: filename('json'), mime: 'application/json;charset=utf-8', content: JSON.stringify(payload, null, 2) + '\n' }
+  }
+  function exportAs(format) { return formatDoc(doc, format) }
+  function filename(extension) {
+    const date = new Date().toISOString().slice(0, 10)
+    return 'super-vibe-bot-frequent-' + date + '.' + extension
+  }
+
+  function contributionDoc(value, topN) {
+    const terms = promotedFrom(value, null).filter((term) => term.base !== true).slice(0, Number.isFinite(topN) ? Math.max(1, Math.floor(topN)) : 100)
+    const payload = {
+      schemaVersion: 1,
+      kind: 'personal-frequent',
+      generator: NS,
+      generatedAt: new Date().toISOString(),
+      terms: terms.map((term) => ({ text: term.text, count: term.count })),
+    }
+    const title = encodeURIComponent('[frequent] personal high-frequency terms (' + String(terms.length) + ')')
+    const body = encodeURIComponent('Only aggregated terms and counts are included — no messages, drafts, context or identity.\n\n```json\n' + JSON.stringify(payload, null, 2) + '\n```\n')
+    return { terms, payload, issueUrl: 'https://github.com/cyc-uxt/super-vibe-bot/issues/new?title=' + title + '&body=' + body }
+  }
+  function searchUrl(term) {
+    return 'https://www.bing.com/search?q=' + encodeURIComponent(String(term))
+  }
+
+  function notify() { for (const listener of listeners) { try { listener() } catch (error) { void error } } }
+  function subscribe(listener) { if (typeof listener === 'function') listeners.push(listener); return () => { listeners = listeners.filter((item) => item !== listener) } }
+  function getState() { return { ready, path, error, saving, doc, updatedAt: doc.updatedAt } }
+
+  function scheduleSave() {
+    if (saveTimer !== 0) return
+    saveTimer = setTimeout(() => { saveTimer = 0; void saveNow() }, SAVE_DEBOUNCE_MS)
+  }
+  async function saveNow() {
+    if (saving) return false
+    saving = true
+    notify()
+    try {
+      const response = await fetch(API_BASE + '/frequent', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ doc }),
+      })
+      const body = await response.json()
+      if (body !== null && body.ok === true && body.data !== null && typeof body.data === 'object') {
+        if (typeof body.data.path === 'string') path = body.data.path
+        if (body.data.doc !== undefined) doc = ensureDocShape(body.data.doc)
+        error = null
+      } else {
+        error = body !== null && body.error !== null && typeof body.error === 'object' && typeof body.error.message === 'string' ? body.error.message : 'save failed'
+      }
+    } catch (failure) {
+      error = failure instanceof Error ? failure.message : String(failure)
+    } finally {
+      saving = false
+      notify()
+    }
+    return error === null
+  }
+  async function init() {
+    if (initialized) return
+    initialized = true
+    try {
+      const response = await fetch(API_BASE + '/frequent')
+      const body = await response.json()
+      if (body !== null && body.ok === true && body.data !== null && typeof body.data === 'object') {
+        doc = ensureDocShape(body.data.doc)
+        path = typeof body.data.path === 'string' ? body.data.path : null
+        error = typeof body.data.error === 'string' ? body.data.error : null
+      } else {
+        error = 'frequent endpoint unavailable'
+      }
+    } catch (failure) {
+      error = failure instanceof Error ? failure.message : String(failure)
+    }
+    ready = true
+    const pending = queued
+    queued = []
+    for (const item of pending) ingest(item.message, baseSetOf(item.dicts))
+    notify()
+  }
+
+  function contribution(topN) { return contributionDoc(doc, topN) }
+
+  return {
+    MIN_COUNT, MAX_TERMS, SAVE_DEBOUNCE_MS,
+    init, observeMessage, summarize, exportAs, contribution, searchUrl, getState, subscribe,
+    keyOf, cleanText, extractCandidates, similar, ensureDocShape, baseSetOf, isNoise, isProfessional,
+    summarizeDoc, formatDoc, contributionDoc, promotedFrom, mergeCandidate,
+  }
+})
+
+/* ---- src/client/frequent-card.js ---- */
+GC.define('frequent-card', function (require) {
+  'use strict'
+  const React = require('react')
+  const E = React.createElement
+  const i18n = require('i18n')
+  const frequent = require('frequent')
+  const config = require('config')
+  const dictionary = require('dictionary')
+  const { NS } = require('constants')
+  const t = i18n.t
+
+  const rowStyle = { display: 'flex', alignItems: 'center', gap: '10px', padding: '4px 0', borderBottom: '1px solid var(--dsw-alias-border-l2)' }
+  const muted = { color: 'var(--dsw-alias-label-tertiary)', fontSize: '12px' }
+  const badge = { display: 'inline-block', padding: '1px 6px', borderRadius: '4px', fontSize: '11px', background: 'var(--dsw-alias-bg-module-platform)' }
+  const sectionTitle = { margin: '14px 0 6px', fontWeight: 600, fontSize: '13px' }
+  const selectStyle = { padding: '2px 6px', borderRadius: '4px', background: 'var(--dsw-alias-bg-module-platform)', color: 'var(--dsw-alias-label-primary)', border: '1px solid var(--dsw-alias-border-l2)' }
+  const buttonStyle = { ...selectStyle, cursor: 'pointer' }
+
+  function download(result) {
+    try {
+      const blob = new Blob([result.content], { type: result.mime })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = result.filename
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => { try { URL.revokeObjectURL(url) } catch (error) { void error } }, 2000)
+    } catch (error) { void error }
+  }
+
+  function FrequentSection() {
+    const [, setTick] = React.useState(0)
+    const [topN, setTopN] = React.useState(20)
+    const [filter, setFilter] = React.useState('all')
+    const [uploadOn, setUploadOn] = React.useState(config.readFrequentUpload())
+    const [preview, setPreview] = React.useState('')
+
+    React.useEffect(() => {
+      frequent.init()
+      const off = frequent.subscribe(() => setTick((value) => value + 1))
+      return off
+    }, [])
+
+    const state = frequent.getState()
+    const dicts = dictionary.getBuiltinDicts()
+    const bases = frequent.baseSetOf(dicts)
+    const summary = frequent.summarize({ topN, filter, bases })
+    const stats = summary.stats
+    const updated = stats.updatedAt === null ? '' : new Date(stats.updatedAt).toISOString().slice(0, 16).replace('T', ' ')
+
+    function exportFormat(format) {
+      download(frequent.exportAs(format))
+    }
+
+    const contribution = uploadOn ? frequent.contribution(100) : { terms: [], payload: null, issueUrl: '' }
+
+    return E('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
+      E('div', { style: sectionTitle }, t('frequent.title')),
+      E('div', { style: { ...muted, display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' } },
+        E('span', { style: badge }, t('frequent.summary', { terms: stats.terms, count: stats.count })),
+        updated === '' ? null : E('span', null, t('frequent.updated', { when: updated })),
+        state.saving ? E('span', null, t('frequent.syncing')) : null,
+      ),
+
+      E('div', { style: { ...muted, display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: '4px' } },
+        E('span', null, t('frequent.topN')),
+        E('select', { style: selectStyle, value: String(topN), onChange: (ev) => setTopN(Number(ev.target.value)) },
+          [20, 50, 100].map((n) => E('option', { key: String(n), value: String(n) }, String(n)))),
+        E('span', null, t('frequent.filter')),
+        E('select', { style: selectStyle, value: filter, onChange: (ev) => setFilter(ev.target.value) },
+          E('option', { value: 'all' }, t('frequent.all')),
+          E('option', { value: 'new' }, t('frequent.new')),
+          E('option', { value: 'base' }, t('frequent.base')),
+        ),
+      ),
+
+      summary.terms.length === 0
+        ? E('div', { style: { ...muted, marginTop: '4px' } }, t('frequent.empty'))
+        : E('div', { style: { maxHeight: '260px', overflowY: 'auto', marginTop: '6px' } },
+          summary.terms.map((term, index) => E('div', { key: term.id, style: rowStyle },
+            E('span', { style: { ...badge, minWidth: '28px', textAlign: 'center' } }, String(index + 1)),
+            E('span', { style: { flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }, title: term.text }, term.text),
+            E('span', { style: badge }, t(term.base ? 'frequent.baseBadge' : 'frequent.newBadge')),
+            E('span', { style: { width: '52px', textAlign: 'end' } }, String(term.count)),
+            E('span', { style: { ...muted, width: '90px', textAlign: 'end' } }, term.last === null || term.last === undefined ? '—' : new Date(term.last).toISOString().slice(0, 10)),
+            E('a', { href: frequent.searchUrl(term.text), target: '_blank', rel: 'noreferrer', style: { ...buttonStyle, textDecoration: 'none' } }, t('frequent.verify')),
+          )),
+        ),
+
+      E('div', { style: { ...muted, marginTop: '6px', wordBreak: 'break-all' } },
+        state.error === null
+          ? t('frequent.path', { path: state.path === null ? '—' : state.path })
+          : t('frequent.pathError', { message: state.error }),
+      ),
+
+      E('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '6px' } },
+        E('span', { style: muted }, t('frequent.export')),
+        E('button', { type: 'button', style: buttonStyle, onClick: () => exportFormat('json') }, t('frequent.exportJson')),
+        E('button', { type: 'button', style: buttonStyle, onClick: () => exportFormat('csv') }, t('frequent.exportCsv')),
+        E('button', { type: 'button', style: buttonStyle, onClick: () => exportFormat('md') }, t('frequent.exportMd')),
+        E('button', { type: 'button', style: buttonStyle, onClick: () => exportFormat('txt') }, t('frequent.exportTxt')),
+      ),
+
+      E('div', { style: { ...rowStyle, marginTop: '8px', gap: '8px', flexWrap: 'wrap' } },
+        E('label', { style: { display: 'flex', gap: '8px', alignItems: 'center' } },
+          E('input', {
+            type: 'checkbox',
+            checked: uploadOn,
+            onChange: (ev) => { const on = ev.target.checked; setUploadOn(on); config.writeFrequentUpload(on); if (!on) setPreview('') },
+          }),
+          t('frequent.upload'),
+        ),
+        E('span', { title: t('frequent.uploadHelp'), style: { ...badge, cursor: 'help', borderRadius: '50%', width: '16px', textAlign: 'center' } }, '?'),
+      ),
+      uploadOn
+        ? E('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' } },
+          E('button', {
+            type: 'button',
+            style: buttonStyle,
+            onClick: () => setPreview(JSON.stringify(contribution.payload, null, 2)),
+          }, t('frequent.uploadPreview')),
+          E('button', {
+            type: 'button',
+            style: buttonStyle,
+            onClick: async () => {
+              try { await navigator.clipboard.writeText(JSON.stringify(contribution.payload, null, 2)) } catch (error) { void error }
+            },
+          }, t('frequent.uploadCopy')),
+          E('a', {
+            href: contribution.issueUrl,
+            target: '_blank',
+            rel: 'noreferrer',
+            style: { ...buttonStyle, textDecoration: 'none' },
+          }, t('frequent.uploadIssue')),
+        )
+        : null,
+      uploadOn && preview !== ''
+        ? E('textarea', { readOnly: true, value: preview, style: { width: '100%', minHeight: '120px', marginTop: '4px', fontFamily: 'monospace', fontSize: '11px', background: 'var(--dsw-alias-bg-module-platform)', color: 'var(--dsw-alias-label-primary)', border: '1px solid var(--dsw-alias-border-l2)' } })
+        : null,
+      E('div', { style: { ...muted, marginTop: '4px' } }, t('frequent.privacy')),
+    )
+  }
+
+  return { FrequentSection }
 })
 
 /* ---- src/client/bridge.js ---- */
@@ -2798,6 +3616,7 @@ GC.define("settings-card", function (require) {
   const { currentSessionId } = require('context')
   const runtime = require('runtime')
   const i18n = require('i18n')
+  const { FrequentSection } = require('frequent-card')
   const t = i18n.t
   const {
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
@@ -3134,6 +3953,8 @@ function GhostSettingsCard(props) {
     ),
     E('div', { style: { ...muted, marginTop: '6px' } }, t('dict.sourceNote')),
 
+    E(FrequentSection),
+
     E('div', { style: sectionTitle }, t('import.title')),
     E('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },
       E('input', {
@@ -3241,6 +4062,7 @@ GC.define("overlay", function (require) {
   const dictionary = require('dictionary')
   const { getIndex, customCandidates, sessionDirectionEntries, getDirectionInfo } = dictionary
   const config = require('config')
+  const frequent = require('frequent')
   const { readEnabled, readModelEnabled, readFallbackEnabled, layerOn, keyMatches, currentKeyConfig } = config
   const context = require('context')
   const { harvestTranscriptFrom, routeForRequest, currentSessionId, conversationRunning } = context
@@ -3267,6 +4089,7 @@ function GhostLayer() {
 }
 
 function mountGhostLayer() {
+  frequent.init()
   /* ---- per-mount state ---- */
   let ed = null                  /* the attached composer editor (contenteditable) */
   let ghostEl = null             /* position:fixed pale suggestion span */
@@ -4401,7 +5224,9 @@ function mountGhostLayer() {
     if (ev.isComposing === true || editorComposing()) return
     if (ev.target !== ed) return
     /* Enter 场景在 keydown 同步读 —— 清空竞态之前 */
-    learnFromText(editorFullText())
+    const sent = editorFullText()
+    learnFromText(sent)
+    frequent.observeMessage(sent, dictionary.getBuiltinDicts())
     round = null
   }
 
@@ -4417,7 +5242,9 @@ function mountGhostLayer() {
       if (sendHit === null || !card.contains(sendHit)) return
     } catch (error) { void error; return }
     /* click/mousedown 场景在捕获阶段读 —— 清空竞态之前 */
-    learnFromText(editorFullText())
+    const sent = editorFullText()
+    learnFromText(sent)
+    frequent.observeMessage(sent, dictionary.getBuiltinDicts())
     round = null
   }
 

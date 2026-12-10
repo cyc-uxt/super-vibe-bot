@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.13.0" src="https://img.shields.io/badge/version-0.13.0-2ea44f">
+  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -108,6 +108,7 @@ Tab 接受、Esc 切换。默认**关闭**——它最贵，而且不是所有�
 - 快捷键绑定 + **冲突检测**（被宿主命令占用会直接提示）
 - 预测模型选择（provider / model）+ 一键测试
 - **设置卡片内可切换 10 种界面语言**：简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Türkçe / فارسی / Español；首次跟随浏览器，只作用于插件自己的界面，不改宿主/系统语言
+- **个人高频词**：本地统计常用专业短语（≥5 次），显示保存路径，支持 JSON/CSV/Markdown/TXT 导出；上传默认关闭，仅预览并手动提交
 - **8 类词条各一个开关**：个人词库、约束短语、名词术语、外部导入、方向轨迹、斜杠指令、模型整句预测、回合建议
   每层旁边显示实测「展示 / 接受 / 接受率」，默认值就是按这个数据定的
 - 流量监控：最近 50 次模型调用的耗时与 token（只在本机内存里）

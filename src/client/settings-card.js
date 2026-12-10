@@ -10,6 +10,7 @@ GC.define("settings-card", function (require) {
   const { currentSessionId } = require('context')
   const runtime = require('runtime')
   const i18n = require('i18n')
+  const { FrequentSection } = require('frequent-card')
   const t = i18n.t
   const {
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
@@ -345,6 +346,8 @@ function GhostSettingsCard(props) {
       E('span', { style: badge }, t('dict.custom', { n: dictionary.getCustomEntries().length })),
     ),
     E('div', { style: { ...muted, marginTop: '6px' } }, t('dict.sourceNote')),
+
+    E(FrequentSection),
 
     E('div', { style: sectionTitle }, t('import.title')),
     E('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' } },

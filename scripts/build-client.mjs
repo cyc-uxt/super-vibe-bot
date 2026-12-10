@@ -39,6 +39,8 @@ export const MODULES = [
   'lang-fa',
   'lang-es',
   'i18n',
+  'frequent',
+  'frequent-card',
   'bridge',
   'settings-card',
   'overlay',

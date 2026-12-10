@@ -1,7 +1,7 @@
 GC.define("config", function (require) {
   'use strict'
   const {
-    NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_ENABLED, LS_LANG,
+    NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_ENABLED, LS_LANG, LS_FREQUENT_UPLOAD,
   } = require('constants')
 const KEY_CHOICES = [
   { value: 'Tab', labelKey: 'key.tab' },
@@ -199,11 +199,20 @@ function describeKeys(shortcuts, spec) {
     try { localStorage.setItem(LS_LANG, String(code)) } catch (error) { void error }
   }
 
+  /** 高频词上传开关: 默认关, 只在用户显式打开后才允许提交。 */
+  function readFrequentUpload() {
+    try { return localStorage.getItem(LS_FREQUENT_UPLOAD) === '1' } catch (error) { void error; return false }
+  }
+
+  function writeFrequentUpload(on) {
+    try { localStorage.setItem(LS_FREQUENT_UPLOAD, on ? '1' : '0') } catch (error) { void error }
+  }
+
   return {
     KEY_CHOICES, DISMISS_CHOICES, LAYER_DEFS, currentKeyConfig, getLayerConfig,
     getShortcutsRef, setShortcutsRef, saveKeyConfig, layerOn, saveLayerConfig,
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
-    readLang, writeLang,
+    readLang, writeLang, readFrequentUpload, writeFrequentUpload,
     loadRouteConfig, saveRouteConfig, keyMatches, specToBinding, describeKeys,
   }
 })

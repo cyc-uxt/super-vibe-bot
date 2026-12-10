@@ -25,7 +25,8 @@ src/
     predict.js               /predict 编排
     suggest.js               /suggest 编排
     probe.js                 /probe 七形态探测
-    http.js                  信任围栏 + 七个路由
+    http.js                  信任围栏 + 全部路由
+    frequent-store.js        个人高频词文档：原子写、校验、上限
   shared/engine.js         纯逻辑引擎（服务端 import，浏览器构建时内联）
   client/                  浏览器半，GC.define 模块
     constants.js             localStorage 键、体积/时序常量、虚影配色
@@ -37,6 +38,8 @@ src/
     config.js                快捷键 / 模型 / 词条开关 / 回退（唯一写这些 localStorage 键的地方）
     i18n.js                  界面语言运行时：语言包、t()、默认跟随浏览器、RTL
     lang-*.js                10 个语言包（每语言一个文件，key 集合由测试对齐）
+    frequent.js              高频词抽取/过滤/合并/导出/贡献包
+    frequent-card.js         设置卡「个人高频词」区块
     bridge.js                window.__superVibeBot 调试桥 + 词包导入导出
     settings-card.js         设置页卡片（只读 stores/dictionary 的对外视图）
     overlay.js               虚影状态机：挂载、重算、Tab/Esc、预测调度、回合建议
