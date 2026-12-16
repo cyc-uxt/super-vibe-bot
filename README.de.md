@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Lizenz: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
+  <img alt="version 0.17.0" src="https://img.shields.io/badge/version-0.17.0-2ea44f">
   <img alt="DSH-Web-GUI-Plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 

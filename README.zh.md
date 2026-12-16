@@ -1,6 +1,6 @@
 # Super Vibe Bot
 
-> **v0.16.1**　DSH 输入框上方显示候选序号。Tab 填入，Shift+Esc 换一条，Esc 收起。[使用说明](docs/CODEX.md) · [版本记录](CHANGELOG.md)
+> **v0.17.0**　DSH 默认只在输入框显示虚影，上方保留序号与快捷键。在插件设置里可以切换为仅上方预览或上下都显示。Tab 填入，Shift+Esc 换一条，Esc 收起。[使用说明](docs/CODEX.md) · [版本记录](CHANGELOG.md)
 
 <p align="center">
   <a href="README.md">English</a> ·
@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
+  <img alt="version 0.17.0" src="https://img.shields.io/badge/version-0.17.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 

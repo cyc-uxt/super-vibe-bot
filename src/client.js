@@ -687,7 +687,7 @@ GC.define('constants', function () {
   const GHOST_COLOR_SUGGEST = 'var(--dsw-alias-fg-muted, rgba(150,120,60,.65))'
 
   return {
-    NS, SETTINGS_KEY, API_BASE,
+    NS, SETTINGS_KEY, API_BASE, VERSION: '0.17.0',
     LS_LEARNED, LS_ENABLED, LS_ACCEPTED, LS_CUSTOM, LS_KEYS, LS_MODEL,
     LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_LANG, LS_FREQUENT_UPLOAD,
     LEARNED_CAP, ACCEPTED_CAP, WRITE_THROTTLE_MS, RECALC_DEBOUNCE_MS,
@@ -1688,7 +1688,22 @@ function describeKeys(shortcuts, spec) {
     try { localStorage.setItem(LS_FREQUENT_UPLOAD, on ? '1' : '0') } catch (error) { void error }
   }
 
+  // Remember the display preference even when storage is unavailable for this view.
+  let mode = 'inline'
+  const modes = ['inline', 'bar', 'both']
+  try {
+    const saved = localStorage.getItem(NS + '.display.v1')
+    if (modes.includes(saved)) mode = saved
+  } catch {}
+  function setDisplayMode(next) {
+    if (!modes.includes(next)) return
+    mode = next
+    try { localStorage.setItem(NS + '.display.v1', next) } catch {}
+    window.dispatchEvent(new Event(NS + ':display'))
+  }
+
   return {
+    displayMode: () => mode, setDisplayMode,
     guideOn: () => { try { return localStorage.getItem('super-vibe-bot:guide') !== '0' } catch { return true } },
     setGuide: on => { try { localStorage.setItem('super-vibe-bot:guide', on ? '1' : '0') } catch {} },
     KEY_CHOICES, DISMISS_CHOICES, LAYER_DEFS, currentKeyConfig, getLayerConfig,
@@ -3779,6 +3794,112 @@ try {
   return { exportPack, importPack }
 })
 
+/* ---- src/client/preferences-text.js ---- */
+GC.define('preferences-text', function () {
+  'use strict'
+  const names = 'title inline bar both note check checking current error install installing cancel release manualRestart manual restart failed'.split(' ')
+  const languages = {
+    'zh-Hans': [
+      '候选显示','仅下方虚影','仅上方预览','上下都显示','仅显示虚影时，上方只保留序号和快捷键。',
+      '检查更新','正在检查…','已是最新版本。','检查失败，请稍后重试。','确认更新','正在校验并更新…','暂不更新','查看版本和下载',
+      '确认后将备份并替换 DSH 插件文件，保留个人词库和设置。完成后需重启 DSH。','请在发布页下载并手动更新。','更新已安装，请重启 DSH。','更新未完成，请重新检查或手动下载。'
+    ],
+    'zh-Hant': [
+      '候選顯示','僅下方虛影','僅上方預覽','上下都顯示','僅顯示虛影時，上方只保留序號和快捷鍵。',
+      '檢查更新','正在檢查…','已是最新版本。','檢查失敗，請稍後重試。','確認更新','正在驗證並更新…','暫不更新','查看版本和下載',
+      '確認後備份並替換外掛，保留個人詞庫和設定。完成後請重啟 DSH。','請到發佈頁下載並手動更新。','更新已安裝，請重啟 DSH。','更新未完成，請重試或手動下載。'
+    ],
+    en: [
+      'Suggestions','Inline only','Preview above','Both','Inline mode keeps the counter and shortcuts above the input.',
+      'Check for updates','Checking…','Up to date.','Check failed. Try again later.','Confirm update','Verifying and installing…','Not now','Release notes and download',
+      'Backs up and replaces DSH plugin files. Personal dictionaries and settings are kept. Restart DSH afterwards.','Download and update manually from the release page.','Update installed. Restart DSH.','Update incomplete. Retry or download manually.'
+    ],
+    ja: ['候補','入力欄のみ','上部のみ','両方','入力欄のみでも上部に番号とキーを表示します。','更新を確認','確認中…','最新版です。','確認できません。','更新する','更新中…','後で','リリースとダウンロード','バックアップして更新します。辞書と設定は保持されます。更新後は DSH を再起動してください。','リリースから手動で更新してください。','更新済み。DSH を再起動してください。','更新できません。再試行してください。'],
+    ko: ['추천 표시','입력란만','상단만','둘 다','입력란 모드에서도 상단에 번호와 단축키를 표시합니다.','업데이트 확인','확인 중…','최신 버전입니다.','확인 실패','업데이트 설치','업데이트 중…','나중에','릴리스 및 다운로드','백업 후 업데이트합니다. 사전과 설정을 유지합니다. DSH를 다시 시작하세요.','릴리스에서 직접 업데이트하세요.','업데이트 완료. DSH를 다시 시작하세요.','업데이트 실패. 다시 시도하세요.'],
+    de: ['Vorschläge','Im Text','Oben','Beides','Nummer und Tasten bleiben oben sichtbar.','Nach Updates suchen','Suche…','Aktuell.','Prüfung fehlgeschlagen.','Update bestätigen','Installation…','Später','Release und Download','Sicherung vor dem Update. Wörterbuch und Einstellungen bleiben erhalten. Danach DSH neu starten.','Manuell über die Release-Seite aktualisieren.','Installiert. DSH neu starten.','Update fehlgeschlagen. Erneut versuchen.'],
+    fr: ['Suggestions','Dans le texte','En haut','Les deux','Le numéro et les raccourcis restent en haut.','Vérifier les mises à jour','Vérification…','À jour.','Vérification impossible.','Confirmer la mise à jour','Installation…','Plus tard','Version et téléchargement','Sauvegarde avant installation. Dictionnaire et réglages conservés. Redémarrez DSH ensuite.','Mise à jour manuelle depuis la page de publication.','Installation terminée. Redémarrez DSH.','Échec de la mise à jour. Réessayez.'],
+    es: ['Sugerencias','En el texto','Arriba','Ambas','El número y los atajos siguen arriba.','Buscar actualizaciones','Buscando…','Al día.','Error al comprobar.','Confirmar actualización','Instalando…','Ahora no','Versión y descarga','Se crea una copia de seguridad y se conservan el diccionario y los ajustes. Reinicia DSH después.','Descarga e instala desde la página de la versión.','Instalado. Reinicia DSH.','No se pudo actualizar. Vuelve a intentarlo.'],
+    tr: ['Öneriler','Satır içi','Üstte','İkisi de','Sıra ve kısayollar üstte kalır.','Güncellemeleri denetle','Denetleniyor…','Güncel.','Denetim başarısız.','Güncellemeyi onayla','Yükleniyor…','Şimdi değil','Sürüm ve indirme','Yedek alınır. Sözlük ve ayarlar korunur. Ardından DSH uygulamasını yeniden başlatın.','Sürüm sayfasından elle güncelleyin.','Yüklendi. DSH uygulamasını yeniden başlatın.','Güncellenemedi. Yeniden deneyin.'],
+    fa: ['پیشنهادها','داخل متن','بالا','هر دو','شماره و میانبرها در بالا می‌مانند.','بررسی به‌روزرسانی','در حال بررسی…','به‌روز است.','بررسی ناموفق بود.','تأیید به‌روزرسانی','در حال نصب…','بعداً','نسخه و دانلود','پشتیبان تهیه می‌شود و واژه‌نامه و تنظیمات حفظ می‌شوند. سپس DSH را دوباره اجرا کنید.','از صفحه انتشار دستی نصب کنید.','نصب شد. DSH را دوباره اجرا کنید.','نصب انجام نشد. دوباره تلاش کنید.']
+  }
+  function labels(code) {
+    return Object.fromEntries(names.map((key,i)=>[key,languages[code]?.[i] || languages.en[i]]))
+  }
+  return { labels }
+})
+
+/* ---- src/client/preferences.js ---- */
+GC.define('preferences', function (require) {
+  'use strict'
+  const React = require('react')
+  const E = React.createElement
+  const config = require('config')
+  const { getLang } = require('i18n')
+  const { API_BASE, VERSION } = require('constants')
+  const { labels } = require('preferences-text')
+  const modes = ['inline', 'bar', 'both']
+
+  async function updateRequest(action, payload = {}) {
+    const response = await fetch(API_BASE + '/update/' + action, {
+      method: 'POST',
+      headers: {'content-type':'application/json', 'x-svb-update':'settings'},
+      body: JSON.stringify(payload),
+    })
+    if (!response.ok) throw Error('Update unavailable')
+    const result = await response.json()
+    if (!result.ok) throw Error('Update unavailable')
+    return result.data
+  }
+
+  function Preferences() {
+    const [mode, changeMode] = React.useState(config.displayMode)
+    const [state, setState] = React.useState({phase:'idle'})
+    const l = labels(getLang())
+    const phase = state.phase
+    const busy = phase === 'checking' || phase === 'installing'
+    const button = {border:'1px solid var(--dsw-alias-border-l2,#8885)',borderRadius:7,
+      color:'inherit',background:'transparent',padding:'5px 10px',fontSize:12,cursor:'pointer'}
+    const row = {display:'flex', flexWrap:'wrap', gap:8, alignItems:'center'}
+    const action = (text, onClick, props={}) => E('button',{type:'button',style:button,onClick,...props},text)
+    const check = async () => {
+      setState({phase:'checking'})
+      try {
+        const result = await updateRequest('check')
+        setState({...result,phase:result.available?'available':result.current===VERSION?'current':'restart'})
+      } catch { setState({phase:'error'}) }
+    }
+    const install = async () => {
+      setState({...state,phase:'installing'})
+      try {
+        await updateRequest('install', {ticket:state.ticket, version:state.latest})
+        setState({phase:'restart'})
+      } catch { setState({...state,phase:'failed'}) }
+    }
+    return E('section', {'data-svb-preferences':'',style:{display:'grid',minWidth:0,gap:10,fontSize:13}},
+      E('div',{style:row},
+        E('strong',{style:{fontSize:15}}, 'Super Vibe Bot'),
+        E('span',{style:{opacity:.7}},'v'+VERSION),
+        action(phase==='checking'?l.checking:l.check,check,{disabled:busy || phase==='restart','data-svb-check':''})),
+      phase!=='idle' && phase!=='checking' && E('div',{role:'status',style:{...row,lineHeight:1.6}},
+        phase==='available' && E('strong', {dir:'ltr'},'v'+state.current+' → v'+state.latest),
+        phase==='available' && state.ticket && action(l.install,install,{'data-svb-install':''}),
+        phase==='available' && action(l.cancel,()=>setState({phase:'idle'})),
+        phase!=='available' && E('span',null,l[phase]),
+        (phase==='available' || phase==='failed' || phase==='error') &&
+          E('a',{href:state.url || 'https://github.com/cyc-uxt/super-vibe-bot/releases/latest',target:'_blank',rel:'noopener noreferrer'},l.release),
+        phase==='available' && E('small',{style:{width:'100%',opacity:.8}},state.ticket?l.manualRestart:l.manual)),
+      E('div',{style:{...row,marginTop:5},role:'group','aria-label':l.title},
+        E('strong',null,l.title),
+        ...modes.map(value=>action(l[value],()=>{
+          config.setDisplayMode(value)
+          changeMode(value)
+        },{key:value,'data-svb-mode':value,'aria-pressed':mode===value,
+          style:mode!==value ? button : {...button,background:'var(--dsw-alias-accent-solid,#265eb9)',color:'white',borderColor:'transparent'}}))),
+      E('small',{style:{opacity:.75,lineHeight:1.55}},l.note))
+  }
+  return { Preferences }
+})
+
 /* ---- src/client/settings-card.js ---- */
 GC.define("settings-card", function (require) {
   'use strict'
@@ -3910,6 +4031,7 @@ function GhostSettingsCard(props) {
 
   return E('div', { 'data-ghost-settings': '', dir: i18n.dir(), lang: i18n.getLang(), style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
 
+    E(require('preferences').Preferences),
     E('div', { style: sectionTitle }, t('lang.title')),
     E('div', { style: rowStyle },
       E('span', { style: { minWidth: '96px' } }, t('lang.label')),
@@ -4227,171 +4349,256 @@ function GhostSettingsCard(props) {
 GC.define('ghost-display', function (require) {
   'use strict'
   const { GHOST_MAX_CHARS, GHOST_COLOR_LOCAL, GHOST_COLOR_LLM, GHOST_COLOR_SUGGEST } = require('constants')
-  const { currentKeyConfig } = require('config')
+  const { currentKeyConfig, displayMode } = require('config')
   const { t, dir } = require('i18n')
 
-function createDisplay(ed) {
-  let ghostEl = null
-  createGhost()
-  function createGhost() {
-    ghostEl = document.createElement('span')
+  // All geometry is in viewport pixels, including wrapped lines and mixed font sizes.
+  function viewport() {
+    const v = window.visualViewport
+    const left = v?.offsetLeft || 0
+    const top = v?.offsetTop || 0
+    return { left, top, right: left + (v?.width || window.innerWidth), bottom: top + (v?.height || window.innerHeight) }
+  }
+
+  function visibleBounds(el) {
+    const bounds = viewport()
+    for (let p=el.parentElement; p && p!==document.body; p=p.parentElement) {
+      const cs = getComputedStyle(p)
+      if (cs.overflowY === 'visible' && cs.overflowX === 'visible') continue
+      const r = p.getBoundingClientRect()
+      if (cs.overflowY !== 'visible') {
+        bounds.top = Math.max(bounds.top, r.top)
+        bounds.bottom = Math.min(bounds.bottom, r.bottom)
+      }
+      if (cs.overflowX !== 'visible') {
+        bounds.left = Math.max(bounds.left, r.left)
+        bounds.right = Math.min(bounds.right, r.right)
+      }
+    }
+    return bounds
+  }
+
+  function inlineSpace(ed, rect, cs) {
+    if (!rect || cs.direction === 'rtl') return null
+    const box = ed.getBoundingClientRect()
+    const view = visibleBounds(ed)
+    const line = parseFloat(cs.lineHeight) || rect.height || 20
+    const top = Math.max(box.top, rect.top + (rect.height - line) / 2)
+    const bottom = top + line
+    if (top < view.top || rect.top + rect.height < box.top || bottom > Math.min(view.bottom, box.bottom) + 1) return null
+    const right = Math.min(view.right, box.right - (parseFloat(cs.paddingRight) || 0) - 2)
+    let left = Math.max(view.left, rect.left, box.left + (parseFloat(cs.paddingLeft) || 0))
+    // A range over a paragraph also returns its full block box. Measure actual
+    // text runs and non-editable inline widgets, not paragraph containers.
+    const avoid = r => {
+      if (r.width && r.height && r.top < bottom && r.bottom > top) left = Math.max(left, r.right + 4)
+    }
+    const range = document.createRange()
+    const nodes = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT)
+    while (nodes.nextNode()) {
+      range.selectNodeContents(nodes.currentNode)
+      for (const occupied of range.getClientRects()) avoid(occupied)
+    }
+    for (const chip of ed.querySelectorAll('img, svg, [contenteditable="false"], [data-lexical-decorator]')) {
+      avoid(chip.getBoundingClientRect())
+    }
+    const width = Math.floor(right - left)
+    if (width < Math.max(54, parseFloat(cs.fontSize) * 3)) return null
+    return { left: left+'px', top: top+'px', maxWidth: width+'px', height: line+'px', lineHeight: line+'px' }
+  }
+
+  function createDisplay(ed) {
+    const card = ed.closest('[data-composer-card]') || ed
+    const ghostEl = document.createElement('span')
     ghostEl.setAttribute('data-ghost-inline', '')
     ghostEl.setAttribute('aria-hidden', 'true')
-    ghostEl.style.position = 'fixed'
-    ghostEl.style.pointerEvents = 'none'
-    ghostEl.style.zIndex = '30' /* 低于宿主弹层: 菜单/弹窗永远盖住虚影 */
-    ghostEl.style.whiteSpace = 'pre'
-    ghostEl.style.overflow = 'hidden'
-    ghostEl.style.display = 'none'
-    ghostEl.style.color = 'var(--dsw-alias-fg-muted, rgba(128,128,128,.55))'
-    ghostEl.style.opacity = '0.85'
+    Object.assign(ghostEl.style, {position:'fixed', pointerEvents:'none', zIndex:'30', whiteSpace:'pre',
+      overflow:'hidden', textOverflow:'ellipsis', display:'none', opacity:'0.85'})
     document.body.appendChild(ghostEl)
-  }
+    // If the composer is capped, reserve a row outside the scrollable editor.
+    const extra = document.createElement('div')
+    extra.setAttribute('data-svb-extra', '')
+    extra.setAttribute('aria-hidden', 'true')
+    let mode = displayMode()
+    let active = false
+    let inline = false
 
-  function paintInline(rect, insertText, tier) {
-    if (ghostEl === null) return
-    if (rect === null || rect === undefined) { hideDisplay(); return }
-    try {
-      const cs = window.getComputedStyle(ed, null)
-      const items = ['fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'letterSpacing', 'wordSpacing']
-      for (const item of items) ghostEl.style[item] = cs[item]
-      const lineH = Number.isFinite(parseFloat(cs.lineHeight)) ? cs.lineHeight : (rect.height || 20) + 'px'
-      ghostEl.style.lineHeight = lineH
+    function resetInline() {
+      ghostEl.style.display = 'none'
+      extra.remove()
+      ed.removeAttribute('data-svb-wrap')
+      ed.removeAttribute('data-svb-pulse')
+      ed.style.removeProperty('--svb-ink')
+      card.removeAttribute('data-ghost-active')
+      inline = false
+    }
+
+    function paintInline(rect, insertText, tier) {
+      resetInline()
+      active = true
+      mode = displayMode()
+      const pending = tier === 'pending'
       const shown = insertText.length > GHOST_MAX_CHARS ? insertText.slice(0, GHOST_MAX_CHARS) + '…' : insertText
       ghostEl.textContent = shown
-      ghostEl.style.color = tier === 'llm' ? GHOST_COLOR_LLM : (tier === 'suggest' ? GHOST_COLOR_SUGGEST : GHOST_COLOR_LOCAL)
-      ghostEl.setAttribute('data-ghost-tier', tier === 'pending' ? 'pending' : 'text')
-
-      /* 夹在输入框内容区内: 行尾剩余空间不足就折到下一行行首,
-         再不行就上移/裁剪 —— 否则整句会铺到卡片外面去。 */
-      const edRect = ed.getBoundingClientRect()
-      const padLeft = parseFloat(cs.paddingLeft) || 0
-      const padRight = parseFloat(cs.paddingRight) || 0
-      const padBottom = parseFloat(cs.paddingBottom) || 0
-      const contentLeft = edRect.left + padLeft
-      const contentRight = edRect.right - padRight
-      const contentBottom = edRect.bottom - padBottom
-      const linePx = parseFloat(lineH) || rect.height || 18
-      let left = rect.left
-      let top = rect.top
-      const MIN_ROOM = 48
-      if (left > contentRight - MIN_ROOM) {
-        left = contentLeft
-        top = rect.top + linePx
+      ghostEl.setAttribute('data-ghost-tier', pending ? 'pending' : 'text')
+      if (mode === 'bar') return
+      const cs = getComputedStyle(ed)
+      const color = tier === 'llm' ? GHOST_COLOR_LLM : (tier === 'suggest' ? GHOST_COLOR_SUGGEST : GHOST_COLOR_LOCAL)
+      const space = inlineSpace(ed, rect, cs)
+      if (space) {
+        for (const prop of ['fontFamily','fontSize','fontStyle','fontWeight','letterSpacing','wordSpacing']) {
+          ghostEl.style[prop] = cs[prop]
+        }
+        Object.assign(ghostEl.style, space, {color, display:'block'})
+      } else {
+        // Never clamp a new line up into an occupied row. The generated line
+        // participates in layout but not in the editor model, selection or undo.
+        ed.style.setProperty('--svb-ink', color)
+        ed.setAttribute('data-svb-wrap', shown)
+        ed.toggleAttribute('data-svb-pulse', pending)
+        if (ed.scrollHeight > ed.clientHeight + ed.scrollTop + 1 || ed.getBoundingClientRect().bottom > visibleBounds(ed).bottom + 1) {
+          resetInline()
+          if (mode !== 'inline' || card === ed) return
+          extra.textContent = shown
+          extra.toggleAttribute('data-svb-pulse', pending)
+          Object.assign(extra.style, {color,fontFamily:cs.fontFamily,fontSize:cs.fontSize,lineHeight:cs.lineHeight})
+          let slot = ed
+          while (slot && slot !== card) {
+            slot.after(extra)
+            const row = extra.getBoundingClientRect()
+            const bounds = visibleBounds(extra)
+            if (row.width >= 54 && row.height >= parseFloat(cs.fontSize) &&
+                row.top >= ed.getBoundingClientRect().bottom - 1 &&
+                row.top >= bounds.top - 1 && row.bottom <= bounds.bottom + 1 &&
+                row.left >= bounds.left - 1 && row.right <= bounds.right + 1) break
+            extra.remove()
+            slot = slot.parentElement
+          }
+          if (!extra.isConnected) return
+        }
       }
-      if (top + linePx > contentBottom) top = Math.max(edRect.top, contentBottom - linePx)
-      if (left < contentLeft) left = contentLeft
-      const maxWidth = Math.max(40, contentRight - left)
-      ghostEl.style.left = left + 'px'
-      ghostEl.style.top = top + 'px'
-      ghostEl.style.maxWidth = maxWidth + 'px'
-      ghostEl.style.display = 'block'
-      setGhostActive(true) /* 虚影优先于 placeholder */
-    } catch (error) {
-      void error
-      hideDisplay()
+      card.setAttribute('data-ghost-active', '1')
+      inline = true
     }
-  }
 
-    function setGhostActive(on) {
-    const card = ed !== null ? ed.closest('[data-composer-card]') : null
-    if (card === null) return
-    try {
-      if (on === true) card.setAttribute('data-ghost-active', '1')
-      else card.removeAttribute('data-ghost-active')
-    } catch (error) {
-      void error
+    // A sibling of the ghost, never a child of the host's contenteditable.
+    const bar = document.createElement('div')
+    bar.setAttribute('data-svb-status', '')
+    bar.setAttribute('aria-hidden', 'true')
+    const add = (tag, name) => {
+      const node = document.createElement(tag)
+      node.className = 'svb-' + name
+      bar.appendChild(node)
+      return node
     }
-  }
-
-  // A sibling of the ghost, never a child of the host's contenteditable.
-  const bar = document.createElement('div')
-  bar.setAttribute('data-svb-status', '')
-  bar.setAttribute('aria-hidden', 'true')
-  const add = (tag, name) => {
-    const node = document.createElement(tag)
-    node.className = 'svb-' + name
-    bar.appendChild(node)
-    return node
-  }
-  const marker = add('span', 'marker')
-  marker.textContent = '▸'
-  const preview = add('span', 'preview')
-  const dots = add('span', 'dots')
-  dots.textContent = '···'
-  const counter = add('span', 'counter')
-  const buttons = ['accept','next','hide'].map(name => {
-    const group = add('span', 'binding')
-    const key = document.createElement('kbd')
-    const label = document.createElement('span')
-    group.append(key, label)
-    return {group,key,label,name}
-  })
-  const css = document.createElement('style')
-  css.textContent = `
-    [data-ghost-active="1"] [data-composer-placeholder]{visibility:hidden !important}
-    @keyframes svb-breathe{0%,100%{opacity:.25}50%{opacity:1}}
-    [data-ghost-inline][data-ghost-tier="pending"],[data-svb-status] .svb-dots{
-      animation:svb-breathe 1s ease-in-out infinite;font-weight:700;letter-spacing:2px}
-    [data-svb-status]{position:fixed;z-index:30;pointer-events:none;box-sizing:border-box;
-      display:none;align-items:center;gap:9px;padding:5px 10px;border-radius:9px;
-      font:12px/18px system-ui,sans-serif;white-space:nowrap;overflow:hidden;
-      color:var(--dsw-alias-fg-muted,#657185);background:var(--dsw-alias-bg-surface,Canvas);
-      border:1px solid color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 2px 10px #0001}
-    [data-svb-status] .svb-marker,[data-svb-status] .svb-counter{color:var(--dsw-alias-fg-info,#548edc);font-weight:650}
-    [data-svb-status][data-waiting] .svb-preview{flex:0 1 auto}
-    [data-svb-status][data-waiting] .svb-dots{margin-inline-end:auto}
-    [data-svb-status] .svb-counter{font-variant-numeric:tabular-nums;direction:ltr}
-    [data-svb-status] .svb-preview{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dsw-alias-fg,CanvasText)}
-    [data-svb-status] kbd{font:inherit;font-weight:550;padding:1px 4px;margin-inline-end:4px;border-radius:4px;
-      background:color-mix(in srgb,currentColor 9%,transparent);direction:ltr;unicode-bidi:isolate}
-    [data-svb-status][data-compact] .svb-binding span{display:none}
-    [data-svb-status][data-small]{gap:4px;padding-inline:4px;font-size:11px}
-    [data-svb-status][data-small] .svb-marker{display:none}
-    @media (prefers-color-scheme:dark){[data-svb-status]{color-scheme:dark;color:var(--dsw-alias-fg-muted,#b1bdce)}}
-    @media (prefers-reduced-motion:reduce){[data-ghost-inline][data-ghost-tier="pending"],[data-svb-status] .svb-dots{animation:none}}`
-  document.head.appendChild(css)
-  document.body.appendChild(bar)
-
-  function status(text, index, count, canNext, busy) {
-    const card = ed.closest('[data-composer-card]') || ed
-    const box = card.getBoundingClientRect()
-    const left = Math.max(4, box.left)
-    const width = Math.min(box.right, window.innerWidth - 4) - left
-    if (width < 140 || box.top < 37 || box.top >= window.innerHeight) {
-      bar.style.display = 'none'
-      return
-    }
-    bar.dir = dir()
-    preview.textContent = text || t('status.thinking')
-    counter.textContent = count ? (index + 1) + '/' + count : ''
-    counter.hidden = !count
-    dots.hidden = !busy
-    const bindings = [currentKeyConfig().accept, 'Shift+Esc', 'Esc']
-    buttons.forEach(({group, key, label, name}, i) => {
-      group.hidden = i === 0 ? !count : i === 1 && !canNext
-      key.textContent = bindings[i]
-      label.textContent = t('status.' + name)
+    const marker = add('span', 'marker')
+    marker.textContent = '▸'
+    const preview = add('span', 'preview')
+    const dots = add('span', 'dots')
+    dots.textContent = '···'
+    const counter = add('span', 'counter')
+    const buttons = ['accept','next','hide'].map(name => {
+      const group = add('span', 'binding')
+      const key = document.createElement('kbd')
+      const label = document.createElement('span')
+      group.append(key, label)
+      return {group,key,label,name}
     })
-    bar.toggleAttribute('data-waiting', !count)
-    bar.toggleAttribute('data-compact', width < 480)
-    bar.toggleAttribute('data-small', width < 320)
-    Object.assign(bar.style, {display:'flex', left:left+'px', width:width+'px', top:(box.top - 6)+'px', transform:'translateY(-100%)'})
-  }
+    const css = document.createElement('style')
+    css.textContent = `
+      [data-ghost-active="1"] [data-composer-placeholder]{visibility:hidden !important}
+      @keyframes svb-breathe{0%,100%{opacity:.25}50%{opacity:1}}
+      [data-ghost-inline][data-ghost-tier="pending"],[data-svb-status] .svb-dots{
+        animation:svb-breathe 1s ease-in-out infinite;font-weight:700;letter-spacing:2px}
+      [data-svb-status]{position:fixed;z-index:30;pointer-events:none;box-sizing:border-box;
+        display:none;align-items:center;gap:9px;padding:5px 10px;border-radius:9px;
+        font:12px/18px system-ui,sans-serif;white-space:nowrap;overflow:hidden;
+        color:var(--dsw-alias-fg-muted,#657185);background:var(--dsw-alias-bg-surface,Canvas);
+        border:1px solid color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 2px 10px #0001}
+      [data-svb-status] .svb-marker,[data-svb-status] .svb-counter{color:var(--dsw-alias-fg-info,#548edc);font-weight:650}
+      [data-svb-status][data-waiting] .svb-preview{flex:0 1 auto}
+      [data-svb-status][data-waiting] .svb-dots{margin-inline-end:auto}
+      [data-svb-status] .svb-counter{font-variant-numeric:tabular-nums;direction:ltr}
+      [data-svb-status] .svb-preview{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dsw-alias-fg,CanvasText)}
+      [data-svb-status] kbd{font:inherit;font-weight:550;padding:1px 4px;margin-inline-end:4px;border-radius:4px;
+        background:color-mix(in srgb,currentColor 9%,transparent);direction:ltr;unicode-bidi:isolate}
+      [data-svb-status][data-compact] .svb-binding span{display:none}
+      [data-svb-status][data-small]{gap:4px;padding-inline:4px;font-size:11px}
+      [data-svb-status][data-small] .svb-marker{display:none}
+      [data-svb-wrap]::after{content:attr(data-svb-wrap);display:block;clear:both;position:static;
+        color:var(--svb-ink);opacity:.85;white-space:pre;overflow:hidden;text-overflow:ellipsis;
+        user-select:none;pointer-events:none;max-width:100%;font:inherit}
+      [data-svb-extra]{display:block;min-width:0;max-width:100%;overflow:hidden;white-space:pre;
+        flex-shrink:0;text-overflow:ellipsis;opacity:.85;user-select:none;pointer-events:none}
+      [data-svb-extra][data-svb-pulse],[data-svb-wrap][data-svb-pulse]::after{animation:svb-breathe 1s ease-in-out infinite;letter-spacing:2px}
+      [data-svb-status] [hidden]{display:none!important}
+      [data-svb-status]{flex-wrap:wrap;row-gap:3px}
+      [data-svb-status] .svb-binding{flex:none}
+      [data-svb-status][data-shortcuts]{justify-content:flex-end}
+      [data-svb-status][data-stack] .svb-preview{flex:1 1 calc(100% - 36px)}
+      [data-svb-status][data-stack] .svb-counter{margin-inline-start:auto}
+      @media (prefers-color-scheme:dark){[data-svb-status]{color-scheme:dark;color:var(--dsw-alias-fg-muted,#b1bdce)}}
+      @media (prefers-reduced-motion:reduce){[data-svb-extra][data-svb-pulse],[data-svb-wrap][data-svb-pulse]::after,[data-ghost-inline][data-ghost-tier="pending"],[data-svb-status] .svb-dots{animation:none}}`
+    document.head.appendChild(css)
+    document.body.appendChild(bar)
 
-  function hideDisplay() {
-    ghostEl.style.display = bar.style.display = 'none'
-    setGhostActive(false)
-  }
-  function destroyDisplay() {
-    hideDisplay()
-    ghostEl.remove()
-    css.remove()
-    bar.remove()
-  }
-  return {ghostEl, paintInline, status, hideDisplay, destroyDisplay}
+    function status(text, index, count, canNext, busy) {
+      const view = viewport()
+      const box = card.getBoundingClientRect()
+      const left = Math.max(view.left + 4, box.left)
+      const width = Math.min(box.right, view.right - 4) - left
+      const showPreview = mode !== 'inline'
+      if (!inline && !showPreview) { bar.style.display = 'none'; return }
+      const bindings = [currentKeyConfig().accept, 'Shift+Esc', 'Esc']
+      bar.dir = dir()
+      marker.hidden = preview.hidden = !showPreview
+      preview.textContent = showPreview ? text || t('status.thinking') : ''
+      counter.textContent = count ? (index + 1) + '/' + count : ''
+      counter.hidden = !count
+      dots.hidden = !busy || (!count && !showPreview)
+      buttons.forEach(({group, key, label, name}, i) => {
+        group.hidden = i === 0 ? !count : i === 1 && !canNext
+        key.textContent = bindings[i]
+        label.textContent = t('status.' + name)
+      })
+      bar.toggleAttribute('data-waiting', !count)
+      bar.toggleAttribute('data-compact', width < (showPreview ? 500 : 380))
+      bar.toggleAttribute('data-small', width < 320)
+      bar.toggleAttribute('data-shortcuts', !showPreview)
+      bar.toggleAttribute('data-stack', showPreview && width < 420)
+      Object.assign(bar.style, {display:'flex', maxWidth:Math.max(0,width)+'px',
+        width:showPreview ? Math.max(0,width)+'px' : 'max-content', top:(box.top - 6)+'px',
+        left:left+'px', transform:'translateY(-100%)'})
+      if (bar.scrollWidth > bar.clientWidth) bar.setAttribute('data-compact','')
+      if (bar.scrollWidth > bar.clientWidth) bar.setAttribute('data-small','')
+      if (!showPreview) bar.style.left = (left + width - bar.offsetWidth) + 'px'
+      if (width < 110 || box.top >= view.bottom || box.bottom <= view.top) {
+        bar.style.display = 'none'
+      } else if (box.top - bar.offsetHeight - 6 < view.top) {
+        if (box.bottom + 6 + bar.offsetHeight <= view.bottom) {
+          Object.assign(bar.style, {top:(box.bottom + 6)+'px',transform:'none'})
+        } else bar.style.display = 'none'
+      }
+    }
 
-}
+    function invalidatePosition() {
+      ghostEl.style.display = bar.style.display = 'none'
+      if (!ed.hasAttribute('data-svb-wrap')) inline = false
+    }
+    function hideDisplay() {
+      active = false
+      bar.style.display = 'none'
+      resetInline()
+    }
+    function destroyDisplay() {
+      hideDisplay()
+      ghostEl.remove()
+      css.remove()
+      bar.remove()
+    }
+    return {ghostEl, paintInline, status, hideDisplay, destroyDisplay, invalidatePosition,
+      hasText: () => active, visible: () => active && (inline || (bar.style.display !== 'none' && !preview.hidden))}
+  }
   return { createDisplay }
 })
 
@@ -4598,26 +4805,10 @@ function mountGhostLayer() {
     }
   }
 
-  /* 虚影的水平锚点 = 光标所在行的行尾(不是光标本身)。
-     光标在行中间时不这样做, 一段不换行的虚影就会压在右侧原文上。 */
+  // ghost-display measures occupied text runs, excluding paragraph boxes.
   function ghostAnchorRect(caretRange, knownCaretRect) {
-    try {
-      const caret = knownCaretRect === undefined ? caretRectOf(caretRange) : knownCaretRect
-      if (caret === null || caret === undefined) return null
-      if (ed === null) return caret
-      const range = document.createRange()
-      range.selectNodeContents(ed)
-      const rects = range.getClientRects()
-      let right = caret.left + (caret.width || 0)
-      for (let i = 0; i < rects.length; i++) {
-        const rect = rects[i]
-        if (Math.abs(rect.top - caret.top) < 3 && rect.right > right) right = rect.right
-      }
-      return { left: right + 2, top: caret.top, height: caret.height || 18 }
-    } catch (error) {
-      void error
-      return knownCaretRect === undefined ? null : knownCaretRect
-    }
+    const caret = knownCaretRect === undefined ? caretRectOf(caretRange) : knownCaretRect
+    return caret ? {left:caret.left + (caret.width || 0) + 2, top:caret.top, height:caret.height || 18} : null
   }
 
   /* ---- ghost element ---- */
@@ -4684,7 +4875,7 @@ function mountGhostLayer() {
   /* ---- model prediction tier (词库未命中时的异步第二梯队) ---- */
 
   function updateStatus() {
-    if (!display || ghostEl.style.display === 'none') return
+    if (!display || !display.hasText()) return
     if (ghostEl.getAttribute('data-ghost-tier') === 'pending') {
       display.status('', 0, 0, false, true)
       return
@@ -4708,7 +4899,7 @@ function mountGhostLayer() {
         !readEnabled() || !readModelEnabled() || (blurred && waitingFor === 'predict')) return
     if (waitingFor === 'predict' && livePrefixText() !== pendingPrefix) return
     if (waitingFor === 'suggest' && !isEffectivelyEmpty(editorFullText())) return
-    if (ghostEl.style.display !== 'none' && ghostEl.getAttribute('data-ghost-tier') === 'text') {
+    if (display?.visible() && ghostEl.getAttribute('data-ghost-tier') === 'text') {
       updateStatus()
       return
     }
@@ -4796,7 +4987,6 @@ function mountGhostLayer() {
       base: liveNow !== null ? liveNow : (pendingPrefix !== null ? pendingPrefix : ''),
     }
     const rect = liveCaretRect(at) || (at === 0 ? editorStartRect() : null)
-    if (rect === null) { hideNow(); return } /* 画不出但候选保留, Tab 仍可接受 */
     markShown(first, 'llm')
     positionGhost(rect, first, 'llm')
   }
@@ -4808,7 +4998,6 @@ function mountGhostLayer() {
     if (!Array.isArray(list) || llmCand.index + 1 >= list.length) return false
     llmCand.index++
     const rect = liveCaretRect(llmCand.at) || editorStartRect()
-    if (rect === null) return true /* 已切换, 只是暂时画不出 */
     markShown(list[llmCand.index], 'llm')
     positionGhost(rect, list[llmCand.index], 'llm')
     return true
@@ -5107,6 +5296,7 @@ function mountGhostLayer() {
            否则下一次 Tab 就无处可接受(会落到宿主默认处理)。 */
         const freshLlm = llmCand !== null && llmCand.at === at ? currentLlmText() : null
         if (freshLlm === null) { llmCand = null; hideNow(); drawWaiting() }
+        else positionGhost(rect, freshLlm, 'llm')
         return
       }
       round = null
@@ -5238,7 +5428,7 @@ function mountGhostLayer() {
     ed.addEventListener('blur', edHandlers.blur, false)
     ed.addEventListener('focus', edHandlers.focus, false)
     if (resizeObserver !== null) {
-      try { resizeObserver.observe(ed) } catch (error) { void error }
+      try { resizeObserver.observe(ed); resizeObserver.observe(ed.closest('[data-composer-card]') || ed) } catch (error) { void error }
     }
     recalcSoon()
   }
@@ -5280,6 +5470,7 @@ function mountGhostLayer() {
   function onEdInput() {
     if (inAccept) return /* 我们自己的 insertText 不清轮次 */
     localIndex = 0
+    hideNow()
     if (newlinePending === true) {
       newlinePending = false
       clearTurnSuggestions()
@@ -5486,7 +5677,7 @@ function mountGhostLayer() {
     if (ev.key === 'Enter') newlinePending = true
     if (ev.key === 'Tab' && ev.shiftKey) return
     if (ev.key === 'Escape' && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey &&
-        !hostOverlayBusy() && readEnabled() && !blurred && ghostEl && ghostEl.style.display !== 'none' && ghostEl.getAttribute('data-ghost-tier') === 'text') {
+        !hostOverlayBusy() && readEnabled() && !blurred && ghostEl && display?.visible() && ghostEl.getAttribute('data-ghost-tier') === 'text') {
       if (!guide && turnGhostAt < 0 && !llmCand && lastCands.length > 1) {
         ev.preventDefault(); ev.stopPropagation()
         cancelPredict()
@@ -5515,7 +5706,7 @@ function mountGhostLayer() {
       return
     }
     if (keyMatches(ev, currentKeyConfig().dismiss)) {
-      if (predictTimer || predictPending || waitingFor || (ghostEl !== null && ghostEl.style.display !== 'none')) {
+      if (predictTimer || predictPending || waitingFor || (ghostEl !== null && display?.visible())) {
         cancelPredict()
         clearTurnSuggestions()
         guide = null
@@ -5531,7 +5722,7 @@ function mountGhostLayer() {
       if (!readEnabled() || hostOverlayBusy() || blurred || suppressEscape) return
       recalcNow() /* 同步刷新候选状态 */
       const model = buildTextModel(ed)
-      if (guide && ghostEl && ghostEl.style.display !== 'none') {
+      if (guide && ghostEl && display?.visible()) {
         const chosen = guide
         ev.preventDefault(); ev.stopPropagation()
         if (insertReplacing(model, lastCaretOffset, lastCaretOffset, chosen.text)) {
@@ -5541,7 +5732,7 @@ function mountGhostLayer() {
         return
       }
       if (engine.sensitiveText(editorFullText())) return
-      if ((ghostEl === null || ghostEl.style.display === 'none') && !roundIntactNow(model)) return
+      if ((ghostEl === null || !display?.visible()) && !roundIntactNow(model)) return
       /* 决策顺序 = 屏幕上正在显示什么。之前先判"轮次存续", 导致接受后
          新出现的预测被跳过、Tab 落到宿主默认处理(焦点被切走)。 */
       const turnTextTab = turnGhostAt >= 0 ? currentTurnText() : null
@@ -5576,6 +5767,7 @@ function mountGhostLayer() {
     if (ev.key === 'ArrowRight') {
       if (ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return
       if (lastCaretOffset !== lastTotal || lastTotal <= 0) return
+      if (!display?.visible()) return
       if (lastCands.length === 0 && (llmCand === null || llmCand.at !== lastCaretOffset)) return
       ev.preventDefault()
       /* caret 在文本末尾且有候选: 接受当前候选 */
@@ -5654,11 +5846,13 @@ function mountGhostLayer() {
 
   function onDocumentScrollCapture() {
     if (destroyed || ed === null) return
-    scheduleRecalc() /* fixed 定位: 视口坐标随滚动重算 */
+    display?.invalidatePosition()
+    scheduleRecalc()
   }
 
   function onWindowResize() {
     if (destroyed) return
+    display?.invalidatePosition()
     scheduleRecalc()
   }
 
@@ -5800,6 +5994,9 @@ function mountGhostLayer() {
     document.addEventListener('scroll', onDocumentScrollCapture, true)
     window.addEventListener('resize', onWindowResize, false)
     window.addEventListener(NS + ':dicts', onWindowDicts, false)
+    window.addEventListener(NS + ':display', recalcSoon)
+    window.visualViewport?.addEventListener('resize', onWindowResize)
+    window.visualViewport?.addEventListener('scroll', onWindowResize)
 
     try {
       mutationObserver = new MutationObserver(() => { scheduleRescan() })
@@ -5811,6 +6008,7 @@ function mountGhostLayer() {
       if (typeof ResizeObserver === 'function') {
         resizeObserver = new ResizeObserver(() => {
           if (destroyed) return
+          display?.invalidatePosition()
           scheduleRecalc()
         })
       }
@@ -5856,6 +6054,9 @@ function mountGhostLayer() {
     document.removeEventListener('scroll', onDocumentScrollCapture, true)
     window.removeEventListener('resize', onWindowResize, false)
     window.removeEventListener(NS + ':dicts', onWindowDicts, false)
+    window.removeEventListener(NS + ':display', recalcSoon)
+    window.visualViewport?.removeEventListener('resize', onWindowResize)
+    window.visualViewport?.removeEventListener('scroll', onWindowResize)
     if (mutationObserver !== null) { try { mutationObserver.disconnect() } catch (e) { void e } mutationObserver = null }
     if (recalcTimer) { clearTimeout(recalcTimer); recalcTimer = 0 }
     if (rescanTimer) { clearTimeout(rescanTimer); rescanTimer = 0 }

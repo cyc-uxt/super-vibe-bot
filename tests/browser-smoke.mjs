@@ -14,6 +14,7 @@ try{
  await page.evaluate(()=>{
  window.__ModuleLoader__={load(entry){window.bundle=entry}}
  localStorage.setItem('super-vibe-bot.lang.v1','zh-Hans')
+ localStorage.setItem('super-vibe-bot.display.v1','both')
  localStorage.setItem('super-vibe-bot.keys.v1', JSON.stringify({dismiss:'Shift+Escape'}))
  window.calls=[]
  window.fetch=async(url,opts)=>{

@@ -207,7 +207,22 @@ function describeKeys(shortcuts, spec) {
     try { localStorage.setItem(LS_FREQUENT_UPLOAD, on ? '1' : '0') } catch (error) { void error }
   }
 
+  // Remember the display preference even when storage is unavailable for this view.
+  let mode = 'inline'
+  const modes = ['inline', 'bar', 'both']
+  try {
+    const saved = localStorage.getItem(NS + '.display.v1')
+    if (modes.includes(saved)) mode = saved
+  } catch {}
+  function setDisplayMode(next) {
+    if (!modes.includes(next)) return
+    mode = next
+    try { localStorage.setItem(NS + '.display.v1', next) } catch {}
+    window.dispatchEvent(new Event(NS + ':display'))
+  }
+
   return {
+    displayMode: () => mode, setDisplayMode,
     guideOn: () => { try { return localStorage.getItem('super-vibe-bot:guide') !== '0' } catch { return true } },
     setGuide: on => { try { localStorage.setItem('super-vibe-bot:guide', on ? '1' : '0') } catch {} },
     KEY_CHOICES, DISMISS_CHOICES, LAYER_DEFS, currentKeyConfig, getLayerConfig,

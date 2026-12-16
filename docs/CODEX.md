@@ -1,4 +1,12 @@
-# Super Vibe Bot 0.16.1 · 从空白开始
+# Super Vibe Bot 0.17.0 · 从空白开始
+
+## DSH 插件
+
+在 Super Vibe Bot 的插件设置里选择「仅下方虚影」「仅上方预览」或「上下都显示」。默认只在输入框显示候选，上方保留序号和快捷键。行尾空间不足时，虚影另起一行。仅下方模式中，输入框达到高度上限时会尝试在输入框下沿另留一行。按 Tab 采用、Shift+Esc 换一条、Esc 收起。
+
+点击插件名旁的「检查更新」会查询 GitHub Releases 的最新稳定版。确认前不会下载安装包。使用本机网页和标准插件目录的用户可确认安装带 SHA-256 校验值的 DSH 压缩包。插件将覆盖的文件先备份到 ~/.dsh/backups/super-vibe-bot，保留个人词库与设置。更新后请重启 DSH。其他安装方式请通过版本链接手动下载。
+
+## OpenCode
 
 **Windows 试用**　双击项目根目录的 START.cmd。它会在 OpenCode 的输入框里显示建议。需要本机有 Node.js 和已配置可用模型的 OpenCode。验证过的宿主版本为 OpenCode 2.1.4。
 

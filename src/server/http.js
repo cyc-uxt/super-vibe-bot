@@ -6,6 +6,7 @@
  * authority or the browser marks the request as same-origin (Sec-Fetch-Site) —
  * a cross-site page cannot forge that header.
  */
+import { handleUpdate } from './updates.js'
 import { containsSensitive } from '../shared/guard.js'
 import { ROUTE_PREFIX, PREDICT_BODY_LIMIT, PREDICT_MAX_PREFIX } from './constants.js'
 import { loadDicts } from './dicts.js'
@@ -73,6 +74,9 @@ export async function handle(req, res) {
   }
   const pathname = new URL(req.url === undefined ? '/' : req.url, 'http://dsh.internal').pathname
   try {
+    if (pathname.startsWith(ROUTE_PREFIX + '/update/')) {
+      return handleUpdate(req, res, pathname.slice((ROUTE_PREFIX + '/update/').length), readBody, sendJson)
+    }
     if (req.method === 'GET' && pathname === ROUTE_PREFIX + '/dicts') {
       sendJson(res, 200, { ok: true, data: loadDicts() })
       return

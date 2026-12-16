@@ -1,6 +1,6 @@
 # Super Vibe Bot
 
-> **v0.16.1** · In DSH, the bar above the composer shows the current choice. Tab accepts, Shift+Esc advances and Esc dismisses. [Guide](docs/CODEX.md) · [Changelog](CHANGELOG.md)
+> **v0.17.0** · DSH shows inline text with a counter and shortcuts above the composer by default. In plugin settings, choose inline, preview above, or both. Tab accepts, Shift+Esc advances and Esc dismisses. [Guide](docs/CODEX.md) · [Changelog](CHANGELOG.md)
 
 <p align="center">
   <b>English</b> ·
@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
+  <img alt="version 0.17.0" src="https://img.shields.io/badge/version-0.17.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 

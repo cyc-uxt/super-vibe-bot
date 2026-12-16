@@ -200,26 +200,10 @@ function mountGhostLayer() {
     }
   }
 
-  /* 虚影的水平锚点 = 光标所在行的行尾(不是光标本身)。
-     光标在行中间时不这样做, 一段不换行的虚影就会压在右侧原文上。 */
+  // ghost-display measures occupied text runs, excluding paragraph boxes.
   function ghostAnchorRect(caretRange, knownCaretRect) {
-    try {
-      const caret = knownCaretRect === undefined ? caretRectOf(caretRange) : knownCaretRect
-      if (caret === null || caret === undefined) return null
-      if (ed === null) return caret
-      const range = document.createRange()
-      range.selectNodeContents(ed)
-      const rects = range.getClientRects()
-      let right = caret.left + (caret.width || 0)
-      for (let i = 0; i < rects.length; i++) {
-        const rect = rects[i]
-        if (Math.abs(rect.top - caret.top) < 3 && rect.right > right) right = rect.right
-      }
-      return { left: right + 2, top: caret.top, height: caret.height || 18 }
-    } catch (error) {
-      void error
-      return knownCaretRect === undefined ? null : knownCaretRect
-    }
+    const caret = knownCaretRect === undefined ? caretRectOf(caretRange) : knownCaretRect
+    return caret ? {left:caret.left + (caret.width || 0) + 2, top:caret.top, height:caret.height || 18} : null
   }
 
   /* ---- ghost element ---- */
@@ -286,7 +270,7 @@ function mountGhostLayer() {
   /* ---- model prediction tier (词库未命中时的异步第二梯队) ---- */
 
   function updateStatus() {
-    if (!display || ghostEl.style.display === 'none') return
+    if (!display || !display.hasText()) return
     if (ghostEl.getAttribute('data-ghost-tier') === 'pending') {
       display.status('', 0, 0, false, true)
       return
@@ -310,7 +294,7 @@ function mountGhostLayer() {
         !readEnabled() || !readModelEnabled() || (blurred && waitingFor === 'predict')) return
     if (waitingFor === 'predict' && livePrefixText() !== pendingPrefix) return
     if (waitingFor === 'suggest' && !isEffectivelyEmpty(editorFullText())) return
-    if (ghostEl.style.display !== 'none' && ghostEl.getAttribute('data-ghost-tier') === 'text') {
+    if (display?.visible() && ghostEl.getAttribute('data-ghost-tier') === 'text') {
       updateStatus()
       return
     }
@@ -398,7 +382,6 @@ function mountGhostLayer() {
       base: liveNow !== null ? liveNow : (pendingPrefix !== null ? pendingPrefix : ''),
     }
     const rect = liveCaretRect(at) || (at === 0 ? editorStartRect() : null)
-    if (rect === null) { hideNow(); return } /* 画不出但候选保留, Tab 仍可接受 */
     markShown(first, 'llm')
     positionGhost(rect, first, 'llm')
   }
@@ -410,7 +393,6 @@ function mountGhostLayer() {
     if (!Array.isArray(list) || llmCand.index + 1 >= list.length) return false
     llmCand.index++
     const rect = liveCaretRect(llmCand.at) || editorStartRect()
-    if (rect === null) return true /* 已切换, 只是暂时画不出 */
     markShown(list[llmCand.index], 'llm')
     positionGhost(rect, list[llmCand.index], 'llm')
     return true
@@ -709,6 +691,7 @@ function mountGhostLayer() {
            否则下一次 Tab 就无处可接受(会落到宿主默认处理)。 */
         const freshLlm = llmCand !== null && llmCand.at === at ? currentLlmText() : null
         if (freshLlm === null) { llmCand = null; hideNow(); drawWaiting() }
+        else positionGhost(rect, freshLlm, 'llm')
         return
       }
       round = null
@@ -840,7 +823,7 @@ function mountGhostLayer() {
     ed.addEventListener('blur', edHandlers.blur, false)
     ed.addEventListener('focus', edHandlers.focus, false)
     if (resizeObserver !== null) {
-      try { resizeObserver.observe(ed) } catch (error) { void error }
+      try { resizeObserver.observe(ed); resizeObserver.observe(ed.closest('[data-composer-card]') || ed) } catch (error) { void error }
     }
     recalcSoon()
   }
@@ -882,6 +865,7 @@ function mountGhostLayer() {
   function onEdInput() {
     if (inAccept) return /* 我们自己的 insertText 不清轮次 */
     localIndex = 0
+    hideNow()
     if (newlinePending === true) {
       newlinePending = false
       clearTurnSuggestions()
@@ -1088,7 +1072,7 @@ function mountGhostLayer() {
     if (ev.key === 'Enter') newlinePending = true
     if (ev.key === 'Tab' && ev.shiftKey) return
     if (ev.key === 'Escape' && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey &&
-        !hostOverlayBusy() && readEnabled() && !blurred && ghostEl && ghostEl.style.display !== 'none' && ghostEl.getAttribute('data-ghost-tier') === 'text') {
+        !hostOverlayBusy() && readEnabled() && !blurred && ghostEl && display?.visible() && ghostEl.getAttribute('data-ghost-tier') === 'text') {
       if (!guide && turnGhostAt < 0 && !llmCand && lastCands.length > 1) {
         ev.preventDefault(); ev.stopPropagation()
         cancelPredict()
@@ -1117,7 +1101,7 @@ function mountGhostLayer() {
       return
     }
     if (keyMatches(ev, currentKeyConfig().dismiss)) {
-      if (predictTimer || predictPending || waitingFor || (ghostEl !== null && ghostEl.style.display !== 'none')) {
+      if (predictTimer || predictPending || waitingFor || (ghostEl !== null && display?.visible())) {
         cancelPredict()
         clearTurnSuggestions()
         guide = null
@@ -1133,7 +1117,7 @@ function mountGhostLayer() {
       if (!readEnabled() || hostOverlayBusy() || blurred || suppressEscape) return
       recalcNow() /* 同步刷新候选状态 */
       const model = buildTextModel(ed)
-      if (guide && ghostEl && ghostEl.style.display !== 'none') {
+      if (guide && ghostEl && display?.visible()) {
         const chosen = guide
         ev.preventDefault(); ev.stopPropagation()
         if (insertReplacing(model, lastCaretOffset, lastCaretOffset, chosen.text)) {
@@ -1143,7 +1127,7 @@ function mountGhostLayer() {
         return
       }
       if (engine.sensitiveText(editorFullText())) return
-      if ((ghostEl === null || ghostEl.style.display === 'none') && !roundIntactNow(model)) return
+      if ((ghostEl === null || !display?.visible()) && !roundIntactNow(model)) return
       /* 决策顺序 = 屏幕上正在显示什么。之前先判"轮次存续", 导致接受后
          新出现的预测被跳过、Tab 落到宿主默认处理(焦点被切走)。 */
       const turnTextTab = turnGhostAt >= 0 ? currentTurnText() : null
@@ -1178,6 +1162,7 @@ function mountGhostLayer() {
     if (ev.key === 'ArrowRight') {
       if (ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return
       if (lastCaretOffset !== lastTotal || lastTotal <= 0) return
+      if (!display?.visible()) return
       if (lastCands.length === 0 && (llmCand === null || llmCand.at !== lastCaretOffset)) return
       ev.preventDefault()
       /* caret 在文本末尾且有候选: 接受当前候选 */
@@ -1256,11 +1241,13 @@ function mountGhostLayer() {
 
   function onDocumentScrollCapture() {
     if (destroyed || ed === null) return
-    scheduleRecalc() /* fixed 定位: 视口坐标随滚动重算 */
+    display?.invalidatePosition()
+    scheduleRecalc()
   }
 
   function onWindowResize() {
     if (destroyed) return
+    display?.invalidatePosition()
     scheduleRecalc()
   }
 
@@ -1402,6 +1389,9 @@ function mountGhostLayer() {
     document.addEventListener('scroll', onDocumentScrollCapture, true)
     window.addEventListener('resize', onWindowResize, false)
     window.addEventListener(NS + ':dicts', onWindowDicts, false)
+    window.addEventListener(NS + ':display', recalcSoon)
+    window.visualViewport?.addEventListener('resize', onWindowResize)
+    window.visualViewport?.addEventListener('scroll', onWindowResize)
 
     try {
       mutationObserver = new MutationObserver(() => { scheduleRescan() })
@@ -1413,6 +1403,7 @@ function mountGhostLayer() {
       if (typeof ResizeObserver === 'function') {
         resizeObserver = new ResizeObserver(() => {
           if (destroyed) return
+          display?.invalidatePosition()
           scheduleRecalc()
         })
       }
@@ -1458,6 +1449,9 @@ function mountGhostLayer() {
     document.removeEventListener('scroll', onDocumentScrollCapture, true)
     window.removeEventListener('resize', onWindowResize, false)
     window.removeEventListener(NS + ':dicts', onWindowDicts, false)
+    window.removeEventListener(NS + ':display', recalcSoon)
+    window.visualViewport?.removeEventListener('resize', onWindowResize)
+    window.visualViewport?.removeEventListener('scroll', onWindowResize)
     if (mutationObserver !== null) { try { mutationObserver.disconnect() } catch (e) { void e } mutationObserver = null }
     if (recalcTimer) { clearTimeout(recalcTimer); recalcTimer = 0 }
     if (rescanTimer) { clearTimeout(rescanTimer); rescanTimer = 0 }

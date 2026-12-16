@@ -42,6 +42,8 @@ export const MODULES = [
   'frequent',
   'frequent-card',
   'bridge',
+  'preferences-text',
+  'preferences',
   'settings-card',
   'ghost-display',
   'overlay',
@@ -63,8 +65,9 @@ function engineModule() {
 }
 
 export function build() {
+  const version = JSON.parse(read('package.json')).version
   const parts = [engineModule()]
-  for (const name of MODULES) parts.push(`/* ---- src/client/${name}.js ---- */\n${read(`src/client/${name}.js`).trimEnd()}`)
+  for (const name of MODULES) parts.push(`/* ---- src/client/${name}.js ---- */\n${read(`src/client/${name}.js`).trimEnd().replace('__SVB_VERSION__', version)}`)
 
   /* Guard against a require() naming a module that does not exist: the runtime
      would silently fall through to the host loader and throw at import time. */

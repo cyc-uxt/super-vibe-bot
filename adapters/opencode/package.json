@@ -1,6 +1,6 @@
 {
   "name": "opencode-super-vibe-bot",
-  "version": "0.16.1",
+  "version": "0.17.0",
   "description": "Super Vibe Bot：OpenCode TUI 内联预测 + 设置页，并自动挂载本地词库 MCP server。",
   "type": "module",
   "license": "AGPL-3.0-or-later",

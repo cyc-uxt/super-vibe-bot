@@ -128,6 +128,7 @@ function GhostSettingsCard(props) {
 
   return E('div', { 'data-ghost-settings': '', dir: i18n.dir(), lang: i18n.getLang(), style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
 
+    E(require('preferences').Preferences),
     E('div', { style: sectionTitle }, t('lang.title')),
     E('div', { style: rowStyle },
       E('span', { style: { minWidth: '96px' } }, t('lang.label')),
