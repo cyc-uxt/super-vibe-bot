@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-2ea44f">
+  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -314,11 +314,11 @@ Cible OpenCode 2.1.4 (CLI/TUI) ; les détails et les limites connues sont dans
 | Action | Touche par défaut | Remarques |
 |---|---|---|
 | Accepter la complétion | `Tab` | Accepte le texte fantôme courant ; appuyez à nouveau pour faire défiler les candidats |
-| Fermer / candidat suivant | `Esc` | Masque d'abord le texte fantôme ; passe au candidat suivant quand il y en a plusieurs |
+| Fermer | `Esc` | DSH |
+| candidat suivant | `Shift+Esc` | DSH |
 | Déclencher la prédiction | 400 ms d'inactivité | Ne se déclenche que si le dictionnaire ne trouve rien |
 
-Vous pouvez remapper la touche d'acceptation sur `Ctrl+Space` / `→` / `Ctrl+Enter`, et la touche de fermeture sur
-`Shift+Esc`, dans la page de réglages.
+DSH · `Tab` / `Ctrl+Space` / `→` / `Ctrl+Enter`
 
 ## Structure
 

@@ -4,8 +4,8 @@
  * Diagnostics (last raw output, chunk histogram, error, attempts) are kept here
  * because /health and /predict?debug=1 both read them.
  */
-import { parseCandidates } from './candidates.js'
-import { buildPredictUserPrompt } from './prompts.js'
+import { bestThree } from './candidates.js'
+import { buildPredictUserPrompt, DSH_SYSTEM_PROMPT } from './prompts.js'
 import { pickRoute } from './route-picker.js'
 import { recordMetric } from './metrics.js'
 import { resolveLlm } from './llm.js'
@@ -50,7 +50,7 @@ export async function runPredict(prefix, context, disconnected) {
       let attempt = null
       const attemptStartedAt = Date.now()
       try {
-        attempt = await attemptPredict(llm, route, messages, context, controller)
+        attempt = await attemptPredict(llm, route, messages, context, controller, DSH_SYSTEM_PROMPT)
       } catch (error) {
         attempts.push({ provider: route.provider, model: route.model, error: error instanceof Error ? error.message : String(error) })
         recordMetric({
@@ -83,7 +83,7 @@ export async function runPredict(prefix, context, disconnected) {
     }
     if (controller.signal.aborted || containsSensitive(text)) return { ok: false, error: { code: 'discarded', message: 'Canceled or private result' } }
     recordPrediction({ raw: '', chunkTypes: counts, attempts })
-    const candidates = parseCandidates(text, prefix).slice(0, 3)
+    const candidates = bestThree(text, prefix, context)
     if (candidates.length === 0) return { ok: true, data: { text: '', candidates: [] } }
     return { ok: true, data: { text: candidates[0], candidates } }
   } catch (error) {

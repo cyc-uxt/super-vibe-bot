@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-2ea44f">
+  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -289,10 +289,11 @@ npx -y github:cyc-uxt/super-vibe-bot -- --target dsh --profile <profile 名> --a
 | 操作 | 預設鍵 | 說明 |
 |---|---|---|
 | 接受補全 | `Tab` | 接受目前虛影；再按一次在候選間循環 |
-| 收起 / 換下一條 | `Esc` | 先隱藏；已有多個候選時先換下一條 |
+| 收起 | `Esc` | DSH |
+| 換下一條 | `Shift+Esc` | DSH |
 | 觸發預測 | 停頓 400ms | 詞庫未命中才會請求模型 |
 
-接受鍵可在設定頁改成 `Ctrl+Space` / `→` / `Ctrl+Enter`，取消鍵可改成 `Shift+Esc`。
+接受鍵可在設定頁改成 `Ctrl+Space` / `→` / `Ctrl+Enter`。
 
 ## 結構
 

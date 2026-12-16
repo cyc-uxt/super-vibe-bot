@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="Lizenz: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-2ea44f">
+  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
   <img alt="DSH-Web-GUI-Plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -312,11 +312,11 @@ Ausgelegt auf OpenCode 2.1.4 (CLI/TUI); Details und bekannte Grenzen stehen in
 | Aktion | Standardtaste | Hinweise |
 |---|---|---|
 | Vervollständigung übernehmen | `Tab` | Übernimmt den aktuellen Ghost; erneut drücken, um durch die Kandidaten zu wechseln |
-| Ausblenden / nächster Kandidat | `Esc` | Blendet zuerst den Ghost aus; wechselt zum nächsten Kandidaten, wenn mehrere vorhanden sind |
+| Ausblenden | `Esc` | DSH |
+| nächster Kandidat | `Shift+Esc` | DSH |
 | Vorhersage auslösen | 400 ms Untätigkeit | Wird nur ausgelöst, wenn das Wörterbuch nichts trifft |
 
-In der Einstellungsseite lässt sich die Übernehmen-Taste auf `Ctrl+Space` / `→` / `Ctrl+Enter` und die
-Ausblenden-Taste auf `Shift+Esc` umbelegen.
+DSH · `Tab` / `Ctrl+Space` / `→` / `Ctrl+Enter`
 
 ## Struktur
 

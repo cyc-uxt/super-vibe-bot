@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-2ea44f">
+  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -308,11 +308,11 @@ never sign in or request credentials just for this.
 | 操作 | 既定キー | 備考 |
 |---|---|---|
 | 補完を確定 | `Tab` | 現在のゴーストを確定。もう一度押すと候補を巡回 |
-| 消す／次の候補 | `Esc` | まずゴーストを隠し、複数候補があるときは次へ巡回 |
+| 消す | `Esc` | DSH |
+| 次の候補 | `Shift+Esc` | DSH |
 | 予測をトリガー | 400 ms のアイドル | 辞書が外したときのみ発火 |
 
-設定ページで、確定キーを `Ctrl+Space` / `→` / `Ctrl+Enter` に、消すキーを `Shift+Esc` に
-割り当て直せます。
+DSH · `Tab` / `Ctrl+Space` / `→` / `Ctrl+Enter`
 
 ## 構成
 

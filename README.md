@@ -1,6 +1,6 @@
 # Super Vibe Bot
 
-> **v0.16.0** · On Windows open START.cmd to try the plugin in OpenCode. Start with an empty composer. Tab accepts, Shift+Tab explores alternatives and Esc dismisses. [Guide](docs/CODEX.md) · [Changelog](CHANGELOG.md)
+> **v0.16.1** · In DSH, the bar above the composer shows the current choice. Tab accepts, Shift+Esc advances and Esc dismisses. [Guide](docs/CODEX.md) · [Changelog](CHANGELOG.md)
 
 <p align="center">
   <b>English</b> ·
@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-2ea44f">
+  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -103,7 +103,7 @@ IME is composing.
 
 ### 4. Turn suggestions — after a reply, what to do next
 
-Optional turn suggestions use the conversation and skipped ideas. Tab accepts, Shift+Tab skips and Esc hides.
+Optional turn suggestions use the conversation and skipped ideas. Tab accepts, Shift+Esc skips and Esc hides.
 
 <p align="center"><img src="docs/demo/opinion.png" alt="Turn suggestions: actionable next steps mid-conversation" width="820"></p>
 
@@ -305,12 +305,12 @@ Targeted at OpenCode 2.1.4 (CLI/TUI); details and known limits are in
 
 | Action | Default key | Notes |
 |---|---|---|
-| Accept completion | `Tab` | Accepts the current ghost; press again to cycle candidates |
-| Dismiss / next candidate | `Esc` | Hides the ghost first; cycles to the next candidate when several exist |
+| Accept completion | `Tab` | Insert the selected suggestion into the draft |
+| Dismiss | `Esc` | Hide the suggestion and cancel the current prediction |
+| Next candidate | `Shift+Esc` | Advance the counter, then request a new set after the last model suggestion |
 | Trigger prediction | Varies | See privacy details above |
 
-You can rebind the accept key to `Ctrl+Space` / `→` / `Ctrl+Enter`, and the dismiss key to `Shift+Esc`,
-in the settings page.
+You can rebind the accept key to `Ctrl+Space` / `→` / `Ctrl+Enter`.
 
 ## Structure
 

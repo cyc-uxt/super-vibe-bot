@@ -1,6 +1,6 @@
 # Super Vibe Bot
 
-> **v0.16.0**　双击 START.cmd 在 OpenCode 里试用。空白也能开始。Tab 填入，Shift+Tab 换方向，Esc 收起。[使用说明](docs/CODEX.md) · [版本记录](CHANGELOG.md)
+> **v0.16.1**　DSH 输入框上方显示候选序号。Tab 填入，Shift+Esc 换一条，Esc 收起。[使用说明](docs/CODEX.md) · [版本记录](CHANGELOG.md)
 
 <p align="center">
   <a href="README.md">English</a> ·
@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-2ea44f">
+  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -96,7 +96,7 @@
 
 ### 4. 回合建议：一轮聊完，告诉你下一步做什么
 
-回合建议默认关闭。开启时会依据最近的对话和你的反馈生成候选。Tab 接受，Shift+Tab 换方向，Esc 隐藏。
+回合建议默认关闭。开启时会依据最近的对话和你的反馈生成候选。Tab 接受，Shift+Esc 换方向，Esc 隐藏。
 
 <p align="center"><img src="docs/demo/opinion.png" alt="回合建议：对话中途给出可执行的下一步" width="820"></p>
 
@@ -293,11 +293,12 @@ npx -y github:cyc-uxt/super-vibe-bot -- --target dsh --profile <profile 名> --a
 
 | 操作 | 默认键 | 说明 |
 |---|---|---|
-| 接受补全 | `Tab` | 接受当前虚影；再按一次在候选间循环 |
-| 收起 / 换下一条 | `Esc` | 先隐藏；已有多个候选时先换下一条 |
+| 接受补全 | `Tab` | 把当前灰字填入草稿 |
+| 收起 | `Esc` | 隐藏灰字，取消当前预测 |
+| 换下一条 | `Shift+Esc` | 上方显示当前序号，最后一条之后请求新一组模型候选 |
 | 触发预测 | 按输入情况延迟 | 词库命中后仍可能请求模型，见隐私说明 |
 
-接受键可在设置页改成 `Ctrl+Space` / `→` / `Ctrl+Enter`，取消键可改成 `Shift+Esc`。
+接受键可在设置页改成 `Ctrl+Space` / `→` / `Ctrl+Enter`。预测开始 120 毫秒后显示呼吸提示。每次向模型请求 5 条，去重、排序后最多保留 3 条，数量不足时按实际数量显示。
 
 ## 结构
 

@@ -5,6 +5,8 @@
  *  2. shingle guard: any continuous 6-character overlap with the draft.
  * Preserve questions and uncertainty in the user’s own voice.
  */
+import { freshChoices, rankSuggestions } from '../shared/rank.js'
+import { reusableCandidate } from '../shared/guard.js'
 import { PREDICT_MAX_CHARS } from './constants.js'
 
 /* 复述检测: 模型最常见的失败是"把草稿换个说法重说一遍"。用户要的是下一句,
@@ -88,4 +90,14 @@ export function parseCandidates(raw, prefix) {
     if (out.length >= 5) break
   }
   return out
+}
+
+/** Screen the entire pool before cutting it down, including turn suggestions. */
+export function bestThree(raw, draft, context) {
+  const rows = Array.isArray(context?.transcript)
+    ? context.transcript.filter(row => typeof row?.text === 'string') : []
+  const skipped = Array.isArray(context?.skipped) ? context.skipped : []
+  const pool = freshChoices(parseCandidates(raw, draft), skipped)
+    .filter(text => reusableCandidate(text, draft))
+  return rankSuggestions(pool, draft, rows).slice(0, 3)
 }

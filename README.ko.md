@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-2ea44f">
+  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -303,11 +303,11 @@ OpenCode 2.1.4(CLI/TUI)를 대상으로 하며, 자세한 내용과 알려진 �
 | 동작 | 기본 키 | 비고 |
 |---|---|---|
 | 자동완성 수락 | `Tab` | 현재 고스트를 수락합니다. 다시 누르면 후보를 순환합니다 |
-| 닫기 / 다음 후보 | `Esc` | 먼저 고스트를 숨기고, 후보가 여러 개면 다음 후보로 순환합니다 |
+| 닫기 | `Esc` | DSH |
+| 다음 후보 | `Shift+Esc` | DSH |
 | 예측 트리거 | 400ms 유휴 | 사전에서 놓쳤을 때만 실행됩니다 |
 
-수락 키는 `Ctrl+Space` / `→` / `Ctrl+Enter`로, 닫기 키는 `Shift+Esc`로 설정 페이지에서
-다시 바인딩할 수 있습니다.
+DSH · `Tab` / `Ctrl+Space` / `→` / `Ctrl+Enter`
 
 ## 구조
 

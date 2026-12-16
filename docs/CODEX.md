@@ -1,4 +1,4 @@
-# Super Vibe Bot 0.16.0 · 从空白开始
+# Super Vibe Bot 0.16.1 · 从空白开始
 
 **Windows 试用**　双击项目根目录的 START.cmd。它会在 OpenCode 的输入框里显示建议。需要本机有 Node.js 和已配置可用模型的 OpenCode。验证过的宿主版本为 OpenCode 2.1.4。
 
@@ -22,7 +22,7 @@
 
 ## 其他宿主
 
-DSH 的模型层也支持空白输入、连续补全和换方向。在该目录执行 node scripts/install.mjs --target dsh 可查看安装计划。VS Code 保留本地词库。Codex 等 MCP 客户端可使用 node adapters/mcp/server.mjs 启动本地服务，调用 super_vibe_bot_explore 或在支持 MCP prompts 的客户端中使用 explore。可以不带参数，也可以提供用户原话 idea 和近期感受 reactions。MCP 提供给当前助手的上下文，由当前助手推理或执行，不会替换 Codex 自带的输入框。
+DSH 的模型层也支持空白输入和连续补全。DSH 请按 Shift+Esc 换候选，按 Esc 收起。上方提示栏显示实际条数和当前按键。在该目录执行 node scripts/install.mjs --target dsh 可查看安装计划。VS Code 保留本地词库。Codex 等 MCP 客户端可使用 node adapters/mcp/server.mjs 启动本地服务，调用 super_vibe_bot_explore 或在支持 MCP prompts 的客户端中使用 explore。可以不带参数，也可以提供用户原话 idea 和近期感受 reactions。MCP 提供给当前助手的上下文，由当前助手推理或执行，不会替换 Codex 自带的输入框。
 
 ## 隐私和验证
 

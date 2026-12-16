@@ -1492,7 +1492,6 @@ const KEY_CHOICES = [
 ]
 const DISMISS_CHOICES = [
   { value: 'Escape', labelKey: 'key.esc' },
-  { value: 'Shift+Escape', labelKey: 'key.shiftEsc' },
 ]
 
 function loadKeyConfig() {
@@ -1708,7 +1707,11 @@ GC.define('lang-zh-hans', function () {
     'lang.label': '界面语言',
     'shortcuts.title': '快捷键',
     'shortcuts.accept': '接受补全',
-    'shortcuts.dismiss': '取消/换候选',
+    'status.accept': '采用',
+    'status.next': '换一条',
+    'status.hide': '收起',
+    'status.thinking': '思考中',
+    'shortcuts.dismiss': '收起',
     'shortcuts.hostUnavailable': '宿主快捷键服务不可用, 无法检测冲突',
     'shortcuts.conflict': '被占用: {keys}',
     'shortcuts.noConflict': '未发现冲突',
@@ -1840,7 +1843,11 @@ GC.define('lang-zh-hant', function () {
     'lang.label': '介面語言',
     'shortcuts.title': '快速鍵',
     'shortcuts.accept': '接受補全',
-    'shortcuts.dismiss': '取消／換候選',
+    'status.accept': '採用',
+    'status.next': '換一條',
+    'status.hide': '收起',
+    'status.thinking': '思考中',
+    'shortcuts.dismiss': '收起',
     'shortcuts.hostUnavailable': '宿主快速鍵服務不可用，無法偵測衝突',
     'shortcuts.conflict': '被佔用：{keys}',
     'shortcuts.noConflict': '未發現衝突',
@@ -1972,7 +1979,11 @@ GC.define('lang-en', function () {
     'lang.label': 'Interface language',
     'shortcuts.title': 'Shortcuts',
     'shortcuts.accept': 'Accept completion',
-    'shortcuts.dismiss': 'Dismiss / next candidate',
+    'status.accept': 'Accept',
+    'status.next': 'Next',
+    'status.hide': 'Dismiss',
+    'status.thinking': 'Thinking',
+    'shortcuts.dismiss': 'Dismiss',
     'shortcuts.hostUnavailable': 'Host shortcut service unavailable; conflicts cannot be checked',
     'shortcuts.conflict': 'In use: {keys}',
     'shortcuts.noConflict': 'No conflicts found',
@@ -2104,7 +2115,11 @@ GC.define('lang-ja', function () {
     'lang.label': '表示言語',
     'shortcuts.title': 'ショートカット',
     'shortcuts.accept': '補完を確定',
-    'shortcuts.dismiss': '消す／次の候補',
+    'status.accept': '採用',
+    'status.next': '次の候補',
+    'status.hide': '閉じる',
+    'status.thinking': '考え中',
+    'shortcuts.dismiss': '閉じる',
     'shortcuts.hostUnavailable': 'ホストのショートカットサービスが利用できず、競合を確認できません',
     'shortcuts.conflict': '使用中: {keys}',
     'shortcuts.noConflict': '競合は見つかりません',
@@ -2236,7 +2251,11 @@ GC.define('lang-ko', function () {
     'lang.label': '인터페이스 언어',
     'shortcuts.title': '단축키',
     'shortcuts.accept': '자동완성 수락',
-    'shortcuts.dismiss': '닫기 / 다음 후보',
+    'status.accept': '적용',
+    'status.next': '다음',
+    'status.hide': '닫기',
+    'status.thinking': '생각 중',
+    'shortcuts.dismiss': '닫기',
     'shortcuts.hostUnavailable': '호스트 단축키 서비스를 사용할 수 없어 충돌을 확인할 수 없습니다',
     'shortcuts.conflict': '사용 중: {keys}',
     'shortcuts.noConflict': '충돌 없음',
@@ -2368,7 +2387,11 @@ GC.define('lang-fr', function () {
     'lang.label': "Langue de l'interface",
     'shortcuts.title': 'Raccourcis',
     'shortcuts.accept': 'Accepter la complétion',
-    'shortcuts.dismiss': 'Fermer / candidat suivant',
+    'status.accept': 'Accepter',
+    'status.next': 'Suivant',
+    'status.hide': 'Masquer',
+    'status.thinking': 'Réflexion',
+    'shortcuts.dismiss': 'Masquer',
     'shortcuts.hostUnavailable': "Service de raccourcis de l'hôte indisponible ; impossible de vérifier les conflits",
     'shortcuts.conflict': 'Déjà utilisé : {keys}',
     'shortcuts.noConflict': 'Aucun conflit',
@@ -2500,7 +2523,11 @@ GC.define('lang-de', function () {
     'lang.label': 'Oberflächensprache',
     'shortcuts.title': 'Tastenkürzel',
     'shortcuts.accept': 'Vervollständigung übernehmen',
-    'shortcuts.dismiss': 'Schließen / nächster Vorschlag',
+    'status.accept': 'Annehmen',
+    'status.next': 'Weiter',
+    'status.hide': 'Verwerfen',
+    'status.thinking': 'Denke nach',
+    'shortcuts.dismiss': 'Verwerfen',
     'shortcuts.hostUnavailable': 'Host-Kürzeldienst nicht verfügbar; Konflikte können nicht geprüft werden',
     'shortcuts.conflict': 'Belegt: {keys}',
     'shortcuts.noConflict': 'Keine Konflikte',
@@ -2632,7 +2659,11 @@ GC.define('lang-tr', function () {
     'lang.label': 'Arayüz dili',
     'shortcuts.title': 'Kısayollar',
     'shortcuts.accept': 'Tamamlamayı kabul et',
-    'shortcuts.dismiss': 'Kapat / sonraki aday',
+    'status.accept': 'Kabul',
+    'status.next': 'Sonraki',
+    'status.hide': 'Kapat',
+    'status.thinking': 'Düşünüyor',
+    'shortcuts.dismiss': 'Kapat',
     'shortcuts.hostUnavailable': 'Ana makine kısayol hizmeti kullanılamıyor; çakışmalar denetlenemiyor',
     'shortcuts.conflict': 'Kullanımda: {keys}',
     'shortcuts.noConflict': 'Çakışma yok',
@@ -2764,7 +2795,11 @@ GC.define('lang-fa', function () {
     'lang.label': 'زبان رابط کاربری',
     'shortcuts.title': 'میانبرها',
     'shortcuts.accept': 'پذیرش تکمیل',
-    'shortcuts.dismiss': 'بستن / گزینه بعدی',
+    'status.accept': 'پذیرش',
+    'status.next': 'بعدی',
+    'status.hide': 'بستن',
+    'status.thinking': 'در حال فکر',
+    'shortcuts.dismiss': 'بستن',
     'shortcuts.hostUnavailable': 'سرویس میانبر میزبان در دسترس نیست؛ تضادها بررسی نمی‌شوند',
     'shortcuts.conflict': 'در حال استفاده: {keys}',
     'shortcuts.noConflict': 'تضادی یافت نشد',
@@ -2896,7 +2931,11 @@ GC.define('lang-es', function () {
     'lang.label': 'Idioma de la interfaz',
     'shortcuts.title': 'Atajos',
     'shortcuts.accept': 'Aceptar finalización',
-    'shortcuts.dismiss': 'Cerrar / siguiente candidato',
+    'status.accept': 'Aceptar',
+    'status.next': 'Siguiente',
+    'status.hide': 'Ocultar',
+    'status.thinking': 'Pensando',
+    'shortcuts.dismiss': 'Ocultar',
     'shortcuts.hostUnavailable': 'Servicio de atajos del host no disponible; no se pueden comprobar conflictos',
     'shortcuts.conflict': 'En uso: {keys}',
     'shortcuts.noConflict': 'No se han encontrado conflictos',
@@ -3758,7 +3797,7 @@ GC.define("settings-card", function (require) {
   const {
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
     layerOn, saveLayerConfig, describeKeys, loadRouteConfig, saveRouteConfig,
-    LAYER_DEFS, KEY_CHOICES, DISMISS_CHOICES, saveKeyConfig,
+    LAYER_DEFS, KEY_CHOICES, saveKeyConfig,
   } = config
   const { saveCustomEntries, parseImportText } = dictionary
 function GhostSettingsCard(props) {
@@ -3897,11 +3936,8 @@ function GhostSettingsCard(props) {
     ),
     E('div', { style: rowStyle },
       E('span', { style: { minWidth: '96px' } }, t('shortcuts.dismiss')),
-      E('select', {
-        style: selectStyle,
-        value: config.currentKeyConfig().dismiss,
-        onChange: (ev) => { saveKeyConfig(Object.assign({}, config.currentKeyConfig(), { dismiss: ev.target.value })); force((n) => n + 1) },
-      }, DISMISS_CHOICES.map((choice) => E('option', { key: choice.value, value: choice.value }, t(choice.labelKey)))),
+      E('kbd', null, t('key.esc')),
+      E('span', { style: muted }, 'Shift+Esc · ' + t('status.next')),
       dismissInfo === null
         ? E('span', { style: muted }, '—')
         : (dismissInfo.conflicts.length > 0
@@ -3970,7 +4006,7 @@ function GhostSettingsCard(props) {
       E('input', { type: 'checkbox', checked: config.guideOn(),
         onChange: ev => { config.setGuide(ev.target.checked); force(n => n + 1) } }),
       ' 复用当前对话的常用表达 · Local recall'),
-    E('div', { style: muted }, '不必先想好做什么。点进空白输入框，看见喜欢的建议按 Tab，Shift+Tab 换方向，Esc 收起。回车由你发送。'),
+    E('div', { style: muted }, '不必先想好做什么。点进空白输入框，看见喜欢的建议按 Tab，Shift+Esc 换方向，Esc 收起。回车由你发送。'),
     E('div', { style: muted }, '关闭模型整句预测可只用本地补全。模型开启时，未发出的草稿和最近对话也可能发送给模型服务。'),
     layerStats.guide && E('div', { style: muted }, '本轮复用 · 展示 ' + layerStats.guide.shown + ' 次，采用 ' + layerStats.guide.accepted + ' 次'),
     LAYER_DEFS.map((def) => {
@@ -4187,6 +4223,178 @@ function GhostSettingsCard(props) {
   return { GhostSettingsCard }
 })
 
+/* ---- src/client/ghost-display.js ---- */
+GC.define('ghost-display', function (require) {
+  'use strict'
+  const { GHOST_MAX_CHARS, GHOST_COLOR_LOCAL, GHOST_COLOR_LLM, GHOST_COLOR_SUGGEST } = require('constants')
+  const { currentKeyConfig } = require('config')
+  const { t, dir } = require('i18n')
+
+function createDisplay(ed) {
+  let ghostEl = null
+  createGhost()
+  function createGhost() {
+    ghostEl = document.createElement('span')
+    ghostEl.setAttribute('data-ghost-inline', '')
+    ghostEl.setAttribute('aria-hidden', 'true')
+    ghostEl.style.position = 'fixed'
+    ghostEl.style.pointerEvents = 'none'
+    ghostEl.style.zIndex = '30' /* 低于宿主弹层: 菜单/弹窗永远盖住虚影 */
+    ghostEl.style.whiteSpace = 'pre'
+    ghostEl.style.overflow = 'hidden'
+    ghostEl.style.display = 'none'
+    ghostEl.style.color = 'var(--dsw-alias-fg-muted, rgba(128,128,128,.55))'
+    ghostEl.style.opacity = '0.85'
+    document.body.appendChild(ghostEl)
+  }
+
+  function paintInline(rect, insertText, tier) {
+    if (ghostEl === null) return
+    if (rect === null || rect === undefined) { hideDisplay(); return }
+    try {
+      const cs = window.getComputedStyle(ed, null)
+      const items = ['fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'letterSpacing', 'wordSpacing']
+      for (const item of items) ghostEl.style[item] = cs[item]
+      const lineH = Number.isFinite(parseFloat(cs.lineHeight)) ? cs.lineHeight : (rect.height || 20) + 'px'
+      ghostEl.style.lineHeight = lineH
+      const shown = insertText.length > GHOST_MAX_CHARS ? insertText.slice(0, GHOST_MAX_CHARS) + '…' : insertText
+      ghostEl.textContent = shown
+      ghostEl.style.color = tier === 'llm' ? GHOST_COLOR_LLM : (tier === 'suggest' ? GHOST_COLOR_SUGGEST : GHOST_COLOR_LOCAL)
+      ghostEl.setAttribute('data-ghost-tier', tier === 'pending' ? 'pending' : 'text')
+
+      /* 夹在输入框内容区内: 行尾剩余空间不足就折到下一行行首,
+         再不行就上移/裁剪 —— 否则整句会铺到卡片外面去。 */
+      const edRect = ed.getBoundingClientRect()
+      const padLeft = parseFloat(cs.paddingLeft) || 0
+      const padRight = parseFloat(cs.paddingRight) || 0
+      const padBottom = parseFloat(cs.paddingBottom) || 0
+      const contentLeft = edRect.left + padLeft
+      const contentRight = edRect.right - padRight
+      const contentBottom = edRect.bottom - padBottom
+      const linePx = parseFloat(lineH) || rect.height || 18
+      let left = rect.left
+      let top = rect.top
+      const MIN_ROOM = 48
+      if (left > contentRight - MIN_ROOM) {
+        left = contentLeft
+        top = rect.top + linePx
+      }
+      if (top + linePx > contentBottom) top = Math.max(edRect.top, contentBottom - linePx)
+      if (left < contentLeft) left = contentLeft
+      const maxWidth = Math.max(40, contentRight - left)
+      ghostEl.style.left = left + 'px'
+      ghostEl.style.top = top + 'px'
+      ghostEl.style.maxWidth = maxWidth + 'px'
+      ghostEl.style.display = 'block'
+      setGhostActive(true) /* 虚影优先于 placeholder */
+    } catch (error) {
+      void error
+      hideDisplay()
+    }
+  }
+
+    function setGhostActive(on) {
+    const card = ed !== null ? ed.closest('[data-composer-card]') : null
+    if (card === null) return
+    try {
+      if (on === true) card.setAttribute('data-ghost-active', '1')
+      else card.removeAttribute('data-ghost-active')
+    } catch (error) {
+      void error
+    }
+  }
+
+  // A sibling of the ghost, never a child of the host's contenteditable.
+  const bar = document.createElement('div')
+  bar.setAttribute('data-svb-status', '')
+  bar.setAttribute('aria-hidden', 'true')
+  const add = (tag, name) => {
+    const node = document.createElement(tag)
+    node.className = 'svb-' + name
+    bar.appendChild(node)
+    return node
+  }
+  const marker = add('span', 'marker')
+  marker.textContent = '▸'
+  const preview = add('span', 'preview')
+  const dots = add('span', 'dots')
+  dots.textContent = '···'
+  const counter = add('span', 'counter')
+  const buttons = ['accept','next','hide'].map(name => {
+    const group = add('span', 'binding')
+    const key = document.createElement('kbd')
+    const label = document.createElement('span')
+    group.append(key, label)
+    return {group,key,label,name}
+  })
+  const css = document.createElement('style')
+  css.textContent = `
+    [data-ghost-active="1"] [data-composer-placeholder]{visibility:hidden !important}
+    @keyframes svb-breathe{0%,100%{opacity:.25}50%{opacity:1}}
+    [data-ghost-inline][data-ghost-tier="pending"],[data-svb-status] .svb-dots{
+      animation:svb-breathe 1s ease-in-out infinite;font-weight:700;letter-spacing:2px}
+    [data-svb-status]{position:fixed;z-index:30;pointer-events:none;box-sizing:border-box;
+      display:none;align-items:center;gap:9px;padding:5px 10px;border-radius:9px;
+      font:12px/18px system-ui,sans-serif;white-space:nowrap;overflow:hidden;
+      color:var(--dsw-alias-fg-muted,#657185);background:var(--dsw-alias-bg-surface,Canvas);
+      border:1px solid color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 2px 10px #0001}
+    [data-svb-status] .svb-marker,[data-svb-status] .svb-counter{color:var(--dsw-alias-fg-info,#548edc);font-weight:650}
+    [data-svb-status][data-waiting] .svb-preview{flex:0 1 auto}
+    [data-svb-status][data-waiting] .svb-dots{margin-inline-end:auto}
+    [data-svb-status] .svb-counter{font-variant-numeric:tabular-nums;direction:ltr}
+    [data-svb-status] .svb-preview{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--dsw-alias-fg,CanvasText)}
+    [data-svb-status] kbd{font:inherit;font-weight:550;padding:1px 4px;margin-inline-end:4px;border-radius:4px;
+      background:color-mix(in srgb,currentColor 9%,transparent);direction:ltr;unicode-bidi:isolate}
+    [data-svb-status][data-compact] .svb-binding span{display:none}
+    [data-svb-status][data-small]{gap:4px;padding-inline:4px;font-size:11px}
+    [data-svb-status][data-small] .svb-marker{display:none}
+    @media (prefers-color-scheme:dark){[data-svb-status]{color-scheme:dark;color:var(--dsw-alias-fg-muted,#b1bdce)}}
+    @media (prefers-reduced-motion:reduce){[data-ghost-inline][data-ghost-tier="pending"],[data-svb-status] .svb-dots{animation:none}}`
+  document.head.appendChild(css)
+  document.body.appendChild(bar)
+
+  function status(text, index, count, canNext, busy) {
+    const card = ed.closest('[data-composer-card]') || ed
+    const box = card.getBoundingClientRect()
+    const left = Math.max(4, box.left)
+    const width = Math.min(box.right, window.innerWidth - 4) - left
+    if (width < 140 || box.top < 37 || box.top >= window.innerHeight) {
+      bar.style.display = 'none'
+      return
+    }
+    bar.dir = dir()
+    preview.textContent = text || t('status.thinking')
+    counter.textContent = count ? (index + 1) + '/' + count : ''
+    counter.hidden = !count
+    dots.hidden = !busy
+    const bindings = [currentKeyConfig().accept, 'Shift+Esc', 'Esc']
+    buttons.forEach(({group, key, label, name}, i) => {
+      group.hidden = i === 0 ? !count : i === 1 && !canNext
+      key.textContent = bindings[i]
+      label.textContent = t('status.' + name)
+    })
+    bar.toggleAttribute('data-waiting', !count)
+    bar.toggleAttribute('data-compact', width < 480)
+    bar.toggleAttribute('data-small', width < 320)
+    Object.assign(bar.style, {display:'flex', left:left+'px', width:width+'px', top:(box.top - 6)+'px', transform:'translateY(-100%)'})
+  }
+
+  function hideDisplay() {
+    ghostEl.style.display = bar.style.display = 'none'
+    setGhostActive(false)
+  }
+  function destroyDisplay() {
+    hideDisplay()
+    ghostEl.remove()
+    css.remove()
+    bar.remove()
+  }
+  return {ghostEl, paintInline, status, hideDisplay, destroyDisplay}
+
+}
+  return { createDisplay }
+})
+
 /* ---- src/client/overlay.js ---- */
 GC.define("overlay", function (require) {
   'use strict'
@@ -4194,8 +4402,8 @@ GC.define("overlay", function (require) {
   const E = React.createElement
   const { useRef, useEffect } = React
   const {
-    NS, API_BASE, RECALC_DEBOUNCE_MS, RESCAN_THROTTLE_MS, GHOST_MAX_CHARS, PREDICT_IDLE_MS,
-    PREDICT_MIN_PREFIX, PREDICT_CACHE_MAX, GHOST_COLOR_LOCAL, GHOST_COLOR_LLM, GHOST_COLOR_SUGGEST,
+    NS, API_BASE, RECALC_DEBOUNCE_MS, RESCAN_THROTTLE_MS, PREDICT_IDLE_MS,
+    PREDICT_MIN_PREFIX, PREDICT_CACHE_MAX,
   } = require('constants')
   const engine = require('engine')
   const { complete, locateToken, applyQuality } = engine
@@ -4237,13 +4445,18 @@ function mountGhostLayer() {
   /* ---- per-mount state ---- */
   let ed = null                  /* the attached composer editor (contenteditable) */
   let ghostEl = null             /* position:fixed pale suggestion span */
+  let display = null
+  let localIndex = 0
+  let busyTimer = 0
+  let waitingFor = ''
+  let thinking = false
   let composing = false          /* compositionstart ~ compositionend */
   let blurred = true
   let suppressEscape = false     /* set by Esc, cleared on typing */
   let inAccept = false           /* true while our own execCommand input fires */
   let recalcTimer = 0
   let rescanTimer = 0
-  /* 回合结束后的三条建议: 以虚影呈现, Tab 接受 / Esc 切换 */
+  /* 回合结束后的三条建议: 以虚影呈现, Tab 接受 / Shift+Esc 切换 */
   let turnSuggestions = []
   let turnSuggestIndex = 0
   let turnGhostAt = -1
@@ -4259,7 +4472,6 @@ function mountGhostLayer() {
   let lastHints = []             /* 词库命中 -> 作为约束喂给模型 */
   let newlinePending = false     /* Shift+Enter 之后: 在新光标处重新起预测 */
   let predictPending = false     /* 模型请求在途: 显示"思考中"指示 */
-  let predictStartedAt = 0
   let llmCand = null             /* 模型预测候选: { text, at } — 词库未命中时的第二梯队 */
   let predictTimer = 0
   let predictSeq = 0
@@ -4274,6 +4486,7 @@ function mountGhostLayer() {
     if (now === session) return
     session = now
     feedback.reset()
+    localIndex = 0
     stores.resetSession()
     cancelPredict()
     clearTurnSuggestions()
@@ -4409,68 +4622,7 @@ function mountGhostLayer() {
 
   /* ---- ghost element ---- */
 
-  function createGhost() {
-    ghostEl = document.createElement('span')
-    ghostEl.setAttribute('data-ghost-inline', '')
-    ghostEl.setAttribute('aria-hidden', 'true')
-    ghostEl.style.position = 'fixed'
-    ghostEl.style.pointerEvents = 'none'
-    ghostEl.style.zIndex = '30' /* 低于宿主弹层: 菜单/弹窗永远盖住虚影 */
-    ghostEl.style.whiteSpace = 'pre'
-    ghostEl.style.overflow = 'hidden'
-    ghostEl.style.display = 'none'
-    ghostEl.style.color = 'var(--dsw-alias-fg-muted, rgba(128,128,128,.55))'
-    ghostEl.style.opacity = '0.85'
-    document.body.appendChild(ghostEl)
-  }
-
-  function positionGhost(rect, insertText, tier) {
-    if (ghostEl === null) return
-    if (rect === null || rect === undefined) { hideNow(); return }
-    try {
-      const cs = window.getComputedStyle(ed, null)
-      const items = ['fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'letterSpacing', 'wordSpacing']
-      for (const item of items) ghostEl.style[item] = cs[item]
-      const lineH = Number.isFinite(parseFloat(cs.lineHeight)) ? cs.lineHeight : (rect.height || 20) + 'px'
-      ghostEl.style.lineHeight = lineH
-      const shown = insertText.length > GHOST_MAX_CHARS ? insertText.slice(0, GHOST_MAX_CHARS) + '…' : insertText
-      ghostEl.textContent = shown
-      ghostEl.style.color = tier === 'llm' ? GHOST_COLOR_LLM : (tier === 'suggest' ? GHOST_COLOR_SUGGEST : GHOST_COLOR_LOCAL)
-      ghostEl.setAttribute('data-ghost-tier', tier === 'pending' ? 'pending' : 'text')
-
-      /* 夹在输入框内容区内: 行尾剩余空间不足就折到下一行行首,
-         再不行就上移/裁剪 —— 否则整句会铺到卡片外面去。 */
-      const edRect = ed.getBoundingClientRect()
-      const padLeft = parseFloat(cs.paddingLeft) || 0
-      const padRight = parseFloat(cs.paddingRight) || 0
-      const padBottom = parseFloat(cs.paddingBottom) || 0
-      const contentLeft = edRect.left + padLeft
-      const contentRight = edRect.right - padRight
-      const contentBottom = edRect.bottom - padBottom
-      const linePx = parseFloat(lineH) || rect.height || 18
-      let left = rect.left
-      let top = rect.top
-      const MIN_ROOM = 48
-      if (left > contentRight - MIN_ROOM) {
-        left = contentLeft
-        top = rect.top + linePx
-      }
-      if (top + linePx > contentBottom) top = Math.max(edRect.top, contentBottom - linePx)
-      if (left < contentLeft) left = contentLeft
-      const maxWidth = Math.max(40, contentRight - left)
-      ghostEl.style.left = left + 'px'
-      ghostEl.style.top = top + 'px'
-      ghostEl.style.maxWidth = maxWidth + 'px'
-      ghostEl.style.display = 'block'
-      ensureGhostStyle()
-      setGhostActive(true) /* 虚影优先于 placeholder */
-    } catch (error) {
-      void error
-      hideNow()
-    }
-  }
-
-    /* "输入框为空"的判定: placeholder 已被排除, 这里再把零宽字符与空白视作空。 */
+  /* "输入框为空"的判定: placeholder 已被排除, 这里再把零宽字符与空白视作空。 */
   function isEffectivelyEmpty(text) {
     return String(text === undefined || text === null ? '' : text).replace(/[\u200B-\u200D\uFEFF]/g, '').trim() === ''
   }
@@ -4511,38 +4663,6 @@ function mountGhostLayer() {
     }
   }
 
-  /* placeholder 与虚影共用同一位置: 虚影可见时藏起 placeholder, 消失后恢复。
-     用注入样式 + 卡片属性开关实现, 不改宿主 DOM 结构。 */
-  let ghostStyleEl = null
-
-  function ensureGhostStyle() {
-    if (ghostStyleEl !== null) return
-    try {
-      ghostStyleEl = document.createElement('style')
-      ghostStyleEl.setAttribute('data-ghost-style', '')
-      ghostStyleEl.textContent = [
-        '[data-ghost-active="1"] [data-composer-placeholder]{visibility:hidden !important;}',
-        '@keyframes ghost-thinking-pulse{0%,100%{opacity:.25}50%{opacity:.8}}',
-        '[data-ghost-inline=""][data-ghost-tier="pending"]{animation:ghost-thinking-pulse 1s ease-in-out infinite;}',
-      ].join('\n')
-      document.head.appendChild(ghostStyleEl)
-    } catch (error) {
-      void error
-      ghostStyleEl = null
-    }
-  }
-
-  function setGhostActive(on) {
-    const card = ed !== null ? ed.closest('[data-composer-card]') : null
-    if (card === null) return
-    try {
-      if (on === true) card.setAttribute('data-ghost-active', '1')
-      else card.removeAttribute('data-ghost-active')
-    } catch (error) {
-      void error
-    }
-  }
-
   /* 宿主交互层是否占用输入框区域(斜杠菜单/命令弹窗/审批/对话框)。
      只要存在可见的 listbox/dialog/menu(排除自身节点), 虚影让位。 */
   function hostOverlayBusy() {
@@ -4563,7 +4683,59 @@ function mountGhostLayer() {
 
   /* ---- model prediction tier (词库未命中时的异步第二梯队) ---- */
 
+  function updateStatus() {
+    if (!display || ghostEl.style.display === 'none') return
+    if (ghostEl.getAttribute('data-ghost-tier') === 'pending') {
+      display.status('', 0, 0, false, true)
+      return
+    }
+    const turn = turnGhostAt >= 0 && !guide
+    const model = !guide && !turn && llmCand?.at === lastCaretOffset
+    const index = guide ? 0 : turn ? turnSuggestIndex : model ? llmCand.index : localIndex
+    const count = guide ? 1 : turn ? turnSuggestions.length : model ? llmCand.list.length : lastCands.length
+    const canRefresh = readModelEnabled() && (turn ? layerOn('suggest') : (guide || model) && layerOn('llm'))
+    display.status(ghostEl.textContent, index, count, count > 1 || canRefresh, thinking)
+  }
+
+  function positionGhost(rect, text, tier) {
+    display?.paintInline(rect, text, tier)
+    updateStatus()
+  }
+
+  function drawWaiting() {
+    if (!thinking || !ed?.isConnected || !display || suppressEscape || editorComposing() ||
+        hostOverlayBusy() || conversationRunning() || session !== currentSessionId() ||
+        !readEnabled() || !readModelEnabled() || (blurred && waitingFor === 'predict')) return
+    if (waitingFor === 'predict' && livePrefixText() !== pendingPrefix) return
+    if (waitingFor === 'suggest' && !isEffectivelyEmpty(editorFullText())) return
+    if (ghostEl.style.display !== 'none' && ghostEl.getAttribute('data-ghost-tier') === 'text') {
+      updateStatus()
+      return
+    }
+    positionGhost(liveCaretRect(lastCaretOffset) || editorStartRect(), '···', 'pending')
+  }
+
+  // Painting the timeout directly avoids starting a second request via recalcNow.
+  function stopWaiting(kind) {
+    if (kind !== waitingFor) return
+    clearTimeout(busyTimer)
+    waitingFor = ''
+    thinking = false
+    if (ghostEl?.getAttribute('data-ghost-tier') === 'pending') hideNow()
+    else updateStatus()
+  }
+
+  function startWaiting(kind) {
+    if (waitingFor) stopWaiting(waitingFor)
+    waitingFor = kind
+    busyTimer = setTimeout(() => {
+      thinking = true
+      drawWaiting()
+    }, 120)
+  }
+
   function cancelPredict() {
+    stopWaiting('predict')
     if (predictTimer) { clearTimeout(predictTimer); predictTimer = 0 }
     predictPending = false
     predictSeq += 1 /* 在途结果作废 */
@@ -4615,8 +4787,7 @@ function mountGhostLayer() {
     if (incoming.length === 0) return
     const first = incoming[0]
     /* 词库已并入预测: 模型结果直接接管, 不再和词库候选比长短 */
-    const provisional = lastCands.length > 0 ? lastCands[0].insert : null
-    if (provisional !== null && provisional === first) return /* 与当前虚影相同, 无需重绘 */
+    guide = null
     if (blurred || !readEnabled() || editorComposing()) return
     llmCand = {
       list: incoming.slice(0, 3),
@@ -4630,7 +4801,7 @@ function mountGhostLayer() {
     positionGhost(rect, first, 'llm')
   }
 
-  /* Shift+Tab skips this idea. The next generation sees the skipped directions. */
+  /* Shift+Esc skips this idea. The next generation sees the skipped directions. */
   function cycleLlmCandidate() {
     if (llmCand === null) return false
     const list = llmCand.list
@@ -4717,11 +4888,7 @@ function mountGhostLayer() {
     if (now.startsWith(base) !== true) return '' /* 删字/移动光标: 放弃 */
     const typed = now.slice(base.length)
     if (typed === '') return null
-    const remaining = []
-    for (const item of llmCand.list) {
-      if (typeof item !== 'string' || item.startsWith(typed) !== true) return ''
-      remaining.push(item.slice(typed.length))
-    }
+    const remaining = llmCand.list.filter(item => item.startsWith(typed)).map(item => item.slice(typed.length)).filter(Boolean)
     const first = remaining[0]
     if (first === undefined || first === '') return '' /* 已经全部打完 */
     llmCand = { list: remaining, index: 0, at: lastCaretOffset, base: now }
@@ -4737,8 +4904,9 @@ function mountGhostLayer() {
     } else if (prefix.length < PREDICT_MIN_PREFIX) return
     /* 命令层场景词库必然独占, 不浪费模型调用 */
     if (/\/[\w]*$/.test(prefix)) return
+    if (predictPending && pendingPrefix === livePrefixText()) return
     if (predictTimer) { clearTimeout(predictTimer); predictTimer = 0 }
-    if (predictAbort !== null) { try { predictAbort.abort() } catch (error) { void error } predictAbort = null }
+    if (predictAbort !== null) { stopWaiting('predict'); predictPending = false; try { predictAbort.abort() } catch (error) { void error } predictAbort = null }
     const seq = ++predictSeq
     predictTimer = setTimeout(() => {
       predictTimer = 0
@@ -4751,7 +4919,6 @@ function mountGhostLayer() {
 
   function firePredict(prefix, at, seq) {
     predictPending = true
-    predictStartedAt = Date.now()
     pendingPrefix = livePrefixText() === null ? prefix : livePrefixText()
     /* 缓存键带上下文指纹: 同样的 draft 但对话推进了, 不能复用旧预测 */
     const transcript = harvestTranscript()
@@ -4772,6 +4939,7 @@ function mountGhostLayer() {
     if (cached !== undefined) predictPending = false
     if (cached !== undefined) { applyLlmResult(at, seq, cached); return }
     try {
+      startWaiting('predict')
       predictAbort = new AbortController()
       const controller = predictAbort
       fetch(API_BASE + '/predict', {
@@ -4790,7 +4958,7 @@ function mountGhostLayer() {
         if (controller !== predictAbort || seq !== predictSeq || destroyed) return
         predictAbort = null
         predictPending = false
-        if (ghostEl?.getAttribute('data-ghost-tier') === 'pending') hideNow()
+        stopWaiting('predict')
         if (currentSessionId() !== requestContext.sessionId || JSON.stringify(routeForRequest()) !== JSON.stringify(requestContext.route) ||
             JSON.stringify(harvestTranscript()) !== JSON.stringify(transcript) || !readModelEnabled()) return
         if (body === null || typeof body !== 'object' || body.ok !== true) return
@@ -4808,13 +4976,12 @@ function mountGhostLayer() {
         diagState.lastCandidates = payload.candidates.length
         diagState.lastError = ''
         console.debug('[super-vibe-bot] predict ok', JSON.stringify({ transcript: diagState.lastTranscriptCount, chars: diagState.lastTranscriptChars, cands: payload.candidates.length }))
-        predictPending = false
         applyLlmResult(at, seq, payload)
         if (destroyed === false) recalcSoon()
       }).catch((error) => {
         if (seq !== predictSeq || predictAbort !== controller) return
         predictPending = false
-        if (ghostEl?.getAttribute('data-ghost-tier') === 'pending') hideNow()
+        stopWaiting('predict')
         if (predictAbort === controller) predictAbort = null
         if (error !== null && typeof error === 'object' && error.name === 'AbortError') return
         /* 静默降级: 模型层失败只影响第二梯队, 词库层不受影响 */
@@ -4822,6 +4989,7 @@ function mountGhostLayer() {
     } catch (error) {
       void error
       predictPending = false
+      stopWaiting('predict')
       predictAbort = null
     }
   }
@@ -4874,8 +5042,7 @@ function mountGhostLayer() {
   }
 
   function hideNow() {
-    if (ghostEl !== null) ghostEl.style.display = 'none'
-    setGhostActive(false) /* 虚影隐藏 -> placeholder 恢复 */
+    display?.hideDisplay()
   }
 
   /* ---- recalculation ---- */
@@ -4919,14 +5086,15 @@ function mountGhostLayer() {
     const rect = ghostAnchorRect(range) /* 行尾锚点, 不压原文 */
     const draft = modelTextSlice(model, 0, at)
     if (engine.sensitiveText(editorFullText())) { cancelPredict(); llmCand = null; lastCands = []; round = null; hideNow(); return }
-    if (config.guideOn() && (at === model.total || isEffectivelyEmpty(modelTextSlice(model, at, model.total))) && !conversationRunning()) {
+    if (llmCand?.at !== at && !round && config.guideOn() && (at === model.total || isEffectivelyEmpty(modelTextSlice(model, at, model.total))) && !conversationRunning()) {
       const rows = harvestTranscript()
       const hint = engine.relatedDraft(draft, rows) || engine.recallDraft(draft, rows)
       if (hint && !engine.containsSensitive(rows) && feedback.filter([hint.text]).length && !engine.sensitiveText(draft + hint.text)) {
-        cancelPredict(); round = null; llmCand = null; lastCands = []; turnGhostAt = -1
+        llmCand = null; lastCands = []; turnGhostAt = -1
         guide = hint
         if (lastShown !== hint.text) { markShown(hint.type, 'guide'); lastShown = hint.text }
         positionGhost(rect || editorStartRect(), hint.text, 'suggest')
+        schedulePredict(draft, at, 250)
         return
       }
     }
@@ -4938,7 +5106,7 @@ function mountGhostLayer() {
         /* 接受后又来了链式预测: 它已经显示在同一光标处, 不能被清掉,
            否则下一次 Tab 就无处可接受(会落到宿主默认处理)。 */
         const freshLlm = llmCand !== null && llmCand.at === at ? currentLlmText() : null
-        if (freshLlm === null) { llmCand = null; hideNow() }
+        if (freshLlm === null) { llmCand = null; hideNow(); drawWaiting() }
         return
       }
       round = null
@@ -4957,11 +5125,12 @@ function mountGhostLayer() {
        时保留方向层的 weight 1, 接受过 personal stats 的条目跨层冒泡 */
     const cands = complete(customCandidates().concat(sessionDirectionEntries()).concat(applyQuality(getIndex(), stores.acceptedMap())), before, before.length)
       .filter((cand) => layerOn(cand.layer) !== false)
-    lastCands = cands
+    if (cands[localIndex]?.insert !== lastCands[localIndex]?.insert) localIndex = 0
+    lastCands = cands.slice(0, 3)
     if (cands.length === 0) {
       hideNow()
       lastHints = [] /* 空输入: 没有词库约束 */
-      /* 回合结束后的三条建议: 空输入框时以虚影呈现, Tab 接受 / Esc 切换 */
+      /* 回合结束后的三条建议: 空输入框时以虚影呈现, Tab 接受 / Shift+Esc 切换 */
       if (layerOn('suggest') === true && isEffectivelyEmpty(before) && !conversationRunning()) {
         const turnText = currentTurnText()
         if (turnText !== null) {
@@ -4974,12 +5143,12 @@ function mountGhostLayer() {
       const kept = llmCand !== null && llmCand.at === at ? currentLlmText() : null
       if (kept !== null) {
         /* 已有模型预测且光标未动: 保留显示, 不重发请求 */
-        positionGhost(rect, kept, 'llm')
+        positionGhost(rect || (at === 0 ? editorStartRect() : null), kept, 'llm')
         return
       }
       /* 2) 模型请求在途且暂时没有内容: 给一个"还在思考"的脉冲指示 */
-      if (predictPending === true && Date.now() - predictStartedAt > 120) {
-        positionGhost(rect, '···', 'pending')
+      if ((predictPending && pendingPrefix === livePrefixText()) || waitingFor === 'suggest') {
+        drawWaiting()
         return
       }
       llmCand = null
@@ -5003,12 +5172,13 @@ function mountGhostLayer() {
     llmCand = null
     /* 词库命中先即时显示(与模型层同一档颜色: 用户看到的就是"预测"),
        随后模型带着这些候选作为约束给出整句并接管虚影 */
-    positionGhost(rect, cands[0].insert, 'llm')
+    const local = lastCands[localIndex] || lastCands[0]
+    positionGhost(rect, local.insert, 'llm')
     const shownToken = locateToken(before, before.length)
     const tokenText = shownToken === null ? '' : before.slice(shownToken.start)
-    if (shownToken !== null) markShown(tokenText + cands[0].insert, cands[0].layer)
+    if (shownToken !== null) markShown(tokenText + local.insert, local.layer)
     lastHints = cands.slice(0, 3).map((entry) => tokenText + entry.insert)
-    schedulePredict(before, at, 250) /* 短停顿即请求模型, 词库候选作为正向约束 */
+    if (!localIndex) schedulePredict(before, at, 250) /* 短停顿即请求模型, 词库候选作为正向约束 */
   }
 
   function scheduleRecalc() {
@@ -5047,7 +5217,8 @@ function mountGhostLayer() {
     detach()
     ed = nextEd
     blurred = true
-    createGhost()
+    display = require('ghost-display').createDisplay(ed)
+    ghostEl = display.ghostEl
     edHandlers = {
       input: onEdInput,
       keydown: onEdKeydown,
@@ -5085,7 +5256,8 @@ function mountGhostLayer() {
       try { current.removeEventListener('blur', handlers.blur, false) } catch (e) { void e }
       try { current.removeEventListener('focus', handlers.focus, false) } catch (e) { void e }
     }
-    setGhostActive(false) /* 先恢复 placeholder, 再断开 editor(此时 ed 仍可定位卡片) */
+    display?.destroyDisplay()
+    display = null
     edHandlers = null
     if (resizeObserver !== null) {
       try { resizeObserver.disconnect() } catch (e) { void e }
@@ -5096,7 +5268,6 @@ function mountGhostLayer() {
     clearTurnSuggestions()
     refs.suggestManual = null
     refs.dumpState = null
-    if (ghostEl !== null && ghostEl.parentNode !== null) ghostEl.parentNode.removeChild(ghostEl)
     ghostEl = null
     round = null
     lastCands = []
@@ -5108,6 +5279,7 @@ function mountGhostLayer() {
 
   function onEdInput() {
     if (inAccept) return /* 我们自己的 insertText 不清轮次 */
+    localIndex = 0
     if (newlinePending === true) {
       newlinePending = false
       clearTurnSuggestions()
@@ -5125,6 +5297,7 @@ function mountGhostLayer() {
   }
 
   function onEdKeyup(ev) {
+    if (ev?.key === 'Tab' && ev.shiftKey) return
     if (ev !== undefined && ev !== null && typeof ev.key === 'string' && (ev.key === 'Escape' || ev.key === 'Shift' || ev.key === 'Meta' || ev.key === 'Control' || ev.key === 'Alt')) return
     recalcSoon()
   }
@@ -5311,27 +5484,38 @@ function mountGhostLayer() {
     /* Enter / Shift+Enter 都可能是换行(不同版本绑定不同): 一律打标记。
        若它是"发送", 文本会被清空, 重锚定同样安全。 */
     if (ev.key === 'Enter') newlinePending = true
-    if (ev.key === 'Tab' && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey &&
-        !hostOverlayBusy() && readEnabled() && !blurred && ghostEl?.style.display !== 'none') {
+    if (ev.key === 'Tab' && ev.shiftKey) return
+    if (ev.key === 'Escape' && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey &&
+        !hostOverlayBusy() && readEnabled() && !blurred && ghostEl && ghostEl.style.display !== 'none' && ghostEl.getAttribute('data-ghost-tier') === 'text') {
+      if (!guide && turnGhostAt < 0 && !llmCand && lastCands.length > 1) {
+        ev.preventDefault(); ev.stopPropagation()
+        cancelPredict()
+        localIndex = (localIndex + 1) % lastCands.length
+        positionGhost(liveCaretRect(lastCaretOffset), lastCands[localIndex].insert, 'llm')
+        return
+      }
       const skipped = guide?.text || (turnGhostAt >= 0 ? currentTurnText() : currentLlmText())
-      if (!skipped) return
+      if (!skipped || (turnGhostAt < 0 && !llmCand && !layerOn('llm'))) return
       ev.preventDefault()
       ev.stopPropagation()
       feedback.skip(skipped)
       if (turnGhostAt >= 0 ? cycleTurnSuggestion() : cycleLlmCandidate()) return
       guide = null; round = null; llmCand = null
+      const wasTurn = turnGhostAt >= 0
       clearTurnSuggestions()
       cancelPredict()
       hideNow()
-      if (readModelEnabled() && layerOn('llm')) {
+      if (wasTurn && layerOn('suggest') && readModelEnabled()) {
+        lastSuggestKey = ''
+        fireSuggest()
+      } else if (readModelEnabled() && layerOn('llm')) {
         const model = buildTextModel(ed)
         schedulePredict(modelTextSlice(model, 0, lastCaretOffset), lastCaretOffset, 40, true)
       }
       return
     }
     if (keyMatches(ev, currentKeyConfig().dismiss)) {
-      recalcSoon()
-      if (predictTimer || predictPending || (ghostEl !== null && ghostEl.style.display !== 'none')) {
+      if (predictTimer || predictPending || waitingFor || (ghostEl !== null && ghostEl.style.display !== 'none')) {
         cancelPredict()
         clearTurnSuggestions()
         guide = null
@@ -5384,7 +5568,7 @@ function mountGhostLayer() {
       if (lastCands.length > 0 && lastCaretOffset >= 0) {
         ev.preventDefault()
         ev.stopPropagation()
-        acceptAt(model, lastCands, 0, lastCaretOffset, lastCaretOffset, null)
+        acceptAt(model, lastCands, localIndex, lastCaretOffset, lastCaretOffset, null)
         return
       }
       return /* 屏幕上没有任何可接受内容: Tab 放行给宿主 */
@@ -5401,7 +5585,7 @@ function mountGhostLayer() {
         const visibleLlm = llmCand !== null && llmCand.at === lastCaretOffset ? currentLlmText() : null
         const llmReady = visibleLlm !== null
         const llmLonger = llmReady /* 统一档: 模型结果优先 */
-        if (lastCands.length !== 0 && !llmLonger) acceptAt(model, lastCands, 0, lastCaretOffset, lastCaretOffset, prior)
+        if (lastCands.length !== 0 && !llmLonger) acceptAt(model, lastCands, localIndex, lastCaretOffset, lastCaretOffset, prior)
         else if (llmReady) acceptLlmCand(model)
       }
       return
@@ -5488,6 +5672,8 @@ function mountGhostLayer() {
   }
 
   function clearTurnSuggestions() {
+    if (waitingFor === 'suggest') lastSuggestKey = ''
+    stopWaiting('suggest')
     suggestSeq++
     turnSuggestions = []
     turnSuggestIndex = 0
@@ -5551,6 +5737,7 @@ function mountGhostLayer() {
     const releaseKey = () => { if (lastSuggestKey === key && seq === suggestSeq) lastSuggestKey = '' }
     console.debug('[super-vibe-bot] suggest request', JSON.stringify({ transcript: transcript.length }))
     try {
+      startWaiting('suggest')
       fetch(API_BASE + '/suggest', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -5567,7 +5754,9 @@ function mountGhostLayer() {
         if (!resp.ok) throw new Error('HTTP ' + resp.status)
         return resp.json()
       }).then((body) => {
-        if (seq !== suggestSeq || destroyed || !readModelEnabled() || key !== engine.predictionKey(currentSessionId(), [routeForRequest(), harvestTranscript()])) return
+        if (seq !== suggestSeq || destroyed) return
+        stopWaiting('suggest')
+        if (!readModelEnabled() || key !== engine.predictionKey(currentSessionId(), [routeForRequest(), harvestTranscript()])) return
         if (!body?.ok) { releaseKey(); return }
         const data = body.data !== null && typeof body.data === 'object' ? body.data : {}
         const list = Array.isArray(data.suggestions)
@@ -5582,12 +5771,16 @@ function mountGhostLayer() {
         turnSuggestIndex = 0
         recalcSoon() /* 直接以虚影显示, 不做 chip */
       }).catch((error) => {
+        if (seq !== suggestSeq || destroyed) return
+        stopWaiting('suggest')
         releaseKey()
         suggestDiag.lastOk = false
         suggestDiag.lastError = error instanceof Error ? error.message : String(error)
         console.debug('[super-vibe-bot] suggest failed', suggestDiag.lastError)
       })
     } catch (error) {
+      stopWaiting('suggest')
+      releaseKey()
       void error
     }
   }

@@ -11,7 +11,6 @@ const KEY_CHOICES = [
 ]
 const DISMISS_CHOICES = [
   { value: 'Escape', labelKey: 'key.esc' },
-  { value: 'Shift+Escape', labelKey: 'key.shiftEsc' },
 ]
 
 function loadKeyConfig() {

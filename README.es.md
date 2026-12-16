@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-2ea44f">
+  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -308,11 +308,11 @@ Dirigido a OpenCode 2.1.4 (CLI/TUI); los detalles y límites conocidos están en
 | Acción | Tecla predeterminada | Notas |
 |---|---|---|
 | Aceptar finalización | `Tab` | Acepta el fantasma actual; pulsa de nuevo para pasar a los siguientes candidatos |
-| Cerrar / siguiente candidato | `Esc` | Primero oculta el fantasma; pasa al siguiente candidato cuando hay varios |
+| Cerrar | `Esc` | DSH |
+| siguiente candidato | `Shift+Esc` | DSH |
 | Lanzar la predicción | 400 ms de inactividad | Solo se activa cuando el diccionario no acierta |
 
-Puedes reasignar la tecla de aceptar a `Ctrl+Space` / `→` / `Ctrl+Enter`, y la de cerrar a `Shift+Esc`,
-en la página de ajustes.
+DSH · `Tab` / `Ctrl+Space` / `→` / `Ctrl+Enter`
 
 ## Estructura
 

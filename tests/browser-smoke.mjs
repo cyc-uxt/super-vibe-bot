@@ -13,6 +13,8 @@ try{
  await page.setContent('<div data-chat-flow></div><div data-cm-context-bridge="A"></div><div data-composer-card style="width:880px;margin:150px 25px"><div data-composer-input contenteditable="true" style="border:1px solid gray;min-height:90px"></div></div>')
  await page.evaluate(()=>{
  window.__ModuleLoader__={load(entry){window.bundle=entry}}
+ localStorage.setItem('super-vibe-bot.lang.v1','zh-Hans')
+ localStorage.setItem('super-vibe-bot.keys.v1', JSON.stringify({dismiss:'Shift+Escape'}))
  window.calls=[]
  window.fetch=async(url,opts)=>{
    calls.push({url,opts})
@@ -36,9 +38,9 @@ try{
  await ed.click()
  const ghost=page.locator('[data-ghost-tier="text"]:visible')
  await ghost.filter({hasText:'星星'}).waitFor()
- await page.keyboard.press('Shift+Tab')
+ await page.keyboard.press('Shift+Escape')
  await ghost.filter({hasText:'风声'}).waitFor()
- await page.keyboard.press('Shift+Tab')
+ await page.keyboard.press('Shift+Escape')
  await ghost.filter({hasText:'琴弦'}).waitFor()
  assert.equal((await ed.innerText()).trim(),'')
  await page.keyboard.press('Tab')
@@ -70,5 +72,83 @@ try{
  assert.ok(await page.evaluate(()=>calls.some(c=>c.url.endsWith('/predict'))))
  assert.equal(await page.locator('[data-ghost-tier="pending"]:visible').count(),0)
  assert.equal(errors.length,0)
+ // No selectionchange, typing or mouse activity while the request is outstanding.
+ await page.evaluate(()=>{
+   window.fetch=async(url,opts)=>{
+     if(!url.endsWith('/predict'))return {ok:true,json:async()=>({ok:true,data:{}})}
+     calls.push({url,opts})
+     await new Promise(resolve=>{window.finishPrediction=resolve})
+     const candidates=['换一套颜色试试看。','先做一个能点的版本。','给我看看不同排版。']
+     return {ok:true,json:async()=>({ok:true,data:{candidates}})}
+   }
+ })
+ await ed.fill('我不太喜欢现在的页面，想让它')
+ const pending=page.locator('[data-ghost-tier="pending"]:visible')
+ const bar=page.locator('[data-svb-status]:visible')
+ const count=bar.locator('.svb-counter')
+ await pending.waitFor()
+ assert.equal(await pending.textContent(),'···')
+ assert.equal(await pending.evaluate(el=>getComputedStyle(el).animationName),'svb-breathe')
+ assert.match(await bar.innerText(),/思考中/)
+ await page.evaluate(()=>finishPrediction())
+ await count.filter({hasText:'1/3'}).waitFor()
+ assert.equal(await pending.count(),0)
+ assert.match(await bar.innerText(),/Shift\+Esc/)
+ assert.doesNotMatch(await bar.innerText(),/Shift\+Tab/)
+ const barBox=await bar.boundingBox(), cardBox=await page.locator('[data-composer-card]').boundingBox()
+ assert.ok(barBox.y+barBox.height <= cardBox.y)
+ assert.equal(await ed.evaluate(el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'Tab',shiftKey:true,bubbles:true,cancelable:true}))),true)
+ assert.equal(await count.innerText(),'1/3')
+ await page.keyboard.press('Shift+Escape')
+ assert.equal(await count.innerText(),'2/3')
+ await page.keyboard.press('Shift+Escape')
+ assert.equal(await count.innerText(),'3/3')
+ const chosen=await ghost.innerText()
+ assert.equal(await bar.locator('.svb-preview').innerText(),chosen)
+ await page.keyboard.press('Tab')
+ assert.ok((await ed.innerText()).includes(chosen))
+ await pending.waitFor()
+ await page.keyboard.press('Escape')
+ await page.evaluate(()=>finishPrediction())
+ await page.waitForTimeout(200)
+ assert.equal(await bar.count(),0)
+ assert.equal(await pending.count(),0)
+ await ed.fill('要切到另一个对话')
+ await pending.waitFor()
+ await page.evaluate(()=>{
+   document.querySelector('[data-cm-context-bridge]').setAttribute('data-cm-context-bridge','C')
+   finishPrediction()
+ })
+ await page.waitForTimeout(180)
+ assert.equal(await bar.count(),0)
+ // The separate post-turn /suggest path also needs a timer and its own numbering.
+ await page.reload()
+ await page.setContent('<div data-chat-flow><div data-chat-flow-kind="user">试试看</div><div data-chat-flow-kind="assistant">已经完成。</div></div><div data-cm-context-bridge="new"></div><div data-composer-card style="width:340px;margin:100px 20px"><div data-composer-input contenteditable="true" style="min-height:60px"></div></div>')
+ await page.evaluate(()=>{
+   localStorage.setItem('super-vibe-bot.layers.v1',JSON.stringify({suggest:true}))
+   window.__ModuleLoader__={load(entry){window.bundle=entry}}
+   window.fetch=async url=>{
+     if(!url.endsWith('/suggest'))return {ok:true,json:async()=>({ok:true,data:{}})}
+     await new Promise(resolve=>{window.finishTurn=resolve})
+     return {ok:true,json:async()=>({ok:true,data:{suggestions:['换一种颜色。','保留第一版。','让我听听效果。']}})}
+   }
+ })
+ await page.addScriptTag({content:fs.readFileSync(new URL('src/client.js',app),'utf8')})
+ await page.evaluate(()=>{
+   const react={useRef:()=>({current:null}),useEffect:fn=>fn(),createElement:()=>({})}
+   const slots={inject(k,f){f()},register(o,comp){if(o.id==='ghost-text')comp()}}
+   bundle.factory(()=>react).apply({inject(keys,f){f({get:()=>slots,effect:fn=>fn()})}})
+ })
+ await ed.click()
+ await pending.waitFor({timeout:5600})
+ await page.evaluate(()=>finishTurn())
+ await count.filter({hasText:'1/3'}).waitFor()
+ assert.ok(await bar.evaluate(el=>el.scrollWidth<=el.clientWidth))
+ await page.keyboard.press('Shift+Escape')
+ assert.equal(await count.innerText(),'2/3')
+ await page.keyboard.press('Tab')
+ assert.equal((await ed.innerText()).trim(),'保留第一版。')
+ await bar.waitFor({state:'hidden'})
+ assert.deepEqual(errors,[])
  console.log('DSH BUNDLE PASS')
 }finally{await browser.close()}

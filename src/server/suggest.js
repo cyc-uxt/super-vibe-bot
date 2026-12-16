@@ -4,7 +4,7 @@
  * policy, the single-flight lock and the candidates cleaner with predict.
  */
 import { buildSuggestUserPrompt, SUGGEST_SYSTEM_PROMPT } from './prompts.js'
-import { parseCandidates } from './candidates.js'
+import { bestThree } from './candidates.js'
 import { attemptPredict } from './predict-attempt.js'
 import { buildAttemptRoutes, isBadRoute, markBadRoute, routeFromContext } from './predict-route.js'
 import { pickRoute } from './route-picker.js'
@@ -52,7 +52,7 @@ export async function runSuggest(context, disconnected) {
       markBadRoute(route)
     }
     if (controller.signal.aborted || containsSensitive(text)) return { ok: false, error: { code: 'discarded', message: 'Canceled or private result' } }
-    const suggestions = parseCandidates(text, '').slice(0, 3)
+    const suggestions = bestThree(text, '', context)
     return { ok: true, data: { suggestions } }
   } catch (error) {
     return { ok: false, error: { code: 'suggest-failed', message: error instanceof Error ? error.message : String(error) } }

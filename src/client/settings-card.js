@@ -15,7 +15,7 @@ GC.define("settings-card", function (require) {
   const {
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
     layerOn, saveLayerConfig, describeKeys, loadRouteConfig, saveRouteConfig,
-    LAYER_DEFS, KEY_CHOICES, DISMISS_CHOICES, saveKeyConfig,
+    LAYER_DEFS, KEY_CHOICES, saveKeyConfig,
   } = config
   const { saveCustomEntries, parseImportText } = dictionary
 function GhostSettingsCard(props) {
@@ -154,11 +154,8 @@ function GhostSettingsCard(props) {
     ),
     E('div', { style: rowStyle },
       E('span', { style: { minWidth: '96px' } }, t('shortcuts.dismiss')),
-      E('select', {
-        style: selectStyle,
-        value: config.currentKeyConfig().dismiss,
-        onChange: (ev) => { saveKeyConfig(Object.assign({}, config.currentKeyConfig(), { dismiss: ev.target.value })); force((n) => n + 1) },
-      }, DISMISS_CHOICES.map((choice) => E('option', { key: choice.value, value: choice.value }, t(choice.labelKey)))),
+      E('kbd', null, t('key.esc')),
+      E('span', { style: muted }, 'Shift+Esc · ' + t('status.next')),
       dismissInfo === null
         ? E('span', { style: muted }, '—')
         : (dismissInfo.conflicts.length > 0
@@ -227,7 +224,7 @@ function GhostSettingsCard(props) {
       E('input', { type: 'checkbox', checked: config.guideOn(),
         onChange: ev => { config.setGuide(ev.target.checked); force(n => n + 1) } }),
       ' 复用当前对话的常用表达 · Local recall'),
-    E('div', { style: muted }, '不必先想好做什么。点进空白输入框，看见喜欢的建议按 Tab，Shift+Tab 换方向，Esc 收起。回车由你发送。'),
+    E('div', { style: muted }, '不必先想好做什么。点进空白输入框，看见喜欢的建议按 Tab，Shift+Esc 换方向，Esc 收起。回车由你发送。'),
     E('div', { style: muted }, '关闭模型整句预测可只用本地补全。模型开启时，未发出的草稿和最近对话也可能发送给模型服务。'),
     layerStats.guide && E('div', { style: muted }, '本轮复用 · 展示 ' + layerStats.guide.shown + ' 次，采用 ' + layerStats.guide.accepted + ' 次'),
     LAYER_DEFS.map((def) => {

@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-2ea44f">
+  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -307,11 +307,11 @@ never sign in or request credentials just for this.
 | کار | کلید پیش‌فرض | توضیح |
 |---|---|---|
 | پذیرش تکمیل | `Tab` | شبح کنونی را می‌پذیرد؛ برای چرخش بین گزینه‌ها دوباره بزنید |
-| بستن / گزینه بعدی | `Esc` | ابتدا شبح را پنهان می‌کند؛ وقتی چند گزینه وجود دارد به گزینه بعدی می‌چرخد |
+| بستن | `Esc` | DSH |
+| گزینه بعدی | `Shift+Esc` | DSH |
 | راه‌اندازی پیش‌بینی | ۴۰۰ میلی‌ثانیه بی‌کاری | فقط وقتی رخ می‌دهد که واژه‌نامه چیزی پیدا نکند |
 
-می‌توانید کلید پذیرش را به `Ctrl+Space` / `→` / `Ctrl+Enter`، و کلید بستن را به `Shift+Esc`،
-در صفحه تنظیمات تغییر دهید.
+DSH · `Tab` / `Ctrl+Space` / `→` / `Ctrl+Enter`
 
 ## ساختار
 

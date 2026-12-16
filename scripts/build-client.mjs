@@ -43,6 +43,7 @@ export const MODULES = [
   'frequent-card',
   'bridge',
   'settings-card',
+  'ghost-display',
   'overlay',
   'entry',
 ]

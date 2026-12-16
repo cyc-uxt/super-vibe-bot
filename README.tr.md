@@ -15,7 +15,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-2ea44f">
+  <img alt="version 0.16.1" src="https://img.shields.io/badge/version-0.16.1-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -308,11 +308,11 @@ Hedef OpenCode 2.1.4 (CLI/TUI); ayrıntılar ve bilinen sınırlar
 | Eylem | Varsayılan tuş | Notlar |
 |---|---|---|
 | Tamamlamayı kabul et | `Tab` | Geçerli hayaleti kabul eder; adaylar arasında geçiş için tekrar basın |
-| Kapat / sonraki aday | `Esc` | Önce hayaleti gizler; birden çok aday varsa sonrakine geçer |
+| Kapat | `Esc` | DSH |
+| sonraki aday | `Shift+Esc` | DSH |
 | Tahmini tetikle | 400 ms boşta | Yalnızca sözlük eşleşme bulamadığında çalışır |
 
-Kabul tuşunu `Ctrl+Space` / `→` / `Ctrl+Enter`, kapatma tuşunu da `Shift+Esc` olarak ayarlar
-sayfasından yeniden bağlayabilirsiniz.
+DSH · `Tab` / `Ctrl+Space` / `→` / `Ctrl+Enter`
 
 ## Yapı
 
