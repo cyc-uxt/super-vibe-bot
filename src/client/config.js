@@ -209,6 +209,8 @@ function describeKeys(shortcuts, spec) {
   }
 
   return {
+    guideOn: () => { try { return localStorage.getItem('super-vibe-bot:guide') !== '0' } catch { return true } },
+    setGuide: on => { try { localStorage.setItem('super-vibe-bot:guide', on ? '1' : '0') } catch {} },
     KEY_CHOICES, DISMISS_CHOICES, LAYER_DEFS, currentKeyConfig, getLayerConfig,
     getShortcutsRef, setShortcutsRef, saveKeyConfig, layerOn, saveLayerConfig,
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,

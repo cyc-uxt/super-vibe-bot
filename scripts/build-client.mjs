@@ -55,7 +55,7 @@ const exportNamesOf = (source) => [...source.matchAll(/^export\s+(?:async\s+)?(?
 
 /** Turn the ESM engine into one inline GC module (same source, no drift). */
 function engineModule() {
-  const source = read('src/shared/engine.js')
+  const source = ['engine', 'guard', 'rank'].map(id => read('src/shared/' + id + '.js')).join('\n')
   const names = exportNamesOf(source)
   const body = source.replace(/^export\s+/gm, '')
   return `/* ---- shared verbatim: src/shared/engine.js ---- */\nGC.define('engine', function (require) {\n  'use strict'\n${body}\n\n  return { ${names.join(', ')} }\n})`

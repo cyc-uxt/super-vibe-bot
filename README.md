@@ -1,5 +1,7 @@
 # Super Vibe Bot
 
+> **v0.16.0** · On Windows open START.cmd to try the plugin in OpenCode. Start with an empty composer. Tab accepts, Shift+Tab explores alternatives and Esc dismisses. [Guide](docs/CODEX.md) · [Changelog](CHANGELOG.md)
+
 <p align="center">
   <b>English</b> ·
   <a href="README.zh.md">简体中文</a> ·
@@ -15,7 +17,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-2ea44f">
+  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -101,9 +103,7 @@ IME is composing.
 
 ### 4. Turn suggestions — after a reply, what to do next
 
-When the composer is empty right after a turn ends, the plugin offers three **user-voice** next steps
-(localize / verify / fix). Tab accepts, Esc cycles. Off by default — it is the most expensive tier and
-not everyone needs it.
+Optional turn suggestions use the conversation and skipped ideas. Tab accepts, Shift+Tab skips and Esc hides.
 
 <p align="center"><img src="docs/demo/opinion.png" alt="Turn suggestions: actionable next steps mid-conversation" width="820"></p>
 
@@ -128,8 +128,8 @@ The screenshot shows the **whole settings card** in English — switch the inter
 
 The DSH overlay is only one front end; the local dictionary pipeline is standalone and reused elsewhere:
 
-- **MCP server** (`adapters/mcp/`): stdio + JSON-RPC with four deterministic tools
-  `super_vibe_bot_complete` / `super_vibe_bot_dicts` / `super_vibe_bot_direction` / `super_vibe_bot_stats` — works with Claude Code,
+- **MCP server** (`adapters/mcp/`): stdio + JSON-RPC with five deterministic tools
+  `super_vibe_bot_complete` / `super_vibe_bot_dicts` / `super_vibe_bot_direction` / `super_vibe_bot_stats` / `super_vibe_bot_explore` — works with Claude Code,
   Codex CLI, OpenCode and any MCP client; no network, no model calls
 - **VS Code extension** (`adapters/vscode/`): an `InlineCompletionItemProvider` with native ghost text
 - **OpenCode plugin** (`adapters/opencode/`): an inline ghost-text TUI adapter (`/super-vibe-bot` settings) plus an MCP server auto-mount; the old `/ghost` command is intentionally removed
@@ -138,15 +138,14 @@ The DSH overlay is only one front end; the local dictionary pipeline is standalo
 
 ## Privacy and security
 
-**One line: the dictionary tier and every adapter are fully local; the model tier goes through the host
-service you already pay for; the plugin stores no keys and has no telemetry.**
+**Local recall works offline. Exploring new ideas uses the host model. DSH and OpenCode TUI enable model calls by default, including for unsent drafts.**
 
 ### Three data boundaries
 
 | Capability | Network | When it happens |
 |---|---|---|
-| Dictionary completion / personal learning / external word lists / adapters | **No network** | Every keystroke or tool call, computed locally |
-| Whole-sentence prediction | Host's `llm` service → your configured model provider | Dictionary miss + ≥400 ms idle; can be disabled |
+| Dictionary completion / personal learning / external word lists / MCP | **No network** | Every keystroke or tool call, computed locally |
+| Whole-sentence prediction | Host's `llm` service → your configured model provider | DSH can trigger after 250 ms on a dictionary hit, 400 ms on a miss or 700 ms on an empty input |
 | Turn suggestions | Same as above | Turn ended, composer empty; **off by default** |
 
 ### What every model request carries (with hard limits)
@@ -157,14 +156,14 @@ service you already pay for; the plugin stores no keys and has no telemetry.**
 | Conversation | Recent user/assistant messages from the page (16 scanned, 8 used) | 240 chars each |
 | Recently sent messages | Fallback when the conversation DOM is unavailable | last 3 × 200 chars |
 | Dictionary hits | Fed to the model as "reference constraints" | max 4 × 80 chars |
-| Work direction | Technical direction inferred from the conversation (may include a one-line "next stop") | one short label |
+| Skipped suggestions | Requests a different direction | Up to six × 120 characters |
 | sessionId | Host session id (required by some providers such as `opencode-go`) | as-is |
 
-**Never sent**: file contents, workspace paths, clipboard, screenshots, other sessions, any API key.
+Drafts and chat history may include sensitive information. Filtering is best effort. Disable model features for sensitive inputs.
 
 ### Adapters and installer
 
-- The MCP server / VS Code extension / OpenCode plugin only use the **local dictionary pipeline**:
+- The MCP server / VS Code extension / OpenCode MCP bridge only use the **local dictionary pipeline**:
   no network, no model calls, no credential access. The MCP server is a stdio process spawned on demand
   by the client (Claude Code / Codex / OpenCode).
 - The installer is dry-run by default and only prints steps; `--apply` copies runtime files and registers
@@ -172,8 +171,7 @@ service you already pay for; the plugin stores no keys and has no telemetry.**
 
 ### Keys and accounts
 
-- The plugin **does not read, store, or forward** any API key or token. There is no `process.env`,
-  no credential access path anywhere in the code.
+- The TUI uses the host model. The optional chatProvider developer API accepts an explicit API key.
 - Model calls are issued by the DSH host's `llm` service with the account and credentials you configured
   in DSH; the credentials live in the host's own storage.
 - No third-party analytics, no stats SDK, no remote configuration.
@@ -309,7 +307,7 @@ Targeted at OpenCode 2.1.4 (CLI/TUI); details and known limits are in
 |---|---|---|
 | Accept completion | `Tab` | Accepts the current ghost; press again to cycle candidates |
 | Dismiss / next candidate | `Esc` | Hides the ghost first; cycles to the next candidate when several exist |
-| Trigger prediction | 400 ms idle | Only fires when the dictionary misses |
+| Trigger prediction | Varies | See privacy details above |
 
 You can rebind the accept key to `Ctrl+Space` / `→` / `Ctrl+Enter`, and the dismiss key to `Shift+Esc`,
 in the settings page.

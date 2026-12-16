@@ -493,8 +493,142 @@ function directionCandidates(directions, tokens, sendCount) {
   return out
 }
 
+/** Best-effort guard, never a guarantee. Drop the request instead of sending a masked secret. */
+function sensitiveText(value) {
+  const text = typeof value === 'string' ? value : ''
+  return /-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:sk-|gh[pousr]_|github_pat_|AKIA|xox[baprs]-)[\w-]{12,}|(?:Bearer|Basic)\s+[\w.+/=-]{8,}|(?:api[_ -]?key|access[_ -]?token|password|passwd|secret|密钥|密码|令牌|authorization|cookie|token)["']?\s*[:=：]\s*\S|(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^/\s]+:[^/\s]+@/i.test(text)
+}
 
-  return { LAYERS, normalizeText, tokenizeForLearning, buildIndex, locateToken, applyQuality, complete, detectDirection, parseExternalWordlist, directionCandidates }
+function containsSensitive(value) {
+  const todo = [value]
+  while (todo.length) {
+    const item = todo.pop()
+    if (sensitiveText(item)) return true
+    if (item && typeof item === 'object') {
+      for (const part of Object.values(item)) todo.push(part)
+    }
+  }
+  return false
+}
+
+// Full key equality avoids hash collisions. Stored only in bounded, memory-only maps.
+function predictionKey(prefix, context) {
+  return JSON.stringify([prefix, context])
+}
+
+function reusableCandidate(value, draft) {
+  const text = String(value ?? '').trim()
+  if (!text || sensitiveText(text) || text.length > 320 || /^(?:作为AI|当然可以|我将为你|Sure[,!]|As an AI)/i.test(text)) return false
+  return !draft.trimEnd().endsWith(text)
+}
+
+/** Local reranker. Scores order candidates; they are not probabilities. */
+function intentTerms(text) {
+  const lowered = String(text ?? '').toLowerCase().slice(-480)
+  const terms = new Set(lowered.match(/[a-z][a-z0-9_+#-]{2,}/g) || [])
+  for (const run of lowered.match(/[\u3400-\u9fff]+/g) || []) {
+    for (let i = 1; i < run.length; i++) terms.add(run.slice(i-1,i+1))
+  }
+  return terms
+}
+
+function commonTerms(a,b) {
+  let n=0
+  for (const word of a) if (b.has(word)) n++
+  return n
+}
+
+function rankSuggestions(items, draft, rows = [], statOf = () => null) {
+  const recent = rows.slice(-6)
+  const terms = intentTerms(draft + ' ' + (recent.at(-1)?.text || ''))
+  const userTerms = intentTerms(recent.filter(row => row.kind === 'user').map(row => row.text).join(' '))
+  const previous = []
+  const result = []
+  for (const raw of new Set(items.slice(0, 12))) {
+    if (typeof raw !== 'string') continue
+    const text = raw.trim()
+    if (!text || text === draft.trim() || recent.some(r => r.kind === 'assistant' && r.text.trim() === text)) continue
+    if (/^(?:已为你|作为一个|作为 AI|我会帮你|下面是|好的[，,]|Here (is|are)|I can help)/i.test(text)) continue
+    const words = intentTerms(text)
+    if (words.size && previous.some(p => 2*commonTerms(p,words)/(p.size+words.size) > 0.87)) continue
+    const stat = statOf(text)
+    const count = Number(stat?.shown) || 0
+    const accepted = Number(stat?.accepted) || 0
+    if (count >= 8 && !accepted) continue
+    const weight = (accepted + 1) / (Math.max(count,accepted) + 2)
+    const score = 2*weight + Math.min(3,commonTerms(terms,words))*0.38 +
+      Math.min(2,commonTerms(userTerms,words))*0.22 - result.length*0.08 - Math.max(0,text.length-70)/150
+    previous.push(words)
+    result.push({text,score})
+  }
+  return result.sort((a,b) => b.score-a.score).map(item => item.text)
+}
+
+/** Contextual recall only on strong similarity and an unambiguous human phrase. */
+function relatedDraft(draft, rows) {
+  const prefix = draft.trimStart()
+  if (prefix.length < 2 || !rows.length || rows.at(-1).kind !== 'assistant') return null
+  const now = intentTerms(rows.at(-1).text)
+  if (now.size < 4) return null
+  const ranked = []
+  for (let i=Math.max(1, rows.length-11); i<rows.length-1; i++) {
+    const prev = rows[i-1], user = rows[i]
+    if (prev.kind !== 'assistant' || user.kind !== 'user' || !user.text.startsWith(prefix)) continue
+    const suffix = user.text.slice(prefix.length)
+    if (!suffix.trim() || suffix.length > 90 || /发布|批准|删除|转账|扣款|授权|同意|deploy|delete|approve/i.test(user.text)) continue
+    const old = intentTerms(prev.text)
+    const similarity = 2*commonTerms(now,old)/(old.size+now.size)
+    if (similarity >= 0.58) ranked.push({text:suffix,similarity})
+  }
+  ranked.sort((a,b) => b.similarity-a.similarity)
+  if (!ranked.length || ranked.some(x => x.text !== ranked[0].text && x.similarity >= ranked[0].similarity-0.1)) return null
+  return {type:'similar',text:ranked[0].text}
+}
+
+/** Retrieve a prior instruction only when the user's prefix is distinctive. */
+function recallDraft(draft, rows) {
+  const prefix = draft.trimStart()
+  if (prefix.length < 4 || prefix.length > 120 || /[。\n]$/.test(prefix)) return null
+  const matches = new Map()
+  for (const row of rows.slice(-12)) {
+    if (row.kind !== 'user' || !row.text.startsWith(prefix)) continue
+    const suffix = row.text.slice(prefix.length)
+    if (!suffix.trim() || suffix.length > 90 || /发布|批准|删除|转账|扣款|授权|同意|deploy|delete|approve/i.test(row.text)) continue
+    matches.set(suffix, (matches.get(suffix) || 0) + 1)
+  }
+  const sorted = [...matches].sort((a,b) => b[1]-a[1])
+  if (!sorted.length || sorted[0][1] === sorted[1]?.[1]) return null
+  if (prefix.length < 7 && sorted[0][1] < 2) return null
+  return { text: sorted[0][0], type:'recall' }
+}
+// Per-composer rejection memory. Selections are distinct from accepted user facts.
+function freshChoices(items, skipped = []) {
+  const key = text => String(text).toLowerCase().replace(/[\s\p{P}\p{S}]/gu,'')
+  const seen = new Set(skipped.map(key))
+  return items.filter(item => {
+    if (typeof item !== 'string') return false
+    const norm = key(item)
+    if (!norm || seen.has(norm)) return false
+    seen.add(norm)
+    return true
+  })
+}
+
+function createFeedback() {
+  let rejected = []
+  return {
+    skip(text) {
+      if (typeof text !== 'string' || !text.trim()) return
+      rejected = rejected.filter(x => x !== text).concat(text.slice(0,120)).slice(-6)
+    },
+    snapshot: () => rejected.slice(),
+    reset() { rejected = [] },
+    filter(items) { return freshChoices(items,rejected) },
+  }
+}
+
+
+  return { LAYERS, normalizeText, tokenizeForLearning, buildIndex, locateToken, applyQuality, complete, detectDirection, parseExternalWordlist, directionCandidates, sensitiveText, containsSensitive, predictionKey, reusableCandidate, rankSuggestions, relatedDraft, recallDraft, freshChoices, createFeedback }
 })
 
 /* ---- src/client/constants.js ---- */
@@ -1156,6 +1290,7 @@ function flushStores() {
 }
 
   return {
+    resetSession: () => { sessionTexts.length = 0; sessionTokens.clear(); sessionSendCount = 0; runtime.markIndexDirty() },
     markShown, markAccepted, learnFromText, flushStores,
     learnedMap, acceptedMap, learnedTexts, acceptedTexts, acceptedStatOf, acceptedLayerTotals,
     adoptPopularity, mergePopularity, mergeLearned, sessionSnapshot,
@@ -1555,6 +1690,8 @@ function describeKeys(shortcuts, spec) {
   }
 
   return {
+    guideOn: () => { try { return localStorage.getItem('super-vibe-bot:guide') !== '0' } catch { return true } },
+    setGuide: on => { try { localStorage.setItem('super-vibe-bot:guide', on ? '1' : '0') } catch {} },
     KEY_CHOICES, DISMISS_CHOICES, LAYER_DEFS, currentKeyConfig, getLayerConfig,
     getShortcutsRef, setShortcutsRef, saveKeyConfig, layerOn, saveLayerConfig,
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
@@ -3829,6 +3966,13 @@ function GhostSettingsCard(props) {
     E('div', { style: { ...muted, minHeight: '16px' } }, testState),
 
     E('div', { style: sectionTitle }, t('layers.title')),
+    E('label', { style: { display: 'block', marginBottom: '6px' } },
+      E('input', { type: 'checkbox', checked: config.guideOn(),
+        onChange: ev => { config.setGuide(ev.target.checked); force(n => n + 1) } }),
+      ' 复用当前对话的常用表达 · Local recall'),
+    E('div', { style: muted }, '不必先想好做什么。点进空白输入框，看见喜欢的建议按 Tab，Shift+Tab 换方向，Esc 收起。回车由你发送。'),
+    E('div', { style: muted }, '关闭模型整句预测可只用本地补全。模型开启时，未发出的草稿和最近对话也可能发送给模型服务。'),
+    layerStats.guide && E('div', { style: muted }, '本轮复用 · 展示 ' + layerStats.guide.shown + ' 次，采用 ' + layerStats.guide.accepted + ' 次'),
     LAYER_DEFS.map((def) => {
       const stat = layerStats[def.key]
       const rate = stat !== undefined && stat.shown > 0 ? Math.round((stat.accepted / stat.shown) * 100) : null
@@ -4120,7 +4264,24 @@ function mountGhostLayer() {
   let predictTimer = 0
   let predictSeq = 0
   let predictAbort = null
-  const predictCache = new Map() /* prefix -> continuation text */
+  const predictCache = new Map()
+  let session = currentSessionId()
+  const feedback = engine.createFeedback()
+  let guide = null
+  let lastShown = ''
+  function checkSession() {
+    const now = currentSessionId()
+    if (now === session) return
+    session = now
+    feedback.reset()
+    stores.resetSession()
+    cancelPredict()
+    clearTurnSuggestions()
+    lastSuggestKey = ''; lastShown = ''; lastHints = []; lastCands = []
+    llmCand = null; round = null; guide = null; suppressEscape = false
+    predictCache.clear()
+    hideNow()
+  }
   let destroyed = false
   let edHandlers = null
   let mutationObserver = null
@@ -4436,14 +4597,14 @@ function mountGhostLayer() {
         /* 请求发出后用户又打了几个字: 若结果仍以这些字开头, 裁掉继续用 */
         lateTrim = liveNow.slice(pendingPrefix.length)
       } else {
-        console.debug('[super-vibe-bot] predict dropped (caret moved)', JSON.stringify({ liveTail: liveNow.slice(-12), reqTail: pendingPrefix.slice(-12) }))
+
         return /* 用户已改动(删字/换行) */
       }
     }
     if (liveNow === null && (lastCaretOffset !== at || lastCaretRange === null)) return
     if (suppressEscape) return /* Esc 之后不主动弹回 */
     let incoming = Array.isArray(data.candidates) && data.candidates.length > 0
-      ? data.candidates.filter((item) => typeof item === 'string' && item.trim() !== '')
+      ? data.candidates.filter((item) => typeof item === 'string' && engine.reusableCandidate(item, pendingPrefix || ''))
       : (typeof data.text === 'string' && data.text.trim() !== '' ? [data.text] : [])
     if (lateTrim !== '') {
       incoming = incoming
@@ -4463,19 +4624,19 @@ function mountGhostLayer() {
       at,
       base: liveNow !== null ? liveNow : (pendingPrefix !== null ? pendingPrefix : ''),
     }
-    const rect = liveCaretRect(at)
+    const rect = liveCaretRect(at) || (at === 0 ? editorStartRect() : null)
     if (rect === null) { hideNow(); return } /* 画不出但候选保留, Tab 仍可接受 */
     markShown(first, 'llm')
     positionGhost(rect, first, 'llm')
   }
 
-  /* Esc 的第二层语义: 模型候选有多个时先换下一个候选, 换完再隐藏 */
+  /* Shift+Tab skips this idea. The next generation sees the skipped directions. */
   function cycleLlmCandidate() {
     if (llmCand === null) return false
     const list = llmCand.list
-    if (!Array.isArray(list) || list.length < 2) return false
-    llmCand.index = (llmCand.index + 1) % list.length
-    const rect = liveCaretRect(llmCand.at)
+    if (!Array.isArray(list) || llmCand.index + 1 >= list.length) return false
+    llmCand.index++
+    const rect = liveCaretRect(llmCand.at) || editorStartRect()
     if (rect === null) return true /* 已切换, 只是暂时画不出 */
     markShown(list[llmCand.index], 'llm')
     positionGhost(rect, list[llmCand.index], 'llm')
@@ -4486,7 +4647,7 @@ function mountGhostLayer() {
   function dumpState() {
     const out = {}
     try {
-      out.innerHTML = ed === null ? '' : String(ed.innerHTML || '').slice(0, 500)
+      if (engine.sensitiveText(editorFullText())) return { privateInput: true }
       const model = ed === null ? null : buildTextModel(ed)
       if (model !== null) {
         out.atoms = model.atoms.slice(0, 40).map((atom) => (
@@ -4569,7 +4730,7 @@ function mountGhostLayer() {
 
   function schedulePredict(prefix, at, delay, allowEmpty) {
     if (layerOn('llm') !== true) return
-    if (!readModelEnabled()) return
+    if (!readModelEnabled() || conversationRunning() || engine.sensitiveText(prefix)) return
     const empty = typeof prefix !== 'string' || isEffectivelyEmpty(prefix)
     if (empty) {
       if (allowEmpty !== true) return
@@ -4581,6 +4742,7 @@ function mountGhostLayer() {
     const seq = ++predictSeq
     predictTimer = setTimeout(() => {
       predictTimer = 0
+      if (session !== currentSessionId() || seq !== predictSeq || !readModelEnabled() || !readEnabled() || editorComposing()) return
       firePredict(prefix, at, seq)
     }, typeof delay === 'number' && delay > 0 ? delay : PREDICT_IDLE_MS)
   }
@@ -4597,9 +4759,17 @@ function mountGhostLayer() {
     diagState.lastPrefixLen = typeof prefix === 'string' ? prefix.length : 0
     diagState.lastTranscriptCount = transcript.length
     diagState.lastTranscriptChars = transcript.reduce((sum, item) => sum + item.text.length, 0)
-    const fingerprint = transcript.map((item) => item.text.length).join(",")
-    const cacheKey = prefix + "#" + transcript.length + ":" + fingerprint
+    const requestContext = {
+      sessionId: currentSessionId(), route: routeForRequest(), skipped: feedback.snapshot(),
+      fallback: readFallbackEnabled() ? 'same-provider' : 'none',
+      hints: lastHints.slice(0,4).map(h => h.slice(0,80)), transcript: transcript.slice(-8).map(row => ({kind:row.kind,text:row.text.slice(0,240)})),
+      recent: session && !transcript.length ? stores.sessionSnapshot().texts.slice(-3) : [],
+      fresh: stores.sessionSnapshot().sendCount <= 0, direction: getDirectionInfo(),
+    }
+    if (engine.containsSensitive([prefix, requestContext, transcript, editorFullText()])) { predictPending = false; return }
+    const cacheKey = engine.predictionKey(prefix.slice(-400), [requestContext,transcript])
     const cached = predictCache.get(cacheKey)
+    if (cached !== undefined) predictPending = false
     if (cached !== undefined) { applyLlmResult(at, seq, cached); return }
     try {
       predictAbort = new AbortController()
@@ -4609,32 +4779,27 @@ function mountGhostLayer() {
         headers: { 'content-type': 'application/json' },
         /* context: 真实对话历史(transcript) + 会话方向 + 新窗口先验 */
         body: JSON.stringify({
-          prefix,
-          context: {
-            sessionId: currentSessionId(),
-            route: routeForRequest(),
-            fallback: readFallbackEnabled() ? 'same-provider' : 'none',
-            hints: lastHints,
-            transcript,
-            recent: stores.sessionSnapshot().texts.slice(-3),
-            fresh: stores.sessionSnapshot().sendCount <= 0,
-            direction: getDirectionInfo(),
-          },
+          prefix: prefix.slice(-400),
+          context: requestContext,
         }),
         signal: controller.signal,
       }).then((resp) => {
         if (!resp.ok) throw new Error('HTTP ' + resp.status)
         return resp.json()
       }).then((body) => {
-        if (predictAbort === controller) predictAbort = null
+        if (controller !== predictAbort || seq !== predictSeq || destroyed) return
+        predictAbort = null
+        predictPending = false
+        if (ghostEl?.getAttribute('data-ghost-tier') === 'pending') hideNow()
+        if (currentSessionId() !== requestContext.sessionId || JSON.stringify(routeForRequest()) !== JSON.stringify(requestContext.route) ||
+            JSON.stringify(harvestTranscript()) !== JSON.stringify(transcript) || !readModelEnabled()) return
         if (body === null || typeof body !== 'object' || body.ok !== true) return
         const data = body.data !== null && typeof body.data === 'object' ? body.data : {}
-        const text = typeof data.text === 'string' ? data.text : ''
-        const candidates = Array.isArray(data.candidates)
-          ? data.candidates.filter((item) => typeof item === 'string' && item.trim() !== '')
-          : []
-        if (candidates.length === 0 && text === '') return
-        const payload = { text, candidates: candidates.length > 0 ? candidates : [text] }
+        const text = engine.reusableCandidate(data.text, prefix) ? data.text : ''
+        const options = Array.isArray(data.candidates) && data.candidates.length ? data.candidates : [text]
+        const candidates = engine.rankSuggestions(feedback.filter(options).filter(item => typeof item === 'string' && engine.reusableCandidate(item, prefix)), prefix, transcript, stores.acceptedStatOf)
+        if (!candidates.length) return
+        const payload = { text: candidates[0], candidates }
         predictCache.set(cacheKey, payload)
         if (predictCache.size > PREDICT_CACHE_MAX) {
           const oldest = predictCache.keys().next().value
@@ -4647,14 +4812,16 @@ function mountGhostLayer() {
         applyLlmResult(at, seq, payload)
         if (destroyed === false) recalcSoon()
       }).catch((error) => {
+        if (seq !== predictSeq || predictAbort !== controller) return
         predictPending = false
-        if (destroyed === false) recalcSoon()
+        if (ghostEl?.getAttribute('data-ghost-tier') === 'pending') hideNow()
         if (predictAbort === controller) predictAbort = null
         if (error !== null && typeof error === 'object' && error.name === 'AbortError') return
         /* 静默降级: 模型层失败只影响第二梯队, 词库层不受影响 */
       })
     } catch (error) {
       void error
+      predictPending = false
       predictAbort = null
     }
   }
@@ -4714,10 +4881,12 @@ function mountGhostLayer() {
   /* ---- recalculation ---- */
 
   function recalcNow() {
+    checkSession()
+    guide = null
     if (destroyed) return
     if (ed === null || ghostEl === null) { scheduleRescan(); return }
     if (!ed.isConnected) { detach(); scheduleRescan(); return }
-    if (editorComposing()) { hideNow(); return }  /* IME 组合期间隐藏虚影 */
+    if (editorComposing()) { cancelPredict(); hideNow(); return }  /* IME 组合期间隐藏虚影 */
     if (hostOverlayBusy()) { hideNow(); return }  /* 宿主菜单/弹窗打开时让位 */
     /* 空输入框 + 有回合建议: 即使输入框没聚焦也展示(这是"邀请下一步") */
     if (layerOn('suggest') === true && readEnabled() && !suppressEscape && !conversationRunning() && isEffectivelyEmpty(editorTextOf())) {
@@ -4748,6 +4917,19 @@ function mountGhostLayer() {
     if (at < 0) { hideNow(); return }
     /* 光标矩形: 空段落可能拿不到, 拿不到只是不画虚影, 预测仍要继续 */
     const rect = ghostAnchorRect(range) /* 行尾锚点, 不压原文 */
+    const draft = modelTextSlice(model, 0, at)
+    if (engine.sensitiveText(editorFullText())) { cancelPredict(); llmCand = null; lastCands = []; round = null; hideNow(); return }
+    if (config.guideOn() && (at === model.total || isEffectivelyEmpty(modelTextSlice(model, at, model.total))) && !conversationRunning()) {
+      const rows = harvestTranscript()
+      const hint = engine.relatedDraft(draft, rows) || engine.recallDraft(draft, rows)
+      if (hint && !engine.containsSensitive(rows) && feedback.filter([hint.text]).length && !engine.sensitiveText(draft + hint.text)) {
+        cancelPredict(); round = null; llmCand = null; lastCands = []; turnGhostAt = -1
+        guide = hint
+        if (lastShown !== hint.text) { markShown(hint.type, 'guide'); lastShown = hint.text }
+        positionGhost(rect || editorStartRect(), hint.text, 'suggest')
+        return
+      }
+    }
     /* TAB 轮次存续: 刚接受过且光标未动 → 保留 round, 本轮不重复显示,
        下一次 TAB 由 round.list 换下一个候选 */
     if (round !== null) {
@@ -4804,8 +4986,9 @@ function mountGhostLayer() {
       /* 空输入框也预测: 用户刚清空/刚聚焦, 预测"接下来会打的第一句话" */
       const emptyDraft = isEffectivelyEmpty(before) && !conversationRunning()
       /* 空输入框且没有暖色建议时才预测开场语; 有建议就让建议唱主角 */
+      if (emptyDraft && layerOn('suggest') && harvestTranscript().length >= 2) return
       if (emptyDraft === false || turnSuggestions.length === 0) {
-        console.debug('[super-vibe-bot] schedule predict', JSON.stringify({ at, len: before.length, tail: before.slice(-8), empty: emptyDraft, hasRect: rect !== null }))
+
         schedulePredict(before, at, emptyDraft ? 700 : PREDICT_IDLE_MS, emptyDraft)
       }
       return
@@ -4951,6 +5134,7 @@ function mountGhostLayer() {
   }
 
   function onCompositionStart() {
+    cancelPredict()
     composing = true   /* IME 组合开始：隐藏虚影 */
     hideNow()
   }
@@ -5127,13 +5311,30 @@ function mountGhostLayer() {
     /* Enter / Shift+Enter 都可能是换行(不同版本绑定不同): 一律打标记。
        若它是"发送", 文本会被清空, 重锚定同样安全。 */
     if (ev.key === 'Enter') newlinePending = true
+    if (ev.key === 'Tab' && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey &&
+        !hostOverlayBusy() && readEnabled() && !blurred && ghostEl?.style.display !== 'none') {
+      const skipped = guide?.text || (turnGhostAt >= 0 ? currentTurnText() : currentLlmText())
+      if (!skipped) return
+      ev.preventDefault()
+      ev.stopPropagation()
+      feedback.skip(skipped)
+      if (turnGhostAt >= 0 ? cycleTurnSuggestion() : cycleLlmCandidate()) return
+      guide = null; round = null; llmCand = null
+      clearTurnSuggestions()
+      cancelPredict()
+      hideNow()
+      if (readModelEnabled() && layerOn('llm')) {
+        const model = buildTextModel(ed)
+        schedulePredict(modelTextSlice(model, 0, lastCaretOffset), lastCaretOffset, 40, true)
+      }
+      return
+    }
     if (keyMatches(ev, currentKeyConfig().dismiss)) {
       recalcSoon()
-      if (ghostEl !== null && ghostEl.style.display !== 'none') {
-        /* 回合建议有多条: Esc = 换下一条 */
-        if (turnGhostAt >= 0 && cycleTurnSuggestion()) { ev.preventDefault(); return }
-        /* 模型候选有多个: Esc = 换下一个; 最后一个之后才隐藏 */
-        if (cycleLlmCandidate()) { ev.preventDefault(); return }
+      if (predictTimer || predictPending || (ghostEl !== null && ghostEl.style.display !== 'none')) {
+        cancelPredict()
+        clearTurnSuggestions()
+        guide = null
         suppressEscape = true
         round = null
         llmCand = null
@@ -5143,19 +5344,24 @@ function mountGhostLayer() {
       return
     }
     if (keyMatches(ev, currentKeyConfig().accept)) {
+      if (!readEnabled() || hostOverlayBusy() || blurred || suppressEscape) return
       recalcNow() /* 同步刷新候选状态 */
       const model = buildTextModel(ed)
+      if (guide && ghostEl && ghostEl.style.display !== 'none') {
+        const chosen = guide
+        ev.preventDefault(); ev.stopPropagation()
+        if (insertReplacing(model, lastCaretOffset, lastCaretOffset, chosen.text)) {
+          markAccepted(chosen.type, 'guide')
+          lastShown = ''; guide = null; hideNow(); recalcSoon()
+        }
+        return
+      }
+      if (engine.sensitiveText(editorFullText())) return
+      if ((ghostEl === null || ghostEl.style.display === 'none') && !roundIntactNow(model)) return
       /* 决策顺序 = 屏幕上正在显示什么。之前先判"轮次存续", 导致接受后
          新出现的预测被跳过、Tab 落到宿主默认处理(焦点被切走)。 */
       const turnTextTab = turnGhostAt >= 0 ? currentTurnText() : null
       const visibleLlmTab = llmCand !== null && llmCand.at === lastCaretOffset ? currentLlmText() : null
-      console.debug('[super-vibe-bot] tab', JSON.stringify({
-        caret: lastCaretOffset,
-        turn: turnTextTab === null ? null : turnTextTab.slice(0, 20),
-        llm: visibleLlmTab === null ? null : visibleLlmTab.slice(0, 20),
-        local: lastCands.length,
-        round: round === null ? null : { index: round.index, len: round.list.length, end: round.end },
-      }))
       if (turnTextTab !== null) {
         ev.preventDefault()
         ev.stopPropagation()
@@ -5224,7 +5430,10 @@ function mountGhostLayer() {
     if (ev.isComposing === true || editorComposing()) return
     if (ev.target !== ed) return
     /* Enter 场景在 keydown 同步读 —— 清空竞态之前 */
+    checkSession()
     const sent = editorFullText()
+    feedback.reset()
+    if (engine.sensitiveText(sent)) return
     learnFromText(sent)
     frequent.observeMessage(sent, dictionary.getBuiltinDicts())
     round = null
@@ -5242,7 +5451,10 @@ function mountGhostLayer() {
       if (sendHit === null || !card.contains(sendHit)) return
     } catch (error) { void error; return }
     /* click/mousedown 场景在捕获阶段读 —— 清空竞态之前 */
+    checkSession()
     const sent = editorFullText()
+    feedback.reset()
+    if (engine.sensitiveText(sent)) return
     learnFromText(sent)
     frequent.observeMessage(sent, dictionary.getBuiltinDicts())
     round = null
@@ -5276,6 +5488,7 @@ function mountGhostLayer() {
   }
 
   function clearTurnSuggestions() {
+    suggestSeq++
     turnSuggestions = []
     turnSuggestIndex = 0
     turnGhostAt = -1
@@ -5308,8 +5521,8 @@ function mountGhostLayer() {
   }
 
   function cycleTurnSuggestion() {
-    if (!Array.isArray(turnSuggestions) || turnSuggestions.length < 2) return false
-    turnSuggestIndex = (turnSuggestIndex + 1) % turnSuggestions.length
+    if (turnSuggestIndex + 1 >= turnSuggestions.length) return false
+    turnSuggestIndex++
     recalcSoon()
     return true
   }
@@ -5323,17 +5536,19 @@ function mountGhostLayer() {
   }
 
   function fireSuggest() {
-    if (layerOn('suggest') !== true) return
+    if (layerOn('suggest') !== true || suppressEscape) return
     if (destroyed || ed === null) return
     if (!readModelEnabled()) return
-    if (conversationRunning()) return
+    if (conversationRunning() || !readEnabled() || !isEffectivelyEmpty(editorFullText())) return
     const transcript = harvestTranscript()
     if (transcript.length < 2) return
-    const key = transcript.map((item) => item.text.length).join(',')
+    if (engine.containsSensitive(transcript)) return
+    const key = engine.predictionKey(currentSessionId(), [routeForRequest(), transcript])
     if (key === lastSuggestKey) return
     lastSuggestKey = key
     suggestDiag.lastRequestAt = Date.now()
     const seq = ++suggestSeq
+    const releaseKey = () => { if (lastSuggestKey === key && seq === suggestSeq) lastSuggestKey = '' }
     console.debug('[super-vibe-bot] suggest request', JSON.stringify({ transcript: transcript.length }))
     try {
       fetch(API_BASE + '/suggest', {
@@ -5341,8 +5556,9 @@ function mountGhostLayer() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           context: {
-            transcript,
+            transcript: transcript.slice(-8).map(row => ({kind:row.kind,text:row.text.slice(0,240)})),
             sessionId: currentSessionId(),
+            skipped: feedback.snapshot(),
             route: routeForRequest(),
             fallback: readFallbackEnabled() ? 'same-provider' : 'none',
           },
@@ -5351,8 +5567,8 @@ function mountGhostLayer() {
         if (!resp.ok) throw new Error('HTTP ' + resp.status)
         return resp.json()
       }).then((body) => {
-        if (seq !== suggestSeq || destroyed) return
-        if (body === null || typeof body !== 'object' || body.ok !== true) return
+        if (seq !== suggestSeq || destroyed || !readModelEnabled() || key !== engine.predictionKey(currentSessionId(), [routeForRequest(), harvestTranscript()])) return
+        if (!body?.ok) { releaseKey(); return }
         const data = body.data !== null && typeof body.data === 'object' ? body.data : {}
         const list = Array.isArray(data.suggestions)
           ? data.suggestions.filter((item) => typeof item === 'string' && item.trim() !== '')
@@ -5361,11 +5577,12 @@ function mountGhostLayer() {
         suggestDiag.lastCount = list.length
         suggestDiag.lastError = ''
         console.debug('[super-vibe-bot] suggest ok', JSON.stringify({ count: list.length }))
-        if (list.length === 0) { clearTurnSuggestions(); return }
-        turnSuggestions = list.slice(0, 3)
+        if (list.length === 0) { releaseKey(); clearTurnSuggestions(); return }
+        turnSuggestions = feedback.filter(list).filter(text => engine.reusableCandidate(text, '')).slice(0, 3)
         turnSuggestIndex = 0
         recalcSoon() /* 直接以虚影显示, 不做 chip */
       }).catch((error) => {
+        releaseKey()
         suggestDiag.lastOk = false
         suggestDiag.lastError = error instanceof Error ? error.message : String(error)
         console.debug('[super-vibe-bot] suggest failed', suggestDiag.lastError)
@@ -5416,16 +5633,22 @@ function mountGhostLayer() {
     let stableSig = ''
     suggestWatch = setInterval(() => {
       if (destroyed) return
+      checkSession()
       const running = conversationRunning()
       const transcript = harvestTranscript()
       if (transcript.length === 0) return
-      const tail = transcript[transcript.length - 1]
-      const sig = String(transcript.length) + ':' + String(tail.text.length)
-      if (running) { lastSig = sig; stableSig = ''; return }
+      const sig = engine.predictionKey(session, transcript)
+      if (running) { clearTurnSuggestions(); cancelPredict(); llmCand = null; hideNow(); lastSig = sig; stableSig = ''; return }
       if (sig !== lastSig) { lastSig = sig; return }
       if (sig !== stableSig) {
         stableSig = sig
-        suggestDiag.lastTrigger = sig
+        suggestDiag.lastTrigger = 'stable'
+        if (isEffectivelyEmpty(editorFullText()) && !blurred) {
+          llmCand = null
+          clearTurnSuggestions()
+          cancelPredict()
+          recalcSoon()
+        }
         scheduleSuggest()
       }
     }, 1200)

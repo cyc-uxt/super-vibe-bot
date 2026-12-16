@@ -1,5 +1,7 @@
 # Super Vibe Bot
 
+> **v0.16.0**　双击 START.cmd 在 OpenCode 里试用。空白也能开始。Tab 填入，Shift+Tab 换方向，Esc 收起。[使用说明](docs/CODEX.md) · [版本记录](CHANGELOG.md)
+
 <p align="center">
   <a href="README.md">English</a> ·
   <b>简体中文</b> ·
@@ -15,7 +17,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.14.0" src="https://img.shields.io/badge/version-0.14.0-2ea44f">
+  <img alt="version 0.16.0" src="https://img.shields.io/badge/version-0.16.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -94,8 +96,7 @@
 
 ### 4. 回合建议：一轮聊完，告诉你下一步做什么
 
-输入框为空、且上一轮对话刚结束时，给出 3 条**用户视角的下一步**（定位 / 验证 / 改法），
-Tab 接受、Esc 切换。默认**关闭**——它最贵，而且不是所有人都需要。
+回合建议默认关闭。开启时会依据最近的对话和你的反馈生成候选。Tab 接受，Shift+Tab 换方向，Esc 隐藏。
 
 <p align="center"><img src="docs/demo/opinion.png" alt="回合建议：对话中途给出可执行的下一步" width="820"></p>
 
@@ -119,8 +120,8 @@ Tab 接受、Esc 切换。默认**关闭**——它最贵，而且不是所有�
 
 DSH 里的虚影只是其中一端；本地词库管线是独立的，其它宿主直接复用：
 
-- **MCP server**（`adapters/mcp/`）：stdio + JSON-RPC，四个确定性工具
-  `super_vibe_bot_complete` / `super_vibe_bot_dicts` / `super_vibe_bot_direction` / `super_vibe_bot_stats`；
+- **MCP server**（`adapters/mcp/`）：stdio + JSON-RPC，五个确定性工具
+  `super_vibe_bot_complete` / `super_vibe_bot_dicts` / `super_vibe_bot_direction` / `super_vibe_bot_stats` / `super_vibe_bot_explore`；
   Claude Code、Codex CLI、OpenCode 等 MCP 客户端都能接；无网络、不调模型
 - **VS Code 扩展**（`adapters/vscode/`）：`InlineCompletionItemProvider`，编辑器原生 ghost text
 - **OpenCode 插件**（`adapters/opencode/`）：server 端自动挂载 MCP；
@@ -134,17 +135,17 @@ DSH 里的虚影只是其中一端；本地词库管线是独立的，其它宿�
 
 ## 隐私与安全
 
-**一句话：词库层与所有适配器完全在本机；模型层只走你已经在用的宿主模型服务；插件不保存任何密钥，也没有任何遥测。**
+**词库和对话复用在本机运行，开放式建议通过宿主模型生成。DSH 和 OpenCode TUI 的模型层默认开启，可能发送尚未提交的草稿和近期对话。**
 
 ### 三条数据边界
 
 | 能力 | 是否联网 | 什么时候发生 |
 |---|---|---|
-| 词库补全 / 个人学习 / 外部词库 / 适配器 | **不联网** | 每次打字或工具调用，纯本地计算 |
-| 模型整句预测 | 走宿主的 `llm` 服务 → 你配置的模型提供方 | 词库未命中且停顿 ≥400ms 时；可在设置里关掉 |
+| 词库补全 / 个人学习 / 外部词库 / MCP | **不联网** | 每次打字或工具调用，纯本地计算 |
+| 模型整句预测 | 走宿主的 `llm` 服务 → 你配置的模型提供方 | DSH 命中约 250ms、未命中约 400ms、空输入约 700ms，符合触发条件时请求；可关闭 |
 | 回合建议 | 同上 | 一轮对话结束、输入框为空时；**默认关闭** |
 
-### 每次模型请求会带什么（逐项、带上限）
+### DSH 模型请求内容
 
 | 字段 | 内容 | 上限 |
 |---|---|---|
@@ -152,17 +153,17 @@ DSH 里的虚影只是其中一端；本地词库管线是独立的，其它宿�
 | 最近对话 | 页面上最近的用户/助手消息（扫描 16 条，取 8 条） | 每条 240 字符 |
 | 最近发送的消息 | 仅当拿不到对话 DOM 时的兜底 | 最后 3 条 × 200 字 |
 | 词库命中候选 | 作为「参考约束」喂给模型 | 最多 4 条 × 80 字 |
-| 工作方向 | 从对话推断出的技术方向名（可能带一句「下一站」提示） | 一个短标签 |
+| 跳过的建议 | 仅在当前上下文中提示模型换个思路 | 最多 6 条 × 120 字 |
 | sessionId | 宿主会话 id（`opencode-go` 等 provider 路由需要） | 原样 |
 
-**不会发送**：文件内容、工作区路径、剪贴板、截图、其他会话、任何 API Key。
+插件不会主动读取剪贴板或项目文件进行预测。若文字已进入草稿或对话，可能成为模型输入。敏感内容拦截是尽力而为的，请勿粘贴机密。
 
 ### 适配器与安装器
 
 - MCP server / VS Code 扩展 / OpenCode 的 **server 端**只使用**本地词库管线**：不联网、不调模型、不读凭据。
   MCP 是 stdio 进程，由客户端（Claude Code / Codex / OpenCode）按需拉起。
 - OpenCode 的 **TUI 端**为了内联预测会调用 `client.generate.text`：一次**无状态生成**，
-  不发送整段会话历史，只发草稿、最近 6 条对话摘要、词库候选与可选的预测模型；模型默认跟随
+  不发送整段会话历史，只发草稿、最近 6 条对话摘要、跳过的候选、词库提示与可选的预测模型；模型默认跟随
   当前会话，也可在 `/super-vibe-bot` 里单独选择。可在设置里关闭「模型整句预测」，关闭后
   TUI 只保留本地词库与 MCP 工具。流量监控里的 token 数是本地估算（该接口不返回 usage）。
 - 安装器默认 dry-run，只打印步骤；`--apply` 才复制运行时文件并注册 profile，写盘前会备份
@@ -170,7 +171,7 @@ DSH 里的虚影只是其中一端；本地词库管线是独立的，其它宿�
 
 ### 密钥与账号
 
-- 插件**不读取、不保存、不转发**任何 API Key / token；代码里没有 `process.env`、没有凭据读取路径。
+- DSH 和 OpenCode 使用宿主凭据。独立开发者接口 chatProvider 可以显式传入密钥，详见本地试用说明。
 - 模型调用由 DSH 宿主的 `llm` 服务发起，用的是你在 DSH 里配置的账号与凭据，凭据存在宿主自己的存储里。
 - 无第三方埋点、无统计 SDK、无远程配置下发。
 - 仓库本身**不含任何密钥**；`.gitignore` 已屏蔽 `.env` / `*.pem` / `*.key` / `id_*` / `credentials*.json` 等常见凭据文件，
@@ -294,7 +295,7 @@ npx -y github:cyc-uxt/super-vibe-bot -- --target dsh --profile <profile 名> --a
 |---|---|---|
 | 接受补全 | `Tab` | 接受当前虚影；再按一次在候选间循环 |
 | 收起 / 换下一条 | `Esc` | 先隐藏；已有多个候选时先换下一条 |
-| 触发预测 | 停顿 400ms | 词库未命中才会请求模型 |
+| 触发预测 | 按输入情况延迟 | 词库命中后仍可能请求模型，见隐私说明 |
 
 接受键可在设置页改成 `Ctrl+Space` / `→` / `Ctrl+Enter`，取消键可改成 `Shift+Esc`。
 

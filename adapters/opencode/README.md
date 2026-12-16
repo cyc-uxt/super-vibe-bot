@@ -35,13 +35,13 @@ TUI 预测走 `client.generate.text`（`POST /api/experimental/generate`）：�
 - 候选超过当前行剩余宽度时自动折行：首行贴着 caret，后续行从输入框左侧开始；
   输入框会临时增高容纳灰字（最多 5 行，超出以 `…` 结尾），隐藏后恢复原高度。
 - `Tab` 采用当前候选，并**立刻预测下一句**，可以连续 Tab 链式续写；
-  `Shift+Tab` 轮换下一条；`Esc` 忽略当前草稿的预测。
+  `Shift+Tab` 跳过这条，当前候选用完时换一个思路；`Esc` 忽略当前草稿的预测。
 - 只有以下条件全部满足才会请求模型：
   - 光标在草稿末尾；
-  - 会话空闲（`status === "idle"`）；
+  - 位于新会话首页，或现有会话空闲；
   - keymap 处于 `base` 模式（没开对话框）；
   - 草稿不以 `/`、`!` 开头，也不在 `@文件` 补全中；
-  - 草稿不少于「最少字数」（默认 2 字），且「模型整句预测」开关打开。
+  - 可以空白开始；非空草稿不少于「最少字数」（默认 2 字），且「模型整句预测」开关打开。
 
 ### 2. 输入框上方状态行
 
@@ -64,7 +64,7 @@ TUI 预测走 `client.generate.text`（`POST /api/experimental/generate`）：�
 - **预测流量**：请求次数、失败数、平均/最近耗时、估算 token 入/出
 - **当前会话真实 tokens**：输入 / 输出 / 推理 / 缓存读写
 - 接受键、忽略键、最少字数、候选条数、停顿时长
-- 8 个词库层开关（布局与 DSH 设置页一致；个人词库 / 回合建议在 TUI 侧尚未实现，
+- 词库与预测层开关（布局与 DSH 设置页一致；个人词库 / 回合建议在 TUI 侧尚未实现，
   目前是展示位，见“已知限制”）
 
 修改立即写入 TUI 持久化 storage，重启后保留。模型选择存 `{ providerID, modelID }`，
@@ -85,10 +85,10 @@ TUI 预测走 `client.generate.text`（`POST /api/experimental/generate`）：�
 
 ### 5. MCP 工具
 
-server 端自动挂载 `adapters/mcp/server.mjs`，注册名为 `super-vibe-bot-mcp`，四个工具：
+server 端自动挂载 `adapters/mcp/server.mjs`，注册名为 `super-vibe-bot-mcp`，五个工具：
 
 ```
-super_vibe_bot_complete / super_vibe_bot_dicts / super_vibe_bot_direction / super_vibe_bot_stats
+super_vibe_bot_complete / super_vibe_bot_dicts / super_vibe_bot_direction / super_vibe_bot_stats / super_vibe_bot_explore
 ```
 
 安装后在 `opencode mcp list` 里应看到 `super-vibe-bot-mcp connected`。工具不联网、不调用模型，
@@ -131,7 +131,7 @@ super_vibe_bot_complete / super_vibe_bot_dicts / super_vibe_bot_direction / supe
 
 ## 数据边界与隐私
 
-- 预测请求只包含：预测规则、最近 6 条对话摘要、草稿末尾（≤1600 字符）、最多 4 条词库命中、
+- 预测请求只包含：预测规则、最近 6 条对话摘要、草稿末尾（≤1600 字符）、最多 4 条词库命中、最近 6 条跳过记录、
   可选的工作方向。
 - 不发送完整会话历史、不上传词库文件、不写会话记录、不跑工具循环。
 - 请求走当前会话模型或设置里指定的模型，也就是你已经在用的 provider；插件本身不保存密钥、

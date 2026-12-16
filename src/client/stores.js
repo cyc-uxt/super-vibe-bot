@@ -295,6 +295,7 @@ function flushStores() {
 }
 
   return {
+    resetSession: () => { sessionTexts.length = 0; sessionTokens.clear(); sessionSendCount = 0; runtime.markIndexDirty() },
     markShown, markAccepted, learnFromText, flushStores,
     learnedMap, acceptedMap, learnedTexts, acceptedTexts, acceptedStatOf, acceptedLayerTotals,
     adoptPopularity, mergePopularity, mergeLearned, sessionSnapshot,

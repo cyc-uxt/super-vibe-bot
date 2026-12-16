@@ -10,7 +10,7 @@
  *   llm.js              ctx.inject(['llm']) binding
  *   route-picker.js     provider/model discovery + cached default route
  *   prompts.js          system + user prompts for both model tiers
- *   candidates.js       output cleaning: echo guard / shingle guard / action rewrite
+ *   candidates.js       output cleaning: echo guard / shingle guard / natural user voice
  *   predict-attempt.js  one model call with a hard budget
  *   predict-route.js    route choice + bad-route memory + fallback policy
  *   predict-lock.js     single-flight lock (cancel-not-busy, stale self-heal)

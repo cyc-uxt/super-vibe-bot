@@ -3,7 +3,7 @@
  *
  * OpenCode plugins can register MCP servers through `ctx.mcp.transform`, so the
  * plugin does not re-implement the pipeline: it wires the repo's MCP server into
- * OpenCode automatically. That gives OpenCode the same four tools Claude Code
+ * OpenCode automatically. That gives OpenCode the same five tools Claude Code
  * and Codex get from `adapters/mcp/server.mjs`.
  *
  * The upstream `/ghost <prefix>` dictionary command is intentionally not
@@ -30,7 +30,7 @@ const NODE = /node(\.exe)?$/i.test(process.execPath ?? '') ? process.execPath : 
 export default Plugin.define({
   id: 'super-vibe-bot',
   async setup(ctx) {
-    /* Auto-register the MCP server: four tools show up without editing
+    /* Auto-register the MCP server: five tools show up without editing
        opencode.json by hand. `disabled` (not `enabled`) is the v2 field. */
     await ctx.mcp.transform((editor) => {
       editor.set('super-vibe-bot-mcp', {

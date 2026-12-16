@@ -1,6 +1,6 @@
 {
   "name": "super-vibe-bot",
-  "version": "0.14.0",
+  "version": "0.16.0",
   "description": "DSH Web GUI plugin: Copilot-style ghost-text completion for the chat composer — pale inline suggestion plus TAB accept / cycle, driven by a three-layer dictionary (work nouns / prompt constraints / plugin commands) with personal learned tokens. | 输入框幽灵文字补全：淡色虚影 + TAB 接受/循环候选，覆盖工作名词/提示词约束/插件指令三层词库。",
   "type": "module",
   "main": "src/index.js",
@@ -8,7 +8,8 @@
     ".": "./src/index.js",
     "./client": "./src/client.js",
     "./package.json": "./package.json",
-    "./locale/*.json": "./locale/*.json"
+    "./locale/*.json": "./locale/*.json",
+    "./predict": "./adapters/predict.mjs"
   },
   "engines": {
     "node": ">=18",
@@ -45,11 +46,17 @@
     "cordis.patch.yml",
     "dsh.plugin.json",
     "package.json",
-    "scripts/install.mjs"
+    "scripts/install.mjs",
+    "docs/CODEX.md",
+    "CHANGELOG.md",
+    "scripts/evaluate.mjs",
+    "START.cmd",
+    "scripts/preview.mjs"
   ],
   "scripts": {
     "build": "node scripts/build-client.mjs",
-    "test": "node --test \"tests/*.test.mjs\" && node tests/client-smoke.mjs"
+    "test": "node --test \"tests/*.test.mjs\" && node tests/client-smoke.mjs",
+    "evaluate": "node scripts/evaluate.mjs"
   },
   "keywords": [
     "dsh",

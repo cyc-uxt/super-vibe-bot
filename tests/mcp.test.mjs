@@ -51,12 +51,12 @@ test('MCP: initialize negotiates a protocol and reports the server', async () =>
   } finally { s.stop() }
 })
 
-test('MCP: tools/list exposes the four deterministic tools', async () => {
+test('MCP: tools/list exposes the five deterministic tools', async () => {
   const s = session()
   try {
     const response = await s.request('tools/list', {})
     const names = response.result.tools.map((tool) => tool.name).sort()
-    assert.deepEqual(names, ['super_vibe_bot_complete', 'super_vibe_bot_dicts', 'super_vibe_bot_direction', 'super_vibe_bot_stats'])
+    assert.deepEqual(names, ['super_vibe_bot_complete', 'super_vibe_bot_dicts', 'super_vibe_bot_direction', 'super_vibe_bot_explore', 'super_vibe_bot_stats'])
     for (const tool of response.result.tools) {
       assert.equal(typeof tool.description, 'string')
       assert.equal(tool.inputSchema.type, 'object')
@@ -119,4 +119,15 @@ test('MCP: an unknown method is a protocol error, not a crash', async () => {
     const response = await s.request('does/not/exist', {})
     assert.equal(response.error.code, -32601)
   } finally { s.stop() }
+})
+test('MCP exploration accepts no starting brief and keeps the latest correction', async()=>{
+  const s=session()
+  try {
+    const empty=await s.request('prompts/get',{name:'explore'})
+    assert.equal(empty.result.messages[0].role,'user')
+    const result=await s.request('tools/call',{name:'super_vibe_bot_explore',arguments:{reactions:['不要再推荐日历，想听声音']}})
+    assert.match(result.result.content[0].text,/想听声音/)
+    const blocked=await s.request('tools/call',{name:'super_vibe_bot_explore',arguments:{idea:'API_KEY=FAKE_ONLY'}})
+    assert.equal(blocked.error.code,-32602)
+  } finally {s.stop()}
 })

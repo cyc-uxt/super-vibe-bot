@@ -10,6 +10,8 @@
  * Protocol: JSON-RPC 2.0 over newline-delimited stdin/stdout (MCP stdio
  * transport). One response per request line; notifications are ignored.
  */
+import { explorationBrief } from '../../src/server/prompts.js'
+import { containsSensitive } from '../../src/shared/guard.js'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { completeFor, directionFor, searchEntries, stats, PKG_DIR } from '../common.mjs'
@@ -20,6 +22,14 @@ const SUPPORTED_PROTOCOLS = ['2024-11-05', '2025-03-26', '2025-06-18']
 const FALLBACK_PROTOCOL = '2024-11-05'
 
 const TOOLS = [
+  {
+    name: 'super_vibe_bot_explore',
+    description: '用户只有零散感受、想看某种效果、想换个方向或还没有想法时使用。为当前对话模型整理开放式探索上下文。由宿主模型结合对话生成选择或实际动手。允许空输入。',
+    inputSchema: { type:'object', properties:{
+      idea:{type:'string',maxLength:1200,description:'用户自己的说法，可以留空'},
+      reactions:{type:'array',maxItems:6,items:{type:'string',maxLength:300},description:'近期对尝试的反馈，包括否定和变更'},
+    },additionalProperties:false },
+  },
   {
     name: 'super_vibe_bot_complete',
     description: 'Complete the token in front of the caret using the local dictionary (nouns / prompt constraints / slash commands). Returns ranked candidates with their source layer.',
@@ -76,6 +86,13 @@ class RpcError extends Error {
 
 function callTool(name, args) {
   switch (name) {
+    case 'super_vibe_bot_explore': {
+      const {idea = '', reactions = []} = args
+      if (typeof idea !== 'string' || idea.length > 1200 || !Array.isArray(reactions) || reactions.length > 6 ||
+          reactions.some(r => typeof r !== 'string' || r.length > 300) || containsSensitive([idea,reactions]))
+        throw new RpcError(-32602, '请使用简短、不含敏感信息的原话')
+      return textResult(explorationBrief(idea,reactions))
+    }
     case 'super_vibe_bot_complete': {
       const prefix = typeof args.prefix === 'string' ? args.prefix : ''
       if (prefix === '') throw new RpcError(-32602, 'prefix must be a non-empty string')
@@ -116,9 +133,9 @@ function handle(request) {
     const requested = typeof params.protocolVersion === 'string' ? params.protocolVersion : ''
     return {
       protocolVersion: SUPPORTED_PROTOCOLS.includes(requested) ? requested : FALLBACK_PROTOCOL,
-      capabilities: { tools: { listChanged: false } },
+      capabilities: { tools: { listChanged: false }, prompts: { listChanged:false } },
       serverInfo: SERVER_INFO,
-      instructions: '本地词库补全：super_vibe_bot_complete 给候选，super_vibe_bot_dicts 搜词条，super_vibe_bot_direction 判断工作方向。不联网、不调用模型。',
+      instructions: '本地词库补全：super_vibe_bot_complete 给候选，super_vibe_bot_dicts 搜词条，super_vibe_bot_direction 判断工作方向，super_vibe_bot_explore 允许从空白或模糊感受出发，由当前助手帮助用户尝试。不联网、不调用模型。',
     }
   }
   if (method === 'ping') return {}
@@ -134,7 +151,14 @@ function handle(request) {
     }
   }
   if (method === 'resources/list') return { resources: [] }
-  if (method === 'prompts/list') return { prompts: [] }
+  if (method === 'prompts/list') return { prompts: [{
+    name:'explore',description:'还不知道想做什么也能开始，随时告诉我哪里不对。',
+    arguments:[{name:'idea',description:'任何一句感受或想尝试的事',required:false}],
+  }] }
+  if (method === 'prompts/get' && params.name === 'explore') {
+    const result = callTool('super_vibe_bot_explore',params.arguments || {})
+    return { messages:[{role:'user',content:result.content[0]}] }
+  }
   throw new RpcError(-32601, `method not found: ${method}`)
 }
 

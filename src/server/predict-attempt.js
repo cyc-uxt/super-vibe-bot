@@ -19,6 +19,22 @@ export function sessionIdOf(context) {
 
 /* 单次尝试: 用指定 provider/model 发一次请求, 返回文本与 chunk 统计 */
 export async function attemptPredict(llm, route, messages, context, controller, systemPrompt) {
+  controller.signal.throwIfAborted()
+  let timer, cancel
+  const stop = new Promise((_, reject) => {
+    cancel = () => reject(controller.signal.reason || new Error('prediction canceled'))
+    controller.signal.addEventListener('abort', cancel, { once:true })
+    timer = setTimeout(() => controller.abort(), PREDICT_TIMEOUT_MS)
+  })
+  try {
+    return await Promise.race([collectPrediction(llm, route, messages, context, controller, systemPrompt), stop])
+  } finally {
+    clearTimeout(timer)
+    controller.signal.removeEventListener('abort', cancel)
+  }
+}
+
+async function collectPrediction(llm, route, messages, context, controller, systemPrompt) {
   const startedAt = Date.now()
   const counts = {}
   let text = ''
@@ -52,6 +68,7 @@ export async function attemptPredict(llm, route, messages, context, controller, 
     recordPredictError(error instanceof Error ? error.message : String(error))
     stream = null
   }
+  controller.signal.throwIfAborted()
   if (stream === null) {
     stream = llm.stream(Object.assign({}, route, {
       messages,
@@ -64,6 +81,7 @@ export async function attemptPredict(llm, route, messages, context, controller, 
   /* 硬预算: 底层流即使不响应 abort 也不会把调用永久挂住 */
   const drain = (async () => {
     for await (const chunk of stream) {
+      controller.signal.throwIfAborted()
       if (chunk === null || typeof chunk !== 'object') continue
       const type = typeof chunk.type === 'string' ? chunk.type : 'unknown'
       if (type === 'usage' && chunk.usage !== null && typeof chunk.usage === 'object') usage = chunk.usage
@@ -74,16 +92,7 @@ export async function attemptPredict(llm, route, messages, context, controller, 
       }
     }
   })()
-  let timer = null
-  const budget = new Promise((resolve) => {
-    timer = setTimeout(() => resolve('timeout'), PREDICT_TIMEOUT_MS)
-  })
-  const outcome = await Promise.race([drain.then(() => 'done'), budget])
-  if (timer !== null) { clearTimeout(timer); timer = null }
-  if (outcome === 'timeout') {
-    try { controller.abort() } catch (error) { void error }
-    recordPredictError('stream timeout')
-  }
+  await drain
   return { text, counts, usage, ms: Date.now() - startedAt }
 }
 

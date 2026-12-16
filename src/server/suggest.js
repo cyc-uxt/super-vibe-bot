@@ -11,15 +11,22 @@ import { pickRoute } from './route-picker.js'
 import { recordMetric } from './metrics.js'
 import { resolveLlm } from './llm.js'
 import { beginPredict, endPredict, isPredictInFlight, resetStalePredictLock } from './predict-lock.js'
+import { containsSensitive } from '../shared/guard.js'
+import { sessionKey } from './predict-lock.js'
 import { PREDICT_TIMEOUT_MS } from './constants.js'
 
-export async function runSuggest(context) {
+export async function runSuggest(context, disconnected) {
+  if (disconnected?.aborted) return { ok: false, error: { code: 'canceled' } }
+  if (containsSensitive(context)) return { ok: false, error: { code: 'private-input', message: 'Prediction skipped' } }
+  const key = sessionKey(context)
   resetStalePredictLock()
-  if (isPredictInFlight()) return { ok: false, error: { code: 'busy', message: 'a prediction is already in flight' } }
+  if (isPredictInFlight(key)) return { ok: false, error: { code: 'busy', message: 'a prediction is already in flight' } }
   const llm = resolveLlm()
   if (llm === null) return { ok: false, error: { code: 'llm-unavailable', message: 'harness llm service is not available here' } }
   const controller = new AbortController()
-  beginPredict(controller)
+  const onClose = () => controller.abort()
+  disconnected?.addEventListener('abort', onClose, { once: true })
+  beginPredict(controller, key)
   const timer = setTimeout(() => { try { controller.abort() } catch (error) { void error } }, PREDICT_TIMEOUT_MS)
   try {
     const picked = await pickRoute(llm)
@@ -40,15 +47,18 @@ export async function runSuggest(context) {
         void error
         continue
       }
+      if (controller.signal.aborted) break
       if (attempt.text.trim() !== '') { text = attempt.text; break }
       markBadRoute(route)
     }
+    if (controller.signal.aborted || containsSensitive(text)) return { ok: false, error: { code: 'discarded', message: 'Canceled or private result' } }
     const suggestions = parseCandidates(text, '').slice(0, 3)
     return { ok: true, data: { suggestions } }
   } catch (error) {
     return { ok: false, error: { code: 'suggest-failed', message: error instanceof Error ? error.message : String(error) } }
   } finally {
+    disconnected?.removeEventListener('abort', onClose)
     clearTimeout(timer)
-    endPredict(controller)
+    endPredict(controller, key)
   }
 }

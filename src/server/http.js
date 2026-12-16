@@ -6,6 +6,7 @@
  * authority or the browser marks the request as same-origin (Sec-Fetch-Site) —
  * a cross-site page cannot forge that header.
  */
+import { containsSensitive } from '../shared/guard.js'
 import { ROUTE_PREFIX, PREDICT_BODY_LIMIT, PREDICT_MAX_PREFIX } from './constants.js'
 import { loadDicts } from './dicts.js'
 import { packsCatalog } from './packs.js'
@@ -141,11 +142,18 @@ export async function handle(req, res) {
         return
       }
       const context = body !== null && typeof body === 'object' && body.context !== undefined && body.context !== null && typeof body.context === 'object' && !Array.isArray(body.context) ? body.context : null
-      const result = await runPredict(prefix.slice(-PREDICT_MAX_PREFIX), context)
+      if (containsSensitive([prefix, context])) {
+        sendJson(res, 200, {ok:false, error:{code:'private-input'}})
+        return
+      }
+      const cancel = new AbortController()
+      res.once?.('close', () => cancel.abort())
+      const result = await runPredict(prefix.slice(-PREDICT_MAX_PREFIX), context, cancel.signal)
+      if (cancel.signal.aborted) return
       if (body !== null && typeof body === 'object' && body.debug === true && result !== null && typeof result === 'object') {
         const diag = predictDiagnostics()
         result.debug = {
-          raw: String(diag.raw || '').slice(0, 1200),
+          raw: '', // Never expose another request's model text.
           transcriptCount: context !== null && Array.isArray(context.transcript) ? context.transcript.length : 0,
           transcriptChars: context !== null && Array.isArray(context.transcript)
             ? context.transcript.reduce((sum, item) => sum + (item !== null && typeof item === 'object' && typeof item.text === 'string' ? item.text.length : 0), 0)
@@ -164,7 +172,10 @@ export async function handle(req, res) {
       let body = null
       try { body = JSON.parse(raw) } catch (error) { void error }
       const context = body !== null && typeof body === 'object' && body.context !== undefined && body.context !== null && typeof body.context === 'object' && !Array.isArray(body.context) ? body.context : null
-      const result = await runSuggest(context)
+      const cancel = new AbortController()
+      res.once?.('close', () => cancel.abort())
+      const result = await runSuggest(context, cancel.signal)
+      if (cancel.signal.aborted) return
       sendJson(res, 200, result)
       return
     }

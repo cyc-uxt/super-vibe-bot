@@ -26,6 +26,8 @@ import { For, Show, createSignal } from "solid-js"
 import { existsSync, readFileSync, statSync } from "node:fs"
 import { basename, resolve } from "node:path"
 import { completeFor, directionFor, stats } from "../common.mjs"
+import { rankSuggestions, relatedDraft, recallDraft, createFeedback } from "../../src/shared/rank.js"
+import { sensitiveText, reusableCandidate } from "../../src/shared/guard.js"
 import { normalizeText } from "../../src/shared/engine.js"
 import { PREDICT_SYSTEM_PROMPT, buildPredictUserPrompt } from "../../src/server/prompts.js"
 
@@ -40,13 +42,14 @@ const MAX_GHOST_LINES = 5
    sent to the model; `direction` adds the session direction hint. The rest is
    kept so the settings page matches the desktop plugin. */
 const LAYER_DEFS = [
+  { key: "guide", label: "对话复用", hint: "从本轮对话寻找你用过的表达。Shift+Tab 换方向，Esc 收起。" },
   { key: "learned", label: "个人词库", hint: "你自己说过、被沉淀下来的词" },
   { key: "constraints", label: "约束短语", hint: "提示词条款（如“先给方案再动手”）" },
   { key: "nouns", label: "名词术语", hint: "串口调试、LVGL 这类专业名词" },
   { key: "custom", label: "外部导入", hint: "设置页导入的词库文件" },
   { key: "direction", label: "方向轨迹", hint: "技术栈的“下一站”建议" },
   { key: "commands", label: "斜杠指令", hint: "/plan、/gcc 这类命令" },
-  { key: "llm", label: "模型整句预测", hint: "消费 token；关闭后内联预测不出现" },
+  { key: "llm", label: "模型整句预测", hint: "开启时草稿和近期对话会发送给模型，关闭后保留词库和本轮复用" },
   { key: "suggest", label: "回合建议", hint: "暖色下一步（DSH 侧能力，TUI 暂未启用）" },
 ]
 const LAYER_DEFAULT = {
@@ -56,6 +59,7 @@ const LAYER_DEFAULT = {
   custom: true,
   direction: false,
   commands: false,
+  guide: true,
   llm: true,
   suggest: false,
 }
@@ -428,11 +432,24 @@ export default Plugin.define({
     const [lastError, setLastError] = createSignal("")
 
     let timer = null
+    let active = null
+    let lastStage = ""
+    let notified = false
     let inflight = false
+    const cancelJob = () => {
+      if (timer !== null) clearTimeout(timer)
+      timer = null
+      seq++
+      active?.abort()
+      active = null
+      inflight = false
+      setBusy(false)
+    }
     let seq = 0
     let lastSession = ""
     let lastText = ""
-    let lastAccepted = ""
+    let lastAccepted = null
+    const feedback = createFeedback()
     let backRoute = null
     let ghostNode = null
     let ghostWrapNode = null
@@ -580,6 +597,7 @@ export default Plugin.define({
     }
 
     const clearPrediction = () => {
+      cancelJob()
       setItems([])
       setSelected(0)
       hideGhost()
@@ -609,13 +627,16 @@ export default Plugin.define({
       })
     }
 
+    const HOME = "@new-conversation" // A local UI marker, never an API session ID.
+    const idle = id => id === HOME || context.data.session.status(id) === "idle"
     const routeSessionID = () => {
       const route = context.ui.router.current()
-      return route?.type === "session" ? route.sessionID : ""
+      return route?.type === "session" ? route.sessionID : route?.type === "home" ? HOME : ""
     }
 
     const settingsSessionID = () => {
       const current = routeSessionID()
+      if (current === HOME) return ""
       if (current !== "") return current
       if (backRoute !== null && backRoute.type === "session") return backRoute.sessionID
       return ""
@@ -623,6 +644,7 @@ export default Plugin.define({
 
     const shouldPredict = (text) => {
       const trimmed = text.trim()
+      if (!trimmed) return true
       if (trimmed.length < minChars()) return false
       if (trimmed.startsWith("/") || trimmed.startsWith("!")) return false
       /* Leave @file completion alone. */
@@ -631,6 +653,7 @@ export default Plugin.define({
     }
 
     const transcriptFor = (sessionID) => {
+      if (sessionID === HOME) return []
       try {
         const list = context.data.session.message?.list?.(sessionID) ?? []
         return list
@@ -704,6 +727,7 @@ export default Plugin.define({
         "",
         buildPredictUserPrompt(String(draft).slice(-1600), {
           transcript: transcriptFor(sessionID),
+          skipped: feedback.snapshot(),
           hints: hints.slice(0, 4),
           direction,
         }),
@@ -721,7 +745,7 @@ export default Plugin.define({
       ) {
         return { providerID: override.providerID, id: override.modelID }
       }
-      const sessionModel = context.data.session.get?.(sessionID)?.model
+      const sessionModel = sessionID === HOME ? undefined : context.data.session.get?.(sessionID)?.model
       if (sessionModel !== null && typeof sessionModel === "object" && typeof sessionModel.providerID === "string" && typeof sessionModel.id === "string") {
         return {
           providerID: sessionModel.providerID,
@@ -741,20 +765,23 @@ export default Plugin.define({
     }
 
     const runPredict = async (sessionID, draft) => {
-      if (inflight) return
+      if (!masterOn() || !layerOn("llm") || sensitiveText(draft) || inflight) return
       if (routeSessionID() !== sessionID) return
       if (draft !== lastText || draft === lastAccepted) return
       if (!shouldPredict(draft)) return
       const editor = context.renderer?.currentFocusedEditor
       if (!editor || !atDraftEnd(editor)) return
+      if (sensitiveText(draft) || transcriptFor(sessionID).some(row => sensitiveText(row.text))) return
+      const prompt = buildPrompt(draft, sessionID)
+      if (sensitiveText(prompt)) return
       const mySeq = ++seq
       inflight = true
       setBusy(true)
       setLastError("")
       const started = Date.now()
-      const prompt = buildPrompt(draft, sessionID)
       const model = modelFor(sessionID)
       const controller = new AbortController()
+      active = controller
       let timeout = null
       try {
         const result = await Promise.race([
@@ -763,23 +790,22 @@ export default Plugin.define({
             { signal: controller.signal },
           ),
           new Promise((_, reject) => {
+            controller.signal.addEventListener("abort", () => reject(new Error("prediction canceled")), { once: true })
             timeout = setTimeout(() => {
-              controller.abort()
               reject(new Error("ghost predict timeout"))
+              controller.abort()
             }, PREDICT_TIMEOUT_MS)
           }),
         ])
         if (mySeq !== seq) return
-        if (routeSessionID() !== sessionID || lastText !== draft) return
+        if (routeSessionID() !== sessionID || lastText !== draft || editor.plainText !== draft ||
+            !masterOn() || !layerOn("llm") || !idle(sessionID) || !atDraftEnd(editor) ||
+            JSON.stringify(modelFor(sessionID)) !== JSON.stringify(model) ||
+            buildPrompt(draft, sessionID) !== prompt) return
         const elapsed = Date.now() - started
         const raw = typeof result?.text === "string" ? result.text : ""
-        const parsed = parseCandidates(raw, draft).slice(0, candidateCount())
-        if (parsed.length === 0) {
-          const message = raw.trim() === "" ? "模型没有返回内容" : "模型返回的内容无法解析为候选"
-          setLastError(message)
-          recordStats(false, elapsed, prompt, "", message)
-          return
-        }
+        const parsed = rankSuggestions(feedback.filter(parseCandidates(raw, draft)).filter(item => reusableCandidate(item, draft)), draft, transcriptFor(sessionID)).slice(0, candidateCount())
+        notified = false
         recordStats(true, elapsed, prompt, raw, "")
         setItems(parsed)
         setSelected(0)
@@ -789,11 +815,16 @@ export default Plugin.define({
           const rawMessage = error instanceof Error ? error.message : String(error ?? "unknown")
           const message = friendlyError(rawMessage)
           setLastError(message)
+          if (sessionID === HOME && !notified) {
+            notified = true
+            context.ui.toast.show({message:"暂时没有预测。可在 /super-vibe-bot 选择可用模型，或直接输入自己的想法。",variant:"warning"})
+          }
           recordStats(false, Date.now() - started, prompt, "", rawMessage)
         }
       } finally {
         if (timeout !== null) clearTimeout(timeout)
         if (mySeq === seq) {
+          active = null
           inflight = false
           setBusy(false)
           if (routeSessionID() === sessionID && lastText !== draft && lastText !== lastAccepted) {
@@ -811,10 +842,22 @@ export default Plugin.define({
       }, Math.max(200, debounce()))
     }
 
+    const showLocal = (text, rows) => {
+      if (sensitiveText(text)) return true
+      if (!layerOn("guide")) return false
+      const hint = relatedDraft(text, rows) || recallDraft(text, rows)
+      if (!hint || !feedback.filter([hint.text]).length || sensitiveText(text + hint.text)) return false
+      setItems([hint.text])
+      setSelected(0)
+      syncGhost()
+      return true
+    }
+
     const tick = () => {
       const sessionID = routeSessionID()
       if (sessionID === "") {
         if (lastSession !== "") {
+          feedback.reset()
           lastSession = ""
           lastText = ""
           clearPrediction()
@@ -823,13 +866,16 @@ export default Plugin.define({
         return
       }
       if (sessionID !== lastSession) {
+        lastStage = ""
+        feedback.reset()
         lastSession = sessionID
         lastText = ""
-        lastAccepted = ""
+        lastAccepted = null
         clearPrediction()
         setLastError("")
       }
-      if (!masterOn() || !layerOn("llm")) {
+      if (!masterOn()) {
+        lastStage = ""
         clearPrediction()
         setLastError("")
         lastText = ""
@@ -838,10 +884,12 @@ export default Plugin.define({
       /* Dialogs push the "modal" keymap mode; only predict in the prompt's
          own base mode, never inside a dialog input. */
       if (context.keymap.mode.current() !== "base") {
-        hideGhost()
+        clearPrediction()
+        lastStage = ""
         return
       }
-      if (context.data.session.status(sessionID) !== "idle") {
+      if (!idle(sessionID)) {
+        lastStage = ""
         clearPrediction()
         return
       }
@@ -861,16 +909,30 @@ export default Plugin.define({
       /* Inline ghost text only makes sense at the end of the draft. Keep the
          caret cell glued to the layout while the text is unchanged. */
       if (!atDraftEnd(editor)) {
+        lastStage = ""
         if (currentItems().length > 0 || lastText !== "") clearPrediction()
         lastText = ""
         return
       }
       syncGhost()
-      if (text === lastText) return
+      const rows = transcriptFor(sessionID)
+      const stage = JSON.stringify([rows, layerOn("llm"), layerOn("guide"), modelFor(sessionID), candidateCount()])
+      if (text === lastText && stage === lastStage) return
+      lastAccepted = null
+      if (stage !== lastStage && lastStage) feedback.reset()
+      lastStage = stage
       lastText = text
       clearPrediction()
       setLastError("")
+      if (showLocal(text, rows)) return
       if (!shouldPredict(text)) return
+      if (!layerOn("llm")) {
+        if (!text.trim()) return
+        const local = completeFor(text, 4).filter(item => layerOn(item.layer)).map(item => item.insert).filter(Boolean)
+        setItems(local)
+        syncGhost()
+        return
+      }
       schedule(sessionID, text)
     }
 
@@ -878,7 +940,7 @@ export default Plugin.define({
       if (!visible()) return false
       if (context.keymap.mode.current() !== "base") return false
       const editor = context.renderer.currentFocusedEditor
-      if (!editor) return false
+      if (!editor || editor.plainText !== lastText || !atDraftEnd(editor) || routeSessionID() !== lastSession || !idle(lastSession)) { clearPrediction(); return false }
       const candidate = currentCandidate()
       if (candidate === "") return false
       /* Restore the grown height first so the inserted text re-lays out at its
@@ -891,12 +953,14 @@ export default Plugin.define({
         void error
         return false
       }
-      lastAccepted = ""
+      lastAccepted = null
       setItems([])
       setSelected(0)
       const sessionID = routeSessionID()
       /* Tab accepts a sentence and immediately asks for the next one, so a
          user can keep tabbing through a chain of suggestions. */
+      if (sessionID && showLocal(lastText, transcriptFor(sessionID))) return
+      if (!layerOn("llm")) { lastStage = ""; return }
       if (sessionID !== "" && shouldPredict(lastText) && atDraftEnd(editor)) {
         void runPredict(sessionID, lastText)
       }
@@ -906,8 +970,14 @@ export default Plugin.define({
     const nextCandidate = () => {
       const count = currentItems().length
       if (count === 0) return false
-      setSelected((value) => (value + 1) % count)
-      syncGhost()
+      feedback.skip(currentCandidate())
+      if (selected() + 1 < count) {
+        setSelected(value => value + 1)
+        syncGhost()
+      } else {
+        clearPrediction()
+        if (layerOn("llm")) void runPredict(routeSessionID(),lastText)
+      }
       return
     }
 
@@ -934,7 +1004,7 @@ export default Plugin.define({
       }
       /* The poll loop clears the bar while the session runs; refuse early so
          the command does not flash a candidate that disappears immediately. */
-      if (context.data.session.status(sessionID) !== "idle") {
+      if (!idle(sessionID)) {
         context.ui.toast.show({ message: "会话正在运行，等它空闲后再预测", variant: "info" })
         return
       }
@@ -957,18 +1027,15 @@ export default Plugin.define({
         }
       }
       if (text === undefined) text = lastText
-      if (text.trim() === "") {
-        context.ui.toast.show({ message: "先在输入框写一句草稿，再从命令面板运行", variant: "info" })
-        return
-      }
       if (!caretAtEnd) {
         context.ui.toast.show({ message: "把光标移到草稿末尾再预测", variant: "info" })
         return
       }
-      if (text.trim().length < minChars()) {
+      if (text.trim() && text.trim().length < minChars()) {
         context.ui.toast.show({ message: `至少输入 ${minChars()} 个字再预测`, variant: "info" })
         return
       }
+      lastAccepted = null
       lastText = text
       clearPrediction()
       setLastError("")
@@ -1433,6 +1500,7 @@ export default Plugin.define({
 
     return () => {
       clearInterval(interval)
+      cancelJob()
       if (timer !== null) clearTimeout(timer)
       hideGhost()
       for (const node of [ghostNode, ghostWrapNode]) {

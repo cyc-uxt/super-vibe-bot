@@ -8,6 +8,7 @@
 
 | 工具 | 作用 | 典型用法 |
 |---|---|---|
+| `super_vibe_bot_explore` | 让当前宿主模型结合用户的感受探索可能性 | 参数可空，或提供 `idea` 与 `reactions` |
 | `super_vibe_bot_complete` | 光标前 token 的补全候选 | “我这里打到「串口调」了，给几个候选” |
 | `super_vibe_bot_dicts` | 按子串搜索词条（可限定层） | “有哪些边界类约束？” → `layer: constraints` |
 | `super_vibe_bot_direction` | 从会话关键词判断领域与下一站 | `tokens: ["串口","烧录"]` → 嵌入式/MCU + 下一步建议 |

@@ -14,17 +14,24 @@ import { buildAttemptRoutes, isBadRoute, markBadRoute, routeFromContext } from '
 import { resetRouteCache } from './route-picker.js'
 import { abortInflight, beginPredict, endPredict, resetStalePredictLock } from './predict-lock.js'
 import { recordPredictError, recordPrediction } from './predict-diagnostics.js'
+import { containsSensitive } from '../shared/guard.js'
+import { sessionKey } from './predict-lock.js'
 import { PREDICT_TIMEOUT_MS } from './constants.js'
 
-export async function runPredict(prefix, context) {
+export async function runPredict(prefix, context, disconnected) {
+  if (disconnected?.aborted) return { ok: false, error: { code: 'canceled' } }
+  if (containsSensitive([prefix, context])) return { ok: false, error: { code: 'private-input', message: 'Prediction skipped' } }
+  const key = sessionKey(context)
   resetStalePredictLock()
   /* 新输入优先: 取消在途请求再发新的。单飞锁 + 高延迟会把后续请求全部挡掉,
      导致用户越打字越拿不到结果。 */
-  abortInflight()
+  abortInflight(key)
   const llm = resolveLlm()
   if (llm === null) return { ok: false, error: { code: 'llm-unavailable', message: 'harness llm service is not available here' } }
   const controller = new AbortController()
-  beginPredict(controller)
+  const onClose = () => controller.abort()
+  disconnected?.addEventListener('abort', onClose, { once: true })
+  beginPredict(controller, key)
   const timer = setTimeout(() => { try { controller.abort() } catch (error) { void error } }, PREDICT_TIMEOUT_MS)
   try {
     const picked = await pickRoute(llm)
@@ -70,10 +77,12 @@ export async function runPredict(prefix, context) {
         chars: attempt.text.length,
       })
       counts = attempt.counts
+      if (controller.signal.aborted) break
       if (attempt.text.trim() !== '') { text = attempt.text; break }
       markBadRoute(route) /* 空返回: 记下来, 10 分钟内不优先 */
     }
-    recordPrediction({ raw: text, chunkTypes: counts, attempts })
+    if (controller.signal.aborted || containsSensitive(text)) return { ok: false, error: { code: 'discarded', message: 'Canceled or private result' } }
+    recordPrediction({ raw: '', chunkTypes: counts, attempts })
     const candidates = parseCandidates(text, prefix).slice(0, 3)
     if (candidates.length === 0) return { ok: true, data: { text: '', candidates: [] } }
     return { ok: true, data: { text: candidates[0], candidates } }
@@ -83,8 +92,9 @@ export async function runPredict(prefix, context) {
     recordPredictError(message)
     return { ok: false, error: { code: 'predict-failed', message } }
   } finally {
+    disconnected?.removeEventListener('abort', onClose)
     clearTimeout(timer)
-    endPredict(controller)
+    endPredict(controller, key)
   }
 }
 

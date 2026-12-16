@@ -3,8 +3,7 @@
  *  1. echo guard: normalized (whitespace/punctuation/symbol stripped) either-way
  *     prefix test, which catches "model restated the draft with new punctuation";
  *  2. shingle guard: any continuous 6-character overlap with the draft.
- * Plus questionizeToAction(): the model keeps writing questions even when told
- * to write actions, so the rewrite is mechanical rather than a prompt wish.
+ * Preserve questions and uncertainty in the user’s own voice.
  */
 import { PREDICT_MAX_CHARS } from './constants.js'
 
@@ -74,9 +73,6 @@ export function parseCandidates(raw, prefix) {
       }
     }
     text = text.replace(/\s+$/, '')
-    if (text === '') continue
-    /* 动作句改写: 句首为疑问词的候选转成动作句, 转不了就丢 */
-    text = questionizeToAction(text)
     if (text === '') continue
     /* 防复述 1: 归一化后回显草稿（短草稿尤其容易漏，6 字闸门拦不住） */
     const normDraft = normalizeForCompare(prefix)

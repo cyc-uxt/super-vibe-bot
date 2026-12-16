@@ -223,6 +223,13 @@ function GhostSettingsCard(props) {
     E('div', { style: { ...muted, minHeight: '16px' } }, testState),
 
     E('div', { style: sectionTitle }, t('layers.title')),
+    E('label', { style: { display: 'block', marginBottom: '6px' } },
+      E('input', { type: 'checkbox', checked: config.guideOn(),
+        onChange: ev => { config.setGuide(ev.target.checked); force(n => n + 1) } }),
+      ' 复用当前对话的常用表达 · Local recall'),
+    E('div', { style: muted }, '不必先想好做什么。点进空白输入框，看见喜欢的建议按 Tab，Shift+Tab 换方向，Esc 收起。回车由你发送。'),
+    E('div', { style: muted }, '关闭模型整句预测可只用本地补全。模型开启时，未发出的草稿和最近对话也可能发送给模型服务。'),
+    layerStats.guide && E('div', { style: muted }, '本轮复用 · 展示 ' + layerStats.guide.shown + ' 次，采用 ' + layerStats.guide.accepted + ' 次'),
     LAYER_DEFS.map((def) => {
       const stat = layerStats[def.key]
       const rate = stat !== undefined && stat.shown > 0 ? Math.round((stat.accepted / stat.shown) * 100) : null
