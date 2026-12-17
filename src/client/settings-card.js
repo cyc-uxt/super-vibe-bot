@@ -86,9 +86,32 @@ function GhostSettingsCard(props) {
 
   const enabled = readEnabled()
   const modelOn = readModelEnabled()
-  const shortcuts = config.getShortcutsRef()
-  const acceptInfo = describeKeys(shortcuts, config.currentKeyConfig().accept)
-  const dismissInfo = describeKeys(shortcuts, config.currentKeyConfig().dismiss)
+  const keyRow = (name, label, other, otherLabel) => {
+    const keys = config.currentKeyConfig()
+    const info = value => {
+      if (keys[other] === value) return t('shortcuts.conflict', {keys:otherLabel})
+      const result = describeKeys(config.getShortcutsRef(), value)
+      if (!result) return null
+      if (result.conflicts.length) return t('shortcuts.conflict', {keys:result.conflicts.join(', ')})
+      return result.issue ? t('shortcuts.conflict', {keys:result.issue}) : ''
+    }
+    const warning = info(keys[name])
+    return E('div', {style:{...rowStyle,flexWrap:'wrap'}, 'data-svb-key':name},
+      E('span', {style:{minWidth:96}},label),
+      E('select', {style:{...selectStyle,maxWidth:'100%'}, value:keys[name], 'aria-label':label,
+        onFocus:()=>force(n=>n+1),
+        onChange:ev=>{
+          saveKeyConfig({...keys,[name]:ev.target.value})
+          force(n=>n+1)
+        }},KEY_CHOICES.map(value=>{
+          const conflict = info(value)
+          return E('option', {key:value,value,disabled:!!conflict,title:conflict || ''},
+            config.keyLabel(value) + (conflict && value!==keys[name] ? ' · '+conflict : ''))
+        })),
+      E('span', {role:'status',style:{...muted,overflowWrap:'anywhere',
+        ...(warning?{color:'var(--dsw-alias-state-warn-label,#c67c00)'}:{})}},
+        warning===null?t('shortcuts.hostUnavailable'):warning || t('shortcuts.noConflict')))
+  }
 
   const dicts = dictionary.getBuiltinDicts()
   const nouns = Array.isArray(dicts.nouns) ? dicts.nouns : []
@@ -140,30 +163,8 @@ function GhostSettingsCard(props) {
     ),
 
     E('div', { style: sectionTitle }, t('shortcuts.title')),
-    E('div', { style: rowStyle },
-      E('span', { style: { minWidth: '96px' } }, t('shortcuts.accept')),
-      E('select', {
-        style: selectStyle,
-        value: config.currentKeyConfig().accept,
-        onChange: (ev) => { saveKeyConfig(Object.assign({}, config.currentKeyConfig(), { accept: ev.target.value })); force((n) => n + 1) },
-      }, KEY_CHOICES.map((choice) => E('option', { key: choice.value, value: choice.value }, t(choice.labelKey)))),
-      acceptInfo === null
-        ? E('span', { style: muted }, t('shortcuts.hostUnavailable'))
-        : (acceptInfo.conflicts.length > 0
-          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, t('shortcuts.conflict', { keys: acceptInfo.conflicts.join(', ') }))
-          : E('span', { style: muted }, t('shortcuts.noConflict'))),
-    ),
-    E('div', { style: rowStyle },
-      E('span', { style: { minWidth: '96px' } }, t('shortcuts.dismiss')),
-      E('kbd', null, t('key.esc')),
-      E('span', { style: muted }, 'Shift+Esc · ' + t('status.next')),
-      dismissInfo === null
-        ? E('span', { style: muted }, '—')
-        : (dismissInfo.conflicts.length > 0
-          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, t('shortcuts.conflict', { keys: dismissInfo.conflicts.join(', ') }))
-          : E('span', { style: muted }, t('shortcuts.noConflict'))),
-    ),
-    E('div', { style: { ...muted, marginTop: '4px' } }, t('shortcuts.note')),
+    keyRow('accept', t('shortcuts.accept'), 'next', t('status.next')),
+    keyRow('next', t('status.next'), 'accept', t('shortcuts.accept')),
 
     E('div', { style: sectionTitle }, t('model.title')),
     E('div', { style: rowStyle },
@@ -225,7 +226,6 @@ function GhostSettingsCard(props) {
       E('input', { type: 'checkbox', checked: config.guideOn(),
         onChange: ev => { config.setGuide(ev.target.checked); force(n => n + 1) } }),
       ' 复用当前对话的常用表达 · Local recall'),
-    E('div', { style: muted }, '不必先想好做什么。点进空白输入框，看见喜欢的建议按 Tab，Shift+Esc 换方向，Esc 收起。回车由你发送。'),
     E('div', { style: muted }, '关闭模型整句预测可只用本地补全。模型开启时，未发出的草稿和最近对话也可能发送给模型服务。'),
     layerStats.guide && E('div', { style: muted }, '本轮复用 · 展示 ' + layerStats.guide.shown + ' 次，采用 ' + layerStats.guide.accepted + ' 次'),
     LAYER_DEFS.map((def) => {
@@ -259,19 +259,6 @@ function GhostSettingsCard(props) {
       t('layers.noteA'),
       E('br'),
       t('layers.noteB'),
-    ),
-
-    E('div', { style: sectionTitle }, t('priority.title')),
-    E('div', { style: { ...muted, lineHeight: '1.8' } },
-      t('priority.host'),
-      E('br'),
-      t('priority.ime'),
-      E('br'),
-      t('priority.empty'),
-      E('br'),
-      t('priority.emptySub'),
-      E('br'),
-      t('priority.placeholder'),
     ),
 
     /* 回退开关: 默认关闭。跨 provider 回退在服务端永久禁止。 */

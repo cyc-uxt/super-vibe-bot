@@ -12,6 +12,7 @@ test('release manifests, changelog and README badges agree', () => {
   assert.equal(JSON.parse(read('adapters/opencode/package-lock.json')).packages[''].version, version)
   assert.equal(read('CHANGELOG.md').match(/^## \[([^\]]+)\]/m)?.[1],version)
   for(const name of readdirSync(root).filter(file=>/^README.*\.md$/.test(file))) {
-    assert.ok(read(name).includes('badge/version-'+version.replaceAll('-','--')+'-'),name)
+    assert.ok(read(name).length<420 && !read(name).includes('<img'),name)
+    assert.ok(read('docs/guide/'+name).includes('badge/version-'+version.replaceAll('-','--')+'-'),name)
   }
 })

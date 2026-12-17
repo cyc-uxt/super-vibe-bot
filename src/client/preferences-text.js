@@ -26,7 +26,18 @@ GC.define('preferences-text', function () {
     fa: ['پیشنهادها','داخل متن','بالا','هر دو','شماره و میانبرها در بالا می‌مانند.','بررسی به‌روزرسانی','در حال بررسی…','به‌روز است.','بررسی ناموفق بود.','تأیید به‌روزرسانی','در حال نصب…','بعداً','نسخه و دانلود','پشتیبان تهیه می‌شود و واژه‌نامه و تنظیمات حفظ می‌شوند. سپس DSH را دوباره اجرا کنید.','از صفحه انتشار دستی نصب کنید.','نصب شد. DSH را دوباره اجرا کنید.','نصب انجام نشد. دوباره تلاش کنید.']
   }
   function labels(code) {
-    return Object.fromEntries(names.map((key,i)=>[key,languages[code]?.[i] || languages.en[i]]))
+    const text = Object.fromEntries(names.map((key,i)=>[key,languages[code]?.[i] || languages.en[i]]))
+    const reasons = {
+      quota:'GitHub 查询次数已达上限，请稍后再试。',
+      timeout:'连接 GitHub 超时，请检查网络后再试。',
+      release:'未能读取稳定版本，请查看发布页。',
+      network:'无法连接 GitHub，请检查网络或代理设置。',
+      origin:'DSH 未允许检查更新，请从本机 DSH 窗口重试。',
+      service:'更新服务未就绪，请完全退出并重新打开 DSH。'
+    }
+    text.reason = key => code==='zh-Hans' ? reasons[key] || reasons.service :
+      text.error+' ('+(Object.hasOwn(reasons,key)?key:'service')+')'
+    return text
   }
   return { labels }
 })

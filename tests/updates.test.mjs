@@ -62,10 +62,17 @@ test('offer manual download only for remote, source, or unverified installations
 test('reject a damaged archive before any filesystem operation',async()=>{
   await assert.rejects(installFiles({archive:Buffer.from('bad bytes'),digest:'f'.repeat(64)}),/checksum/)
 })
+test('when GitHub API fails only offer verified release-page links without tickets',async t=>{
+  const options=await setup(t)
+  const api=updater({...options,download:async()=>{throw Error('offline')},fallback:async()=>({tag_name:'v0.20.0'})})
+  const result=await api.check(true)
+  assert.equal(result.latest,'0.20.0')
+  assert.ok(result.available && !result.ticket)
+})
 test('update routes require explicit same-origin settings requests',async()=>{
   const host='localhost:1234'
   const headers={host,origin:'http://'+host,'x-svb-update':'settings'}
-  for(const req of [{method:'GET',headers},{method:'POST',headers:{host}},{method:'POST',headers:{...headers,origin:'https://example.org'}}]){
+  for(const req of [{method:'DELETE',headers},{method:'GET',headers:{host,'x-svb-update':'settings'}},{method:'POST',headers:{host}},{method:'POST',headers:{...headers,origin:'https://example.org'}}]){
     const code=await handleUpdate(req,{},'check',null,(_,code)=>code)
     assert.equal(code,403)
   }

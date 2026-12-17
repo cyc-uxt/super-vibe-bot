@@ -687,7 +687,7 @@ GC.define('constants', function () {
   const GHOST_COLOR_SUGGEST = 'var(--dsw-alias-fg-muted, rgba(150,120,60,.65))'
 
   return {
-    NS, SETTINGS_KEY, API_BASE, VERSION: '0.17.0',
+    NS, SETTINGS_KEY, API_BASE, VERSION: '0.17.1',
     LS_LEARNED, LS_ENABLED, LS_ACCEPTED, LS_CUSTOM, LS_KEYS, LS_MODEL,
     LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_LANG, LS_FREQUENT_UPLOAD,
     LEARNED_CAP, ACCEPTED_CAP, WRITE_THROTTLE_MS, RECALC_DEBOUNCE_MS,
@@ -1484,31 +1484,19 @@ GC.define("config", function (require) {
   const {
     NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_ENABLED, LS_LANG, LS_FREQUENT_UPLOAD,
   } = require('constants')
-const KEY_CHOICES = [
-  { value: 'Tab', labelKey: 'key.tab' },
-  { value: 'Ctrl+Space', labelKey: 'key.ctrlSpace' },
-  { value: 'ArrowRight', labelKey: 'key.arrowRight' },
-  { value: 'Ctrl+Enter', labelKey: 'key.ctrlEnter' },
-]
-const DISMISS_CHOICES = [
-  { value: 'Escape', labelKey: 'key.esc' },
-]
-
+const KEY_CHOICES = ['Tab','Shift+Escape','ArrowRight','Ctrl+Space','Ctrl+Enter',
+  'Alt+Enter','Alt+ArrowRight','Alt+ArrowDown','Ctrl+ArrowRight','Ctrl+ArrowDown',
+  'Ctrl+Shift+Space','Alt+Shift+ArrowDown','F2','F4','F8','F9']
+const keyLabel = value => value.replace('Escape','Esc')
 function loadKeyConfig() {
-  const fallback = { accept: 'Tab', dismiss: 'Escape' }
+  const keys = {accept:'Tab', next:'Shift+Escape'}
   try {
-    const raw = localStorage.getItem(LS_KEYS)
-    if (!raw) return fallback
-    const parsed = JSON.parse(raw)
-    if (parsed === null || typeof parsed !== 'object') return fallback
-    const out = { accept: fallback.accept, dismiss: fallback.dismiss }
-    if (KEY_CHOICES.some((item) => item.value === parsed.accept)) out.accept = parsed.accept
-    if (DISMISS_CHOICES.some((item) => item.value === parsed.dismiss)) out.dismiss = parsed.dismiss
-    return out
-  } catch (error) {
-    void error
-    return fallback
-  }
+    const parsed = JSON.parse(localStorage.getItem(LS_KEYS))
+    if (KEY_CHOICES.includes(parsed?.accept)) keys.accept = parsed.accept
+    if (KEY_CHOICES.includes(parsed?.next)) keys.next = parsed.next
+    if (keys.accept === keys.next) keys.next = keys.accept === 'Tab' ? 'Shift+Escape' : 'Tab'
+  } catch {}
+  return keys
 }
 
 let keyConfig = loadKeyConfig()
@@ -1516,8 +1504,16 @@ let keyConfig = loadKeyConfig()
 let shortcutsRef = null
 
 function saveKeyConfig(next) {
-  keyConfig = next
+  if (!KEY_CHOICES.includes(next.accept) || !KEY_CHOICES.includes(next.next) || next.accept === next.next) return false
+  for (const name of ['accept','next']) {
+    if (next[name] === keyConfig[name]) continue
+    const info = describeKeys(shortcutsRef, next[name])
+    if (info?.conflicts.length || info?.issue) return false
+  }
+  keyConfig = {...next}
   try { localStorage.setItem(LS_KEYS, JSON.stringify(next)) } catch (error) { void error }
+  window.dispatchEvent(new Event(NS + ':keys'))
+  return true
 }
 
 /* 每种词条一个开关。默认值按实测接受率决定: 个人词库/约束/模型开,
@@ -1605,7 +1601,7 @@ function writeModelEnabled(on) {
 
 /* 键位字符串 -> 事件匹配 */
 function keyMatches(ev, spec) {
-  if (typeof spec !== 'string' || typeof ev.key !== 'string') return false
+  if (ev.metaKey || typeof spec !== 'string' || typeof ev.key !== 'string') return false
   const parts = spec.split('+')
   const key = parts[parts.length - 1]
   const needCtrl = parts.includes('Ctrl')
@@ -1614,20 +1610,23 @@ function keyMatches(ev, spec) {
   if (needCtrl !== (ev.ctrlKey === true)) return false
   if (needShift !== (ev.shiftKey === true)) return false
   if (needAlt !== (ev.altKey === true)) return false
-  if (key === 'Space') return ev.key === ' ' || ev.key === 'Spacebar'
-  return ev.key === key
+  const matches = key === 'Space' ? ev.key === ' ' || ev.key === 'Spacebar' : ev.key === key
+  if (!matches) return false
+  // Host bindings may have changed since the user saved this preference.
+  const info = describeKeys(shortcutsRef, spec)
+  return !info?.conflicts.length && !info?.issue
 }
 
-/* 宿主的 binding 形状是 { code: 'Tab', modifiers: ['primary'|'shift'|'alt'] },
-   'primary' 在 Windows 上即 Ctrl。把我们的键位字符串翻译成它。 */
+/* 宿主的 binding 形状是 { code: 'Tab', modifiers: ['control'|'shift'|'alt'] },
+   使用实际的 Control 修饰键，避免在 macOS 上把它映射到 Command。 */
 function specToBinding(spec) {
   const parts = String(spec).split('+')
   const key = parts[parts.length - 1]
   const modifiers = []
-  if (parts.includes('Ctrl')) modifiers.push('primary')
+  if (parts.includes('Ctrl')) modifiers.push('control')
   if (parts.includes('Shift')) modifiers.push('shift')
   if (parts.includes('Alt')) modifiers.push('alt')
-  return { code: key === 'Ctrl' ? 'Tab' : key, modifiers }
+  return { code:key, modifiers }
 }
 
 /* 把内部的 inspect 方式收敛成"我用了哪些键"的可读描述 */
@@ -1706,7 +1705,7 @@ function describeKeys(shortcuts, spec) {
     displayMode: () => mode, setDisplayMode,
     guideOn: () => { try { return localStorage.getItem('super-vibe-bot:guide') !== '0' } catch { return true } },
     setGuide: on => { try { localStorage.setItem('super-vibe-bot:guide', on ? '1' : '0') } catch {} },
-    KEY_CHOICES, DISMISS_CHOICES, LAYER_DEFS, currentKeyConfig, getLayerConfig,
+    KEY_CHOICES, keyLabel, LAYER_DEFS, currentKeyConfig, getLayerConfig,
     getShortcutsRef, setShortcutsRef, saveKeyConfig, layerOn, saveLayerConfig,
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
     readLang, writeLang, readFrequentUpload, writeFrequentUpload,
@@ -1724,13 +1723,10 @@ GC.define('lang-zh-hans', function () {
     'shortcuts.accept': '接受补全',
     'status.accept': '采用',
     'status.next': '换一条',
-    'status.hide': '收起',
     'status.thinking': '思考中',
-    'shortcuts.dismiss': '收起',
     'shortcuts.hostUnavailable': '宿主快捷键服务不可用, 无法检测冲突',
     'shortcuts.conflict': '被占用: {keys}',
     'shortcuts.noConflict': '未发现冲突',
-    'shortcuts.note': '说明: 输入框内的 Tab / Esc 由插件接管; 若与宿主命令冲突会在此提示, 换一个键即可。',
     'model.title': '模型',
     'model.provider': '预测模型',
     'model.autoRoute': '自动(默认路由)',
@@ -1860,13 +1856,10 @@ GC.define('lang-zh-hant', function () {
     'shortcuts.accept': '接受補全',
     'status.accept': '採用',
     'status.next': '換一條',
-    'status.hide': '收起',
     'status.thinking': '思考中',
-    'shortcuts.dismiss': '收起',
     'shortcuts.hostUnavailable': '宿主快速鍵服務不可用，無法偵測衝突',
     'shortcuts.conflict': '被佔用：{keys}',
     'shortcuts.noConflict': '未發現衝突',
-    'shortcuts.note': '說明：輸入框內的 Tab / Esc 由外掛接管；若與宿主指令衝突會在此提示，換一個鍵即可。',
     'model.title': '模型',
     'model.provider': '預測模型',
     'model.autoRoute': '自動（預設路由）',
@@ -1996,13 +1989,10 @@ GC.define('lang-en', function () {
     'shortcuts.accept': 'Accept completion',
     'status.accept': 'Accept',
     'status.next': 'Next',
-    'status.hide': 'Dismiss',
     'status.thinking': 'Thinking',
-    'shortcuts.dismiss': 'Dismiss',
     'shortcuts.hostUnavailable': 'Host shortcut service unavailable; conflicts cannot be checked',
     'shortcuts.conflict': 'In use: {keys}',
     'shortcuts.noConflict': 'No conflicts found',
-    'shortcuts.note': 'Tab / Esc in the composer are handled by this plugin; conflicts with host commands are reported here — pick another key if needed.',
     'model.title': 'Model',
     'model.provider': 'Prediction model',
     'model.autoRoute': 'Auto (default route)',
@@ -2132,13 +2122,10 @@ GC.define('lang-ja', function () {
     'shortcuts.accept': '補完を確定',
     'status.accept': '採用',
     'status.next': '次の候補',
-    'status.hide': '閉じる',
     'status.thinking': '考え中',
-    'shortcuts.dismiss': '閉じる',
     'shortcuts.hostUnavailable': 'ホストのショートカットサービスが利用できず、競合を確認できません',
     'shortcuts.conflict': '使用中: {keys}',
     'shortcuts.noConflict': '競合は見つかりません',
-    'shortcuts.note': '入力欄の Tab / Esc はこのプラグインが処理します。ホストのコマンドと競合する場合はここに表示されるので、別のキーに変えてください。',
     'model.title': 'モデル',
     'model.provider': '予測モデル',
     'model.autoRoute': '自動（既定ルート）',
@@ -2268,13 +2255,10 @@ GC.define('lang-ko', function () {
     'shortcuts.accept': '자동완성 수락',
     'status.accept': '적용',
     'status.next': '다음',
-    'status.hide': '닫기',
     'status.thinking': '생각 중',
-    'shortcuts.dismiss': '닫기',
     'shortcuts.hostUnavailable': '호스트 단축키 서비스를 사용할 수 없어 충돌을 확인할 수 없습니다',
     'shortcuts.conflict': '사용 중: {keys}',
     'shortcuts.noConflict': '충돌 없음',
-    'shortcuts.note': '입력창의 Tab / Esc는 이 플러그인이 처리합니다. 호스트 명령과 충돌하면 여기에 표시되니 다른 키로 바꾸세요.',
     'model.title': '모델',
     'model.provider': '예측 모델',
     'model.autoRoute': '자동(기본 경로)',
@@ -2404,13 +2388,10 @@ GC.define('lang-fr', function () {
     'shortcuts.accept': 'Accepter la complétion',
     'status.accept': 'Accepter',
     'status.next': 'Suivant',
-    'status.hide': 'Masquer',
     'status.thinking': 'Réflexion',
-    'shortcuts.dismiss': 'Masquer',
     'shortcuts.hostUnavailable': "Service de raccourcis de l'hôte indisponible ; impossible de vérifier les conflits",
     'shortcuts.conflict': 'Déjà utilisé : {keys}',
     'shortcuts.noConflict': 'Aucun conflit',
-    'shortcuts.note': "Tab / Esc dans le champ sont gérés par ce plugin ; les conflits avec les commandes de l'hôte sont signalés ici — changez de touche si besoin.",
     'model.title': 'Modèle',
     'model.provider': 'Modèle de prédiction',
     'model.autoRoute': 'Auto (route par défaut)',
@@ -2540,13 +2521,10 @@ GC.define('lang-de', function () {
     'shortcuts.accept': 'Vervollständigung übernehmen',
     'status.accept': 'Annehmen',
     'status.next': 'Weiter',
-    'status.hide': 'Verwerfen',
     'status.thinking': 'Denke nach',
-    'shortcuts.dismiss': 'Verwerfen',
     'shortcuts.hostUnavailable': 'Host-Kürzeldienst nicht verfügbar; Konflikte können nicht geprüft werden',
     'shortcuts.conflict': 'Belegt: {keys}',
     'shortcuts.noConflict': 'Keine Konflikte',
-    'shortcuts.note': 'Tab / Esc im Eingabefeld werden von diesem Plugin verarbeitet; Konflikte mit Host-Befehlen erscheinen hier — ggf. eine andere Taste wählen.',
     'model.title': 'Modell',
     'model.provider': 'Vorhersagemodell',
     'model.autoRoute': 'Automatisch (Standardroute)',
@@ -2676,13 +2654,10 @@ GC.define('lang-tr', function () {
     'shortcuts.accept': 'Tamamlamayı kabul et',
     'status.accept': 'Kabul',
     'status.next': 'Sonraki',
-    'status.hide': 'Kapat',
     'status.thinking': 'Düşünüyor',
-    'shortcuts.dismiss': 'Kapat',
     'shortcuts.hostUnavailable': 'Ana makine kısayol hizmeti kullanılamıyor; çakışmalar denetlenemiyor',
     'shortcuts.conflict': 'Kullanımda: {keys}',
     'shortcuts.noConflict': 'Çakışma yok',
-    'shortcuts.note': 'Giriş alanındaki Tab / Esc bu eklenti tarafından işlenir; ana makine komutlarıyla çakışma burada gösterilir — gerekirse başka bir tuş seçin.',
     'model.title': 'Model',
     'model.provider': 'Tahmin modeli',
     'model.autoRoute': 'Otomatik (varsayılan yol)',
@@ -2812,13 +2787,10 @@ GC.define('lang-fa', function () {
     'shortcuts.accept': 'پذیرش تکمیل',
     'status.accept': 'پذیرش',
     'status.next': 'بعدی',
-    'status.hide': 'بستن',
     'status.thinking': 'در حال فکر',
-    'shortcuts.dismiss': 'بستن',
     'shortcuts.hostUnavailable': 'سرویس میانبر میزبان در دسترس نیست؛ تضادها بررسی نمی‌شوند',
     'shortcuts.conflict': 'در حال استفاده: {keys}',
     'shortcuts.noConflict': 'تضادی یافت نشد',
-    'shortcuts.note': 'کلیدهای Tab / Esc در کادر ورودی توسط این افزونه مدیریت می‌شوند؛ تضاد با فرمان‌های میزبان اینجا گزارش می‌شود — در صورت نیاز کلید دیگری انتخاب کنید.',
     'model.title': 'مدل',
     'model.provider': 'مدل پیش‌بینی',
     'model.autoRoute': 'خودکار (مسیر پیش‌فرض)',
@@ -2948,13 +2920,10 @@ GC.define('lang-es', function () {
     'shortcuts.accept': 'Aceptar finalización',
     'status.accept': 'Aceptar',
     'status.next': 'Siguiente',
-    'status.hide': 'Ocultar',
     'status.thinking': 'Pensando',
-    'shortcuts.dismiss': 'Ocultar',
     'shortcuts.hostUnavailable': 'Servicio de atajos del host no disponible; no se pueden comprobar conflictos',
     'shortcuts.conflict': 'En uso: {keys}',
     'shortcuts.noConflict': 'No se han encontrado conflictos',
-    'shortcuts.note': 'Tab / Esc en el cuadro de entrada los gestiona este plugin; los conflictos con comandos del host se muestran aquí — cambia la tecla si es necesario.',
     'model.title': 'Modelo',
     'model.provider': 'Modelo de predicción',
     'model.autoRoute': 'Automático (ruta predeterminada)',
@@ -3823,7 +3792,18 @@ GC.define('preferences-text', function () {
     fa: ['پیشنهادها','داخل متن','بالا','هر دو','شماره و میانبرها در بالا می‌مانند.','بررسی به‌روزرسانی','در حال بررسی…','به‌روز است.','بررسی ناموفق بود.','تأیید به‌روزرسانی','در حال نصب…','بعداً','نسخه و دانلود','پشتیبان تهیه می‌شود و واژه‌نامه و تنظیمات حفظ می‌شوند. سپس DSH را دوباره اجرا کنید.','از صفحه انتشار دستی نصب کنید.','نصب شد. DSH را دوباره اجرا کنید.','نصب انجام نشد. دوباره تلاش کنید.']
   }
   function labels(code) {
-    return Object.fromEntries(names.map((key,i)=>[key,languages[code]?.[i] || languages.en[i]]))
+    const text = Object.fromEntries(names.map((key,i)=>[key,languages[code]?.[i] || languages.en[i]]))
+    const reasons = {
+      quota:'GitHub 查询次数已达上限，请稍后再试。',
+      timeout:'连接 GitHub 超时，请检查网络后再试。',
+      release:'未能读取稳定版本，请查看发布页。',
+      network:'无法连接 GitHub，请检查网络或代理设置。',
+      origin:'DSH 未允许检查更新，请从本机 DSH 窗口重试。',
+      service:'更新服务未就绪，请完全退出并重新打开 DSH。'
+    }
+    text.reason = key => code==='zh-Hans' ? reasons[key] || reasons.service :
+      text.error+' ('+(Object.hasOwn(reasons,key)?key:'service')+')'
+    return text
   }
   return { labels }
 })
@@ -3840,15 +3820,36 @@ GC.define('preferences', function (require) {
   const modes = ['inline', 'bar', 'both']
 
   async function updateRequest(action, payload = {}) {
+    const query = action==='check'
     const response = await fetch(API_BASE + '/update/' + action, {
-      method: 'POST',
-      headers: {'content-type':'application/json', 'x-svb-update':'settings'},
-      body: JSON.stringify(payload),
+      method: query?'GET':'POST',cache:'no-store',mode:'same-origin',
+      headers: {'x-svb-update':'settings',...(query?{}:{'content-type':'application/json'})},
+      signal:AbortSignal.timeout(query?18000:300000),
+      ...(query?{}:{body:JSON.stringify(payload)}),
     })
-    if (!response.ok) throw Error('Update unavailable')
-    const result = await response.json()
-    if (!result.ok) throw Error('Update unavailable')
+    const result = await response.json().catch(()=>null)
+    if (!response.ok || !result?.ok || !result.data) {
+      throw Error(result?.code || (response.status===403?'origin':'service'))
+    }
     return result.data
+  }
+
+  // An older DSH host may keep its previous routes until the next restart.
+  // This read-only fallback never supplies a download ticket.
+  async function checkRelease() {
+    try { return await updateRequest('check') } catch (error) {
+      if (['quota','timeout','network','release'].includes(error.message)) throw error
+      try {
+        const r = await fetch('https://api.github.com/repos/cyc-uxt/super-vibe-bot/releases/latest',
+          {credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(7500)})
+        if (!r.ok) throw error
+        const data = await r.json()
+        if (data.draft || data.prerelease || !/^v(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/.test(data.tag_name)) throw error
+        const latest = data.tag_name.slice(1)
+        const diff = latest.split('.').map((n,i)=>Number(n)-Number(VERSION.split('.')[i])).find(n=>n!==0)
+        return {current:VERSION,latest,available:diff>0,url:'https://github.com/cyc-uxt/super-vibe-bot/releases/tag/v'+latest}
+      } catch { throw error }
+    }
   }
 
   function Preferences() {
@@ -3864,9 +3865,12 @@ GC.define('preferences', function (require) {
     const check = async () => {
       setState({phase:'checking'})
       try {
-        const result = await updateRequest('check')
+        const result = await checkRelease()
         setState({...result,phase:result.available?'available':result.current===VERSION?'current':'restart'})
-      } catch { setState({phase:'error'}) }
+      } catch (error) {
+        const code = error.name==='TimeoutError'?'timeout':error.message
+        setState({phase:'error',code})
+      }
     }
     const install = async () => {
       setState({...state,phase:'installing'})
@@ -3884,7 +3888,9 @@ GC.define('preferences', function (require) {
         phase==='available' && E('strong', {dir:'ltr'},'v'+state.current+' → v'+state.latest),
         phase==='available' && state.ticket && action(l.install,install,{'data-svb-install':''}),
         phase==='available' && action(l.cancel,()=>setState({phase:'idle'})),
-        phase!=='available' && E('span',null,l[phase]),
+        phase==='current' && state.latest!==state.current
+          ? E('span',null,getLang()==='zh-Hans'?'本地版本高于 GitHub 稳定版 v'+state.latest+'，无需更新。':'v'+state.current+' > GitHub v'+state.latest)
+          : phase!=='available' && E('span',null,phase==='error'?l.reason(state.code):l[phase]),
         (phase==='available' || phase==='failed' || phase==='error') &&
           E('a',{href:state.url || 'https://github.com/cyc-uxt/super-vibe-bot/releases/latest',target:'_blank',rel:'noopener noreferrer'},l.release),
         phase==='available' && E('small',{style:{width:'100%',opacity:.8}},state.ticket?l.manualRestart:l.manual)),
@@ -3989,9 +3995,32 @@ function GhostSettingsCard(props) {
 
   const enabled = readEnabled()
   const modelOn = readModelEnabled()
-  const shortcuts = config.getShortcutsRef()
-  const acceptInfo = describeKeys(shortcuts, config.currentKeyConfig().accept)
-  const dismissInfo = describeKeys(shortcuts, config.currentKeyConfig().dismiss)
+  const keyRow = (name, label, other, otherLabel) => {
+    const keys = config.currentKeyConfig()
+    const info = value => {
+      if (keys[other] === value) return t('shortcuts.conflict', {keys:otherLabel})
+      const result = describeKeys(config.getShortcutsRef(), value)
+      if (!result) return null
+      if (result.conflicts.length) return t('shortcuts.conflict', {keys:result.conflicts.join(', ')})
+      return result.issue ? t('shortcuts.conflict', {keys:result.issue}) : ''
+    }
+    const warning = info(keys[name])
+    return E('div', {style:{...rowStyle,flexWrap:'wrap'}, 'data-svb-key':name},
+      E('span', {style:{minWidth:96}},label),
+      E('select', {style:{...selectStyle,maxWidth:'100%'}, value:keys[name], 'aria-label':label,
+        onFocus:()=>force(n=>n+1),
+        onChange:ev=>{
+          saveKeyConfig({...keys,[name]:ev.target.value})
+          force(n=>n+1)
+        }},KEY_CHOICES.map(value=>{
+          const conflict = info(value)
+          return E('option', {key:value,value,disabled:!!conflict,title:conflict || ''},
+            config.keyLabel(value) + (conflict && value!==keys[name] ? ' · '+conflict : ''))
+        })),
+      E('span', {role:'status',style:{...muted,overflowWrap:'anywhere',
+        ...(warning?{color:'var(--dsw-alias-state-warn-label,#c67c00)'}:{})}},
+        warning===null?t('shortcuts.hostUnavailable'):warning || t('shortcuts.noConflict')))
+  }
 
   const dicts = dictionary.getBuiltinDicts()
   const nouns = Array.isArray(dicts.nouns) ? dicts.nouns : []
@@ -4043,30 +4072,8 @@ function GhostSettingsCard(props) {
     ),
 
     E('div', { style: sectionTitle }, t('shortcuts.title')),
-    E('div', { style: rowStyle },
-      E('span', { style: { minWidth: '96px' } }, t('shortcuts.accept')),
-      E('select', {
-        style: selectStyle,
-        value: config.currentKeyConfig().accept,
-        onChange: (ev) => { saveKeyConfig(Object.assign({}, config.currentKeyConfig(), { accept: ev.target.value })); force((n) => n + 1) },
-      }, KEY_CHOICES.map((choice) => E('option', { key: choice.value, value: choice.value }, t(choice.labelKey)))),
-      acceptInfo === null
-        ? E('span', { style: muted }, t('shortcuts.hostUnavailable'))
-        : (acceptInfo.conflicts.length > 0
-          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, t('shortcuts.conflict', { keys: acceptInfo.conflicts.join(', ') }))
-          : E('span', { style: muted }, t('shortcuts.noConflict'))),
-    ),
-    E('div', { style: rowStyle },
-      E('span', { style: { minWidth: '96px' } }, t('shortcuts.dismiss')),
-      E('kbd', null, t('key.esc')),
-      E('span', { style: muted }, 'Shift+Esc · ' + t('status.next')),
-      dismissInfo === null
-        ? E('span', { style: muted }, '—')
-        : (dismissInfo.conflicts.length > 0
-          ? E('span', { style: { ...muted, color: 'var(--dsw-alias-state-warn-label)' } }, t('shortcuts.conflict', { keys: dismissInfo.conflicts.join(', ') }))
-          : E('span', { style: muted }, t('shortcuts.noConflict'))),
-    ),
-    E('div', { style: { ...muted, marginTop: '4px' } }, t('shortcuts.note')),
+    keyRow('accept', t('shortcuts.accept'), 'next', t('status.next')),
+    keyRow('next', t('status.next'), 'accept', t('shortcuts.accept')),
 
     E('div', { style: sectionTitle }, t('model.title')),
     E('div', { style: rowStyle },
@@ -4128,7 +4135,6 @@ function GhostSettingsCard(props) {
       E('input', { type: 'checkbox', checked: config.guideOn(),
         onChange: ev => { config.setGuide(ev.target.checked); force(n => n + 1) } }),
       ' 复用当前对话的常用表达 · Local recall'),
-    E('div', { style: muted }, '不必先想好做什么。点进空白输入框，看见喜欢的建议按 Tab，Shift+Esc 换方向，Esc 收起。回车由你发送。'),
     E('div', { style: muted }, '关闭模型整句预测可只用本地补全。模型开启时，未发出的草稿和最近对话也可能发送给模型服务。'),
     layerStats.guide && E('div', { style: muted }, '本轮复用 · 展示 ' + layerStats.guide.shown + ' 次，采用 ' + layerStats.guide.accepted + ' 次'),
     LAYER_DEFS.map((def) => {
@@ -4162,19 +4168,6 @@ function GhostSettingsCard(props) {
       t('layers.noteA'),
       E('br'),
       t('layers.noteB'),
-    ),
-
-    E('div', { style: sectionTitle }, t('priority.title')),
-    E('div', { style: { ...muted, lineHeight: '1.8' } },
-      t('priority.host'),
-      E('br'),
-      t('priority.ime'),
-      E('br'),
-      t('priority.empty'),
-      E('br'),
-      t('priority.emptySub'),
-      E('br'),
-      t('priority.placeholder'),
     ),
 
     /* 回退开关: 默认关闭。跨 provider 回退在服务端永久禁止。 */
@@ -4349,7 +4342,7 @@ function GhostSettingsCard(props) {
 GC.define('ghost-display', function (require) {
   'use strict'
   const { GHOST_MAX_CHARS, GHOST_COLOR_LOCAL, GHOST_COLOR_LLM, GHOST_COLOR_SUGGEST } = require('constants')
-  const { currentKeyConfig, displayMode } = require('config')
+  const { currentKeyConfig, displayMode, keyLabel } = require('config')
   const { t, dir } = require('i18n')
 
   // All geometry is in viewport pixels, including wrapped lines and mixed font sizes.
@@ -4497,7 +4490,7 @@ GC.define('ghost-display', function (require) {
     const dots = add('span', 'dots')
     dots.textContent = '···'
     const counter = add('span', 'counter')
-    const buttons = ['accept','next','hide'].map(name => {
+    const buttons = ['accept','next'].map(name => {
       const group = add('span', 'binding')
       const key = document.createElement('kbd')
       const label = document.createElement('span')
@@ -4548,8 +4541,8 @@ GC.define('ghost-display', function (require) {
       const left = Math.max(view.left + 4, box.left)
       const width = Math.min(box.right, view.right - 4) - left
       const showPreview = mode !== 'inline'
-      if (!inline && !showPreview) { bar.style.display = 'none'; return }
-      const bindings = [currentKeyConfig().accept, 'Shift+Esc', 'Esc']
+      if ((!count || !inline) && !showPreview) { bar.style.display = 'none'; return }
+      const bindings = [currentKeyConfig().accept, currentKeyConfig().next].map(keyLabel)
       bar.dir = dir()
       marker.hidden = preview.hidden = !showPreview
       preview.textContent = showPreview ? text || t('status.thinking') : ''
@@ -4659,7 +4652,6 @@ function mountGhostLayer() {
   let thinking = false
   let composing = false          /* compositionstart ~ compositionend */
   let blurred = true
-  let suppressEscape = false     /* set by Esc, cleared on typing */
   let inAccept = false           /* true while our own execCommand input fires */
   let recalcTimer = 0
   let rescanTimer = 0
@@ -4674,7 +4666,6 @@ function mountGhostLayer() {
   let round = null               /* TAB cycling state: {list, index, start, end, inserted} */
   let lastCands = []
   let lastCaretOffset = -1       /* char offset of the caret in editor plain text */
-  let lastTotal = 0              /* total plain-text length */
   let lastCaretRange = null      /* cloned collapsed Range at the caret */
   let lastHints = []             /* 词库命中 -> 作为约束喂给模型 */
   let newlinePending = false     /* Shift+Enter 之后: 在新光标处重新起预测 */
@@ -4698,7 +4689,7 @@ function mountGhostLayer() {
     cancelPredict()
     clearTurnSuggestions()
     lastSuggestKey = ''; lastShown = ''; lastHints = []; lastCands = []
-    llmCand = null; round = null; guide = null; suppressEscape = false
+    llmCand = null; round = null; guide = null
     predictCache.clear()
     hideNow()
   }
@@ -4894,7 +4885,7 @@ function mountGhostLayer() {
   }
 
   function drawWaiting() {
-    if (!thinking || !ed?.isConnected || !display || suppressEscape || editorComposing() ||
+    if (!thinking || !ed?.isConnected || !display || editorComposing() ||
         hostOverlayBusy() || conversationRunning() || session !== currentSessionId() ||
         !readEnabled() || !readModelEnabled() || (blurred && waitingFor === 'predict')) return
     if (waitingFor === 'predict' && livePrefixText() !== pendingPrefix) return
@@ -4965,7 +4956,6 @@ function mountGhostLayer() {
       }
     }
     if (liveNow === null && (lastCaretOffset !== at || lastCaretRange === null)) return
-    if (suppressEscape) return /* Esc 之后不主动弹回 */
     let incoming = Array.isArray(data.candidates) && data.candidates.length > 0
       ? data.candidates.filter((item) => typeof item === 'string' && engine.reusableCandidate(item, pendingPrefix || ''))
       : (typeof data.text === 'string' && data.text.trim() !== '' ? [data.text] : [])
@@ -5048,7 +5038,6 @@ function mountGhostLayer() {
     llmCand = null
     lastCands = []
     lastHints = []
-    suppressEscape = false
     cancelPredict()
     hideNow()
     const again = () => {
@@ -5219,7 +5208,6 @@ function mountGhostLayer() {
     round = { list: [{ insert }], index: 0, start: llmCand.at, end: llmCand.at + replacement.length, inserted: replacement }
     markAccepted(insert, 'llm')
     llmCand = null
-    suppressEscape = false
     /* 链式续写: 用户选定了一整句, 立刻基于"已接受的新文本"预测下一句 —
        短延迟, 不等 400ms 完整停顿 */
     const endOffset = round.end
@@ -5245,7 +5233,7 @@ function mountGhostLayer() {
     if (editorComposing()) { cancelPredict(); hideNow(); return }  /* IME 组合期间隐藏虚影 */
     if (hostOverlayBusy()) { hideNow(); return }  /* 宿主菜单/弹窗打开时让位 */
     /* 空输入框 + 有回合建议: 即使输入框没聚焦也展示(这是"邀请下一步") */
-    if (layerOn('suggest') === true && readEnabled() && !suppressEscape && !conversationRunning() && isEffectivelyEmpty(editorTextOf())) {
+    if (layerOn('suggest') === true && readEnabled() && !conversationRunning() && isEffectivelyEmpty(editorTextOf())) {
       const turnTextIdle = currentTurnText()
       if (turnTextIdle !== null) {
         const startRect = editorStartRect()
@@ -5258,7 +5246,7 @@ function mountGhostLayer() {
       }
     }
     const enabled = readEnabled()
-    const hiddenBase = !enabled || blurred || suppressEscape
+    const hiddenBase = !enabled || blurred
     let sel = null
     try { sel = window.getSelection() } catch (error) { void error }
     if (hiddenBase || sel === null || sel.rangeCount === 0) { hideNow(); return }
@@ -5267,7 +5255,6 @@ function mountGhostLayer() {
     if (ed.contains(range.startContainer) === false) { hideNow(); return }
     const model = buildTextModel(ed)
     const at = caretCharOffset(model, range)
-    lastTotal = model.total
     lastCaretOffset = at
     lastCaretRange = at >= 0 ? rangeAtOffset(ed, model, at) : null
     if (at < 0) { hideNow(); return }
@@ -5482,7 +5469,6 @@ function mountGhostLayer() {
     if (isEffectivelyEmpty(editorFullText()) === false) clearTurnSuggestions()
     round = null
     llmCand = null
-    suppressEscape = false
     cancelPredict() /* 用户继续打字, 在途预测作废, 稍后按新前缀重发 */
     scheduleRecalc()
   }
@@ -5521,7 +5507,7 @@ function mountGhostLayer() {
     recalcSoon()
   }
 
-  /* ---- keyboard: TAB accept / next / cycle, ESC, ArrowRight ---- */
+  /* ---- keyboard: configurable accept and next ---- */
 
   function startsCjk(text) {
     if (text === '') return false
@@ -5604,7 +5590,6 @@ function mountGhostLayer() {
       inserted: replacement,
     }
     void prior
-    suppressEscape = false
     recalcSoon()
     /* 接受后继续预测下一段: 与整句链式续写一致, 让虚影不断档 */
     try {
@@ -5676,7 +5661,7 @@ function mountGhostLayer() {
        若它是"发送", 文本会被清空, 重锚定同样安全。 */
     if (ev.key === 'Enter') newlinePending = true
     if (ev.key === 'Tab' && ev.shiftKey) return
-    if (ev.key === 'Escape' && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey &&
+    if (keyMatches(ev, currentKeyConfig().next) &&
         !hostOverlayBusy() && readEnabled() && !blurred && ghostEl && display?.visible() && ghostEl.getAttribute('data-ghost-tier') === 'text') {
       if (!guide && turnGhostAt < 0 && !llmCand && lastCands.length > 1) {
         ev.preventDefault(); ev.stopPropagation()
@@ -5705,21 +5690,8 @@ function mountGhostLayer() {
       }
       return
     }
-    if (keyMatches(ev, currentKeyConfig().dismiss)) {
-      if (predictTimer || predictPending || waitingFor || (ghostEl !== null && display?.visible())) {
-        cancelPredict()
-        clearTurnSuggestions()
-        guide = null
-        suppressEscape = true
-        round = null
-        llmCand = null
-        hideNow()
-        ev.preventDefault()  /* 虚影可见时 Escape 只消虚影, 不冒泡给宿主 */
-      }
-      return
-    }
     if (keyMatches(ev, currentKeyConfig().accept)) {
-      if (!readEnabled() || hostOverlayBusy() || blurred || suppressEscape) return
+      if (!readEnabled() || hostOverlayBusy() || blurred) return
       recalcNow() /* 同步刷新候选状态 */
       const model = buildTextModel(ed)
       if (guide && ghostEl && display?.visible()) {
@@ -5763,24 +5735,6 @@ function mountGhostLayer() {
         return
       }
       return /* 屏幕上没有任何可接受内容: Tab 放行给宿主 */
-    }
-    if (ev.key === 'ArrowRight') {
-      if (ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return
-      if (lastCaretOffset !== lastTotal || lastTotal <= 0) return
-      if (!display?.visible()) return
-      if (lastCands.length === 0 && (llmCand === null || llmCand.at !== lastCaretOffset)) return
-      ev.preventDefault()
-      /* caret 在文本末尾且有候选: 接受当前候选 */
-      const model = buildTextModel(ed)
-      if (lastCaretOffset >= 0) {
-        const prior = roundIntactNow(model) ? round : null
-        const visibleLlm = llmCand !== null && llmCand.at === lastCaretOffset ? currentLlmText() : null
-        const llmReady = visibleLlm !== null
-        const llmLonger = llmReady /* 统一档: 模型结果优先 */
-        if (lastCands.length !== 0 && !llmLonger) acceptAt(model, lastCands, localIndex, lastCaretOffset, lastCaretOffset, prior)
-        else if (llmReady) acceptLlmCand(model)
-      }
-      return
     }
     /* 其它键放行 */
   }
@@ -5895,7 +5849,6 @@ function mountGhostLayer() {
     }
     markAccepted(text, 'suggest')
     clearTurnSuggestions()
-    suppressEscape = false
     recalcSoon()
     return true
   }
@@ -5916,7 +5869,7 @@ function mountGhostLayer() {
   }
 
   function fireSuggest() {
-    if (layerOn('suggest') !== true || suppressEscape) return
+    if (layerOn('suggest') !== true) return
     if (destroyed || ed === null) return
     if (!readModelEnabled()) return
     if (conversationRunning() || !readEnabled() || !isEffectivelyEmpty(editorFullText())) return
@@ -5995,6 +5948,7 @@ function mountGhostLayer() {
     window.addEventListener('resize', onWindowResize, false)
     window.addEventListener(NS + ':dicts', onWindowDicts, false)
     window.addEventListener(NS + ':display', recalcSoon)
+    window.addEventListener(NS + ':keys', updateStatus)
     window.visualViewport?.addEventListener('resize', onWindowResize)
     window.visualViewport?.addEventListener('scroll', onWindowResize)
 
@@ -6055,6 +6009,7 @@ function mountGhostLayer() {
     window.removeEventListener('resize', onWindowResize, false)
     window.removeEventListener(NS + ':dicts', onWindowDicts, false)
     window.removeEventListener(NS + ':display', recalcSoon)
+    window.removeEventListener(NS + ':keys', updateStatus)
     window.visualViewport?.removeEventListener('resize', onWindowResize)
     window.visualViewport?.removeEventListener('scroll', onWindowResize)
     if (mutationObserver !== null) { try { mutationObserver.disconnect() } catch (e) { void e } mutationObserver = null }

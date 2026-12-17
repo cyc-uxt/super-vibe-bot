@@ -54,7 +54,6 @@ function mountGhostLayer() {
   let thinking = false
   let composing = false          /* compositionstart ~ compositionend */
   let blurred = true
-  let suppressEscape = false     /* set by Esc, cleared on typing */
   let inAccept = false           /* true while our own execCommand input fires */
   let recalcTimer = 0
   let rescanTimer = 0
@@ -69,7 +68,6 @@ function mountGhostLayer() {
   let round = null               /* TAB cycling state: {list, index, start, end, inserted} */
   let lastCands = []
   let lastCaretOffset = -1       /* char offset of the caret in editor plain text */
-  let lastTotal = 0              /* total plain-text length */
   let lastCaretRange = null      /* cloned collapsed Range at the caret */
   let lastHints = []             /* 词库命中 -> 作为约束喂给模型 */
   let newlinePending = false     /* Shift+Enter 之后: 在新光标处重新起预测 */
@@ -93,7 +91,7 @@ function mountGhostLayer() {
     cancelPredict()
     clearTurnSuggestions()
     lastSuggestKey = ''; lastShown = ''; lastHints = []; lastCands = []
-    llmCand = null; round = null; guide = null; suppressEscape = false
+    llmCand = null; round = null; guide = null
     predictCache.clear()
     hideNow()
   }
@@ -289,7 +287,7 @@ function mountGhostLayer() {
   }
 
   function drawWaiting() {
-    if (!thinking || !ed?.isConnected || !display || suppressEscape || editorComposing() ||
+    if (!thinking || !ed?.isConnected || !display || editorComposing() ||
         hostOverlayBusy() || conversationRunning() || session !== currentSessionId() ||
         !readEnabled() || !readModelEnabled() || (blurred && waitingFor === 'predict')) return
     if (waitingFor === 'predict' && livePrefixText() !== pendingPrefix) return
@@ -360,7 +358,6 @@ function mountGhostLayer() {
       }
     }
     if (liveNow === null && (lastCaretOffset !== at || lastCaretRange === null)) return
-    if (suppressEscape) return /* Esc 之后不主动弹回 */
     let incoming = Array.isArray(data.candidates) && data.candidates.length > 0
       ? data.candidates.filter((item) => typeof item === 'string' && engine.reusableCandidate(item, pendingPrefix || ''))
       : (typeof data.text === 'string' && data.text.trim() !== '' ? [data.text] : [])
@@ -443,7 +440,6 @@ function mountGhostLayer() {
     llmCand = null
     lastCands = []
     lastHints = []
-    suppressEscape = false
     cancelPredict()
     hideNow()
     const again = () => {
@@ -614,7 +610,6 @@ function mountGhostLayer() {
     round = { list: [{ insert }], index: 0, start: llmCand.at, end: llmCand.at + replacement.length, inserted: replacement }
     markAccepted(insert, 'llm')
     llmCand = null
-    suppressEscape = false
     /* 链式续写: 用户选定了一整句, 立刻基于"已接受的新文本"预测下一句 —
        短延迟, 不等 400ms 完整停顿 */
     const endOffset = round.end
@@ -640,7 +635,7 @@ function mountGhostLayer() {
     if (editorComposing()) { cancelPredict(); hideNow(); return }  /* IME 组合期间隐藏虚影 */
     if (hostOverlayBusy()) { hideNow(); return }  /* 宿主菜单/弹窗打开时让位 */
     /* 空输入框 + 有回合建议: 即使输入框没聚焦也展示(这是"邀请下一步") */
-    if (layerOn('suggest') === true && readEnabled() && !suppressEscape && !conversationRunning() && isEffectivelyEmpty(editorTextOf())) {
+    if (layerOn('suggest') === true && readEnabled() && !conversationRunning() && isEffectivelyEmpty(editorTextOf())) {
       const turnTextIdle = currentTurnText()
       if (turnTextIdle !== null) {
         const startRect = editorStartRect()
@@ -653,7 +648,7 @@ function mountGhostLayer() {
       }
     }
     const enabled = readEnabled()
-    const hiddenBase = !enabled || blurred || suppressEscape
+    const hiddenBase = !enabled || blurred
     let sel = null
     try { sel = window.getSelection() } catch (error) { void error }
     if (hiddenBase || sel === null || sel.rangeCount === 0) { hideNow(); return }
@@ -662,7 +657,6 @@ function mountGhostLayer() {
     if (ed.contains(range.startContainer) === false) { hideNow(); return }
     const model = buildTextModel(ed)
     const at = caretCharOffset(model, range)
-    lastTotal = model.total
     lastCaretOffset = at
     lastCaretRange = at >= 0 ? rangeAtOffset(ed, model, at) : null
     if (at < 0) { hideNow(); return }
@@ -877,7 +871,6 @@ function mountGhostLayer() {
     if (isEffectivelyEmpty(editorFullText()) === false) clearTurnSuggestions()
     round = null
     llmCand = null
-    suppressEscape = false
     cancelPredict() /* 用户继续打字, 在途预测作废, 稍后按新前缀重发 */
     scheduleRecalc()
   }
@@ -916,7 +909,7 @@ function mountGhostLayer() {
     recalcSoon()
   }
 
-  /* ---- keyboard: TAB accept / next / cycle, ESC, ArrowRight ---- */
+  /* ---- keyboard: configurable accept and next ---- */
 
   function startsCjk(text) {
     if (text === '') return false
@@ -999,7 +992,6 @@ function mountGhostLayer() {
       inserted: replacement,
     }
     void prior
-    suppressEscape = false
     recalcSoon()
     /* 接受后继续预测下一段: 与整句链式续写一致, 让虚影不断档 */
     try {
@@ -1071,7 +1063,7 @@ function mountGhostLayer() {
        若它是"发送", 文本会被清空, 重锚定同样安全。 */
     if (ev.key === 'Enter') newlinePending = true
     if (ev.key === 'Tab' && ev.shiftKey) return
-    if (ev.key === 'Escape' && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && !ev.altKey &&
+    if (keyMatches(ev, currentKeyConfig().next) &&
         !hostOverlayBusy() && readEnabled() && !blurred && ghostEl && display?.visible() && ghostEl.getAttribute('data-ghost-tier') === 'text') {
       if (!guide && turnGhostAt < 0 && !llmCand && lastCands.length > 1) {
         ev.preventDefault(); ev.stopPropagation()
@@ -1100,21 +1092,8 @@ function mountGhostLayer() {
       }
       return
     }
-    if (keyMatches(ev, currentKeyConfig().dismiss)) {
-      if (predictTimer || predictPending || waitingFor || (ghostEl !== null && display?.visible())) {
-        cancelPredict()
-        clearTurnSuggestions()
-        guide = null
-        suppressEscape = true
-        round = null
-        llmCand = null
-        hideNow()
-        ev.preventDefault()  /* 虚影可见时 Escape 只消虚影, 不冒泡给宿主 */
-      }
-      return
-    }
     if (keyMatches(ev, currentKeyConfig().accept)) {
-      if (!readEnabled() || hostOverlayBusy() || blurred || suppressEscape) return
+      if (!readEnabled() || hostOverlayBusy() || blurred) return
       recalcNow() /* 同步刷新候选状态 */
       const model = buildTextModel(ed)
       if (guide && ghostEl && display?.visible()) {
@@ -1158,24 +1137,6 @@ function mountGhostLayer() {
         return
       }
       return /* 屏幕上没有任何可接受内容: Tab 放行给宿主 */
-    }
-    if (ev.key === 'ArrowRight') {
-      if (ev.shiftKey || ev.ctrlKey || ev.metaKey || ev.altKey) return
-      if (lastCaretOffset !== lastTotal || lastTotal <= 0) return
-      if (!display?.visible()) return
-      if (lastCands.length === 0 && (llmCand === null || llmCand.at !== lastCaretOffset)) return
-      ev.preventDefault()
-      /* caret 在文本末尾且有候选: 接受当前候选 */
-      const model = buildTextModel(ed)
-      if (lastCaretOffset >= 0) {
-        const prior = roundIntactNow(model) ? round : null
-        const visibleLlm = llmCand !== null && llmCand.at === lastCaretOffset ? currentLlmText() : null
-        const llmReady = visibleLlm !== null
-        const llmLonger = llmReady /* 统一档: 模型结果优先 */
-        if (lastCands.length !== 0 && !llmLonger) acceptAt(model, lastCands, localIndex, lastCaretOffset, lastCaretOffset, prior)
-        else if (llmReady) acceptLlmCand(model)
-      }
-      return
     }
     /* 其它键放行 */
   }
@@ -1290,7 +1251,6 @@ function mountGhostLayer() {
     }
     markAccepted(text, 'suggest')
     clearTurnSuggestions()
-    suppressEscape = false
     recalcSoon()
     return true
   }
@@ -1311,7 +1271,7 @@ function mountGhostLayer() {
   }
 
   function fireSuggest() {
-    if (layerOn('suggest') !== true || suppressEscape) return
+    if (layerOn('suggest') !== true) return
     if (destroyed || ed === null) return
     if (!readModelEnabled()) return
     if (conversationRunning() || !readEnabled() || !isEffectivelyEmpty(editorFullText())) return
@@ -1390,6 +1350,7 @@ function mountGhostLayer() {
     window.addEventListener('resize', onWindowResize, false)
     window.addEventListener(NS + ':dicts', onWindowDicts, false)
     window.addEventListener(NS + ':display', recalcSoon)
+    window.addEventListener(NS + ':keys', updateStatus)
     window.visualViewport?.addEventListener('resize', onWindowResize)
     window.visualViewport?.addEventListener('scroll', onWindowResize)
 
@@ -1450,6 +1411,7 @@ function mountGhostLayer() {
     window.removeEventListener('resize', onWindowResize, false)
     window.removeEventListener(NS + ':dicts', onWindowDicts, false)
     window.removeEventListener(NS + ':display', recalcSoon)
+    window.removeEventListener(NS + ':keys', updateStatus)
     window.visualViewport?.removeEventListener('resize', onWindowResize)
     window.visualViewport?.removeEventListener('scroll', onWindowResize)
     if (mutationObserver !== null) { try { mutationObserver.disconnect() } catch (e) { void e } mutationObserver = null }

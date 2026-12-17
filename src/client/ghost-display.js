@@ -1,7 +1,7 @@
 GC.define('ghost-display', function (require) {
   'use strict'
   const { GHOST_MAX_CHARS, GHOST_COLOR_LOCAL, GHOST_COLOR_LLM, GHOST_COLOR_SUGGEST } = require('constants')
-  const { currentKeyConfig, displayMode } = require('config')
+  const { currentKeyConfig, displayMode, keyLabel } = require('config')
   const { t, dir } = require('i18n')
 
   // All geometry is in viewport pixels, including wrapped lines and mixed font sizes.
@@ -149,7 +149,7 @@ GC.define('ghost-display', function (require) {
     const dots = add('span', 'dots')
     dots.textContent = '···'
     const counter = add('span', 'counter')
-    const buttons = ['accept','next','hide'].map(name => {
+    const buttons = ['accept','next'].map(name => {
       const group = add('span', 'binding')
       const key = document.createElement('kbd')
       const label = document.createElement('span')
@@ -200,8 +200,8 @@ GC.define('ghost-display', function (require) {
       const left = Math.max(view.left + 4, box.left)
       const width = Math.min(box.right, view.right - 4) - left
       const showPreview = mode !== 'inline'
-      if (!inline && !showPreview) { bar.style.display = 'none'; return }
-      const bindings = [currentKeyConfig().accept, 'Shift+Esc', 'Esc']
+      if ((!count || !inline) && !showPreview) { bar.style.display = 'none'; return }
+      const bindings = [currentKeyConfig().accept, currentKeyConfig().next].map(keyLabel)
       bar.dir = dir()
       marker.hidden = preview.hidden = !showPreview
       preview.textContent = showPreview ? text || t('status.thinking') : ''

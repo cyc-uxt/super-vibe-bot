@@ -3,31 +3,19 @@ GC.define("config", function (require) {
   const {
     NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_ENABLED, LS_LANG, LS_FREQUENT_UPLOAD,
   } = require('constants')
-const KEY_CHOICES = [
-  { value: 'Tab', labelKey: 'key.tab' },
-  { value: 'Ctrl+Space', labelKey: 'key.ctrlSpace' },
-  { value: 'ArrowRight', labelKey: 'key.arrowRight' },
-  { value: 'Ctrl+Enter', labelKey: 'key.ctrlEnter' },
-]
-const DISMISS_CHOICES = [
-  { value: 'Escape', labelKey: 'key.esc' },
-]
-
+const KEY_CHOICES = ['Tab','Shift+Escape','ArrowRight','Ctrl+Space','Ctrl+Enter',
+  'Alt+Enter','Alt+ArrowRight','Alt+ArrowDown','Ctrl+ArrowRight','Ctrl+ArrowDown',
+  'Ctrl+Shift+Space','Alt+Shift+ArrowDown','F2','F4','F8','F9']
+const keyLabel = value => value.replace('Escape','Esc')
 function loadKeyConfig() {
-  const fallback = { accept: 'Tab', dismiss: 'Escape' }
+  const keys = {accept:'Tab', next:'Shift+Escape'}
   try {
-    const raw = localStorage.getItem(LS_KEYS)
-    if (!raw) return fallback
-    const parsed = JSON.parse(raw)
-    if (parsed === null || typeof parsed !== 'object') return fallback
-    const out = { accept: fallback.accept, dismiss: fallback.dismiss }
-    if (KEY_CHOICES.some((item) => item.value === parsed.accept)) out.accept = parsed.accept
-    if (DISMISS_CHOICES.some((item) => item.value === parsed.dismiss)) out.dismiss = parsed.dismiss
-    return out
-  } catch (error) {
-    void error
-    return fallback
-  }
+    const parsed = JSON.parse(localStorage.getItem(LS_KEYS))
+    if (KEY_CHOICES.includes(parsed?.accept)) keys.accept = parsed.accept
+    if (KEY_CHOICES.includes(parsed?.next)) keys.next = parsed.next
+    if (keys.accept === keys.next) keys.next = keys.accept === 'Tab' ? 'Shift+Escape' : 'Tab'
+  } catch {}
+  return keys
 }
 
 let keyConfig = loadKeyConfig()
@@ -35,8 +23,16 @@ let keyConfig = loadKeyConfig()
 let shortcutsRef = null
 
 function saveKeyConfig(next) {
-  keyConfig = next
+  if (!KEY_CHOICES.includes(next.accept) || !KEY_CHOICES.includes(next.next) || next.accept === next.next) return false
+  for (const name of ['accept','next']) {
+    if (next[name] === keyConfig[name]) continue
+    const info = describeKeys(shortcutsRef, next[name])
+    if (info?.conflicts.length || info?.issue) return false
+  }
+  keyConfig = {...next}
   try { localStorage.setItem(LS_KEYS, JSON.stringify(next)) } catch (error) { void error }
+  window.dispatchEvent(new Event(NS + ':keys'))
+  return true
 }
 
 /* 每种词条一个开关。默认值按实测接受率决定: 个人词库/约束/模型开,
@@ -124,7 +120,7 @@ function writeModelEnabled(on) {
 
 /* 键位字符串 -> 事件匹配 */
 function keyMatches(ev, spec) {
-  if (typeof spec !== 'string' || typeof ev.key !== 'string') return false
+  if (ev.metaKey || typeof spec !== 'string' || typeof ev.key !== 'string') return false
   const parts = spec.split('+')
   const key = parts[parts.length - 1]
   const needCtrl = parts.includes('Ctrl')
@@ -133,20 +129,23 @@ function keyMatches(ev, spec) {
   if (needCtrl !== (ev.ctrlKey === true)) return false
   if (needShift !== (ev.shiftKey === true)) return false
   if (needAlt !== (ev.altKey === true)) return false
-  if (key === 'Space') return ev.key === ' ' || ev.key === 'Spacebar'
-  return ev.key === key
+  const matches = key === 'Space' ? ev.key === ' ' || ev.key === 'Spacebar' : ev.key === key
+  if (!matches) return false
+  // Host bindings may have changed since the user saved this preference.
+  const info = describeKeys(shortcutsRef, spec)
+  return !info?.conflicts.length && !info?.issue
 }
 
-/* 宿主的 binding 形状是 { code: 'Tab', modifiers: ['primary'|'shift'|'alt'] },
-   'primary' 在 Windows 上即 Ctrl。把我们的键位字符串翻译成它。 */
+/* 宿主的 binding 形状是 { code: 'Tab', modifiers: ['control'|'shift'|'alt'] },
+   使用实际的 Control 修饰键，避免在 macOS 上把它映射到 Command。 */
 function specToBinding(spec) {
   const parts = String(spec).split('+')
   const key = parts[parts.length - 1]
   const modifiers = []
-  if (parts.includes('Ctrl')) modifiers.push('primary')
+  if (parts.includes('Ctrl')) modifiers.push('control')
   if (parts.includes('Shift')) modifiers.push('shift')
   if (parts.includes('Alt')) modifiers.push('alt')
-  return { code: key === 'Ctrl' ? 'Tab' : key, modifiers }
+  return { code:key, modifiers }
 }
 
 /* 把内部的 inspect 方式收敛成"我用了哪些键"的可读描述 */
@@ -225,7 +224,7 @@ function describeKeys(shortcuts, spec) {
     displayMode: () => mode, setDisplayMode,
     guideOn: () => { try { return localStorage.getItem('super-vibe-bot:guide') !== '0' } catch { return true } },
     setGuide: on => { try { localStorage.setItem('super-vibe-bot:guide', on ? '1' : '0') } catch {} },
-    KEY_CHOICES, DISMISS_CHOICES, LAYER_DEFS, currentKeyConfig, getLayerConfig,
+    KEY_CHOICES, keyLabel, LAYER_DEFS, currentKeyConfig, getLayerConfig,
     getShortcutsRef, setShortcutsRef, saveKeyConfig, layerOn, saveLayerConfig,
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
     readLang, writeLang, readFrequentUpload, writeFrequentUpload,

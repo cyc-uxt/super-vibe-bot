@@ -1,8 +1,8 @@
 {
   "id": "dsh-external/super-vibe-bot",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "main": "./src/index.js",
-  "description": "输入框幽灵文字补全:Copilot式淡色虚影+TAB循环候选,覆盖工作名词/提示词约束/插件指令三层词库。Ghost-text completion for the DSH composer.",
+  "description": "根据当前对话和草稿，预测下一句。",
   "engines": {
     "dsh": ">=0.1.6-alpha.2"
   },

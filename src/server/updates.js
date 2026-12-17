@@ -21,7 +21,8 @@ export function newerVersion(current, latest) {
 
 async function getBytes(url, limit, ms) {
   const response = await fetch(url, {headers:{'User-Agent':'super-vibe-bot-dsh'},signal:AbortSignal.timeout(ms)})
-  if (!response.ok || Number(response.headers.get('content-length'))>limit) throw Error('Release not available')
+  if (!response.ok) throw Object.assign(Error('Release not available'), {status:response.status})
+  if (Number(response.headers.get('content-length'))>limit) throw Error('Response too large')
   const chunks = []
   let size = 0
   for await (const part of response.body) {
@@ -32,12 +33,36 @@ async function getBytes(url, limit, ms) {
   return Buffer.concat(chunks)
 }
 
-export function updater({root=PKG_DIR, download=getBytes, apply=installFiles, allowedDir=installedDir}={}) {
+// The public release page still resolves the stable tag when GitHub API quotas
+// are exhausted. A tag alone never grants installation rights.
+async function releaseRedirect() {
+  const response = await fetch(base+'latest',{method:'HEAD', redirect:'manual',
+    signal:AbortSignal.timeout(6500),headers:{'User-Agent':'super-vibe-bot-dsh'}})
+  const location = response.headers.get('location')
+  if (response.status < 300 || response.status >= 400 || !location) throw Error('No release redirect')
+  const target = new URL(location,base).href
+  if (!target.startsWith(base+'tag/v')) throw Error('Unexpected release')
+  return {tag_name:target.slice((base+'tag/').length)}
+}
+
+function failureCode(error) {
+  if (error.status===403 || error.status===429) return 'quota'
+  if (error.name==='TimeoutError' || /TIMEOUT/.test(error.cause?.code)) return 'timeout'
+  if (error.status || error.name==='SyntaxError' || error.message==='Not a stable release') return 'release'
+  return 'network'
+}
+
+export function updater({root=PKG_DIR, download=getBytes, apply=installFiles, allowedDir=installedDir, fallback=releaseRedirect}={}) {
   const tickets = new Map()
   let installing = false
   async function check(allowInstall) {
     const current = JSON.parse(await readFile(join(root,'package.json'),'utf8')).version
-    const data = JSON.parse(await download('https://api.github.com/repos/'+repo+'/releases/latest',1024*1024,12000))
+    let data
+    try {
+      data = JSON.parse(await download('https://api.github.com/repos/'+repo+'/releases/latest',1024*1024,9000))
+    } catch (error) {
+      try { data = await fallback() } catch { throw error }
+    }
     const tag = data.tag_name
     if (data.draft || data.prerelease || typeof tag !== 'string' || !/^v/.test(tag) || !stable.test(tag.slice(1))) throw Error('Not a stable release')
     const latest = tag.slice(1)
@@ -77,9 +102,14 @@ export async function handleUpdate(req,res,action,readBody,sendJson) {
   const host = req.headers.host
   const origin = req.headers.origin
   const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host)
-  if (req.method!=='POST' || req.headers['x-svb-update']!=='settings' ||
-      ![ 'http://'+host, 'https://'+host ].includes(origin) ||
-      (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site']!=='same-origin')) {
+  const site = req.headers['sec-fetch-site']
+  // Same-origin GET requests normally omit Origin. Keep installation POST-only
+  // with strict origin validation and a server-issued confirmation ticket.
+  const readOnly = action==='check' && req.method==='GET'
+  const sameOrigin = ['http://'+host,'https://'+host].includes(origin)
+  if ((!readOnly && req.method!=='POST') || req.headers['x-svb-update']!=='settings' ||
+      (!sameOrigin && !(readOnly && !origin && site==='same-origin')) ||
+      (site && site!=='same-origin')) {
     return sendJson(res,403,{ok:false})
   }
   try {
@@ -89,5 +119,5 @@ export async function handleUpdate(req,res,action,readBody,sendJson) {
       return sendJson(res,200,{ok:true,data:await releases.install(request)})
     }
     return sendJson(res,403,{ok:false})
-  } catch { return sendJson(res,502,{ok:false}) }
+  } catch (error) { return sendJson(res,502,{ok:false,code:failureCode(error)}) }
 }

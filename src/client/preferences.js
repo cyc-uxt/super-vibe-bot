@@ -9,15 +9,36 @@ GC.define('preferences', function (require) {
   const modes = ['inline', 'bar', 'both']
 
   async function updateRequest(action, payload = {}) {
+    const query = action==='check'
     const response = await fetch(API_BASE + '/update/' + action, {
-      method: 'POST',
-      headers: {'content-type':'application/json', 'x-svb-update':'settings'},
-      body: JSON.stringify(payload),
+      method: query?'GET':'POST',cache:'no-store',mode:'same-origin',
+      headers: {'x-svb-update':'settings',...(query?{}:{'content-type':'application/json'})},
+      signal:AbortSignal.timeout(query?18000:300000),
+      ...(query?{}:{body:JSON.stringify(payload)}),
     })
-    if (!response.ok) throw Error('Update unavailable')
-    const result = await response.json()
-    if (!result.ok) throw Error('Update unavailable')
+    const result = await response.json().catch(()=>null)
+    if (!response.ok || !result?.ok || !result.data) {
+      throw Error(result?.code || (response.status===403?'origin':'service'))
+    }
     return result.data
+  }
+
+  // An older DSH host may keep its previous routes until the next restart.
+  // This read-only fallback never supplies a download ticket.
+  async function checkRelease() {
+    try { return await updateRequest('check') } catch (error) {
+      if (['quota','timeout','network','release'].includes(error.message)) throw error
+      try {
+        const r = await fetch('https://api.github.com/repos/cyc-uxt/super-vibe-bot/releases/latest',
+          {credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(7500)})
+        if (!r.ok) throw error
+        const data = await r.json()
+        if (data.draft || data.prerelease || !/^v(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/.test(data.tag_name)) throw error
+        const latest = data.tag_name.slice(1)
+        const diff = latest.split('.').map((n,i)=>Number(n)-Number(VERSION.split('.')[i])).find(n=>n!==0)
+        return {current:VERSION,latest,available:diff>0,url:'https://github.com/cyc-uxt/super-vibe-bot/releases/tag/v'+latest}
+      } catch { throw error }
+    }
   }
 
   function Preferences() {
@@ -33,9 +54,12 @@ GC.define('preferences', function (require) {
     const check = async () => {
       setState({phase:'checking'})
       try {
-        const result = await updateRequest('check')
+        const result = await checkRelease()
         setState({...result,phase:result.available?'available':result.current===VERSION?'current':'restart'})
-      } catch { setState({phase:'error'}) }
+      } catch (error) {
+        const code = error.name==='TimeoutError'?'timeout':error.message
+        setState({phase:'error',code})
+      }
     }
     const install = async () => {
       setState({...state,phase:'installing'})
@@ -53,7 +77,9 @@ GC.define('preferences', function (require) {
         phase==='available' && E('strong', {dir:'ltr'},'v'+state.current+' → v'+state.latest),
         phase==='available' && state.ticket && action(l.install,install,{'data-svb-install':''}),
         phase==='available' && action(l.cancel,()=>setState({phase:'idle'})),
-        phase!=='available' && E('span',null,l[phase]),
+        phase==='current' && state.latest!==state.current
+          ? E('span',null,getLang()==='zh-Hans'?'本地版本高于 GitHub 稳定版 v'+state.latest+'，无需更新。':'v'+state.current+' > GitHub v'+state.latest)
+          : phase!=='available' && E('span',null,phase==='error'?l.reason(state.code):l[phase]),
         (phase==='available' || phase==='failed' || phase==='error') &&
           E('a',{href:state.url || 'https://github.com/cyc-uxt/super-vibe-bot/releases/latest',target:'_blank',rel:'noopener noreferrer'},l.release),
         phase==='available' && E('small',{style:{width:'100%',opacity:.8}},state.ticket?l.manualRestart:l.manual)),

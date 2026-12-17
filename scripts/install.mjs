@@ -29,6 +29,7 @@ const RUNTIME_FILES = [
   'THIRD_PARTY_NOTICES.md',
   'README.md',
   'docs/CODEX.md',
+  'docs/guide',
   'CHANGELOG.md',
   'START.cmd',
   'scripts/preview.mjs',
