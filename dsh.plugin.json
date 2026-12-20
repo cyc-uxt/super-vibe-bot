@@ -1,6 +1,6 @@
 {
   "id": "dsh-external/super-vibe-bot",
-  "version": "0.17.1",
+  "version": "0.18.0",
   "main": "./src/index.js",
   "description": "根据当前对话和草稿，预测下一句。",
   "engines": {

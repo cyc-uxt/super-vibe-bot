@@ -1,6 +1,6 @@
 # Super Vibe Bot
 
-> **v0.17.1** · DSH shows inline text with a counter and shortcuts above the composer by default. In plugin settings, choose inline, preview above, or both. Tab accepts and Shift+Esc advances. Both keys are configurable. [Guide](../../docs/CODEX.md) · [Changelog](../../CHANGELOG.md)
+> **v0.18.0** · DSH shows inline text with a counter and shortcuts above the composer by default. In plugin settings, choose inline, preview above, or both. Tab accepts and Shift+Esc advances. Both keys are configurable. [Guide](../../docs/CODEX.md) · [Changelog](../../CHANGELOG.md)
 
 <p align="center">
   <b>English</b> ·
@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="../../LICENSE"><img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-4d6bfe"></a>
-  <img alt="version 0.17.1" src="https://img.shields.io/badge/version-0.17.1-2ea44f">
+  <img alt="version 0.18.0" src="https://img.shields.io/badge/version-0.18.0-2ea44f">
   <img alt="DSH Web GUI plugin" src="https://img.shields.io/badge/DSH-Web%20GUI%20plugin-8a63d2">
 </p>
 
@@ -115,6 +115,8 @@ The screenshot shows the **whole settings card** in English — switch the inter
 
 - Key bindings with **conflict detection** (if the host already owns a shortcut, you are told)
 - Prediction model selection (provider / model) plus a one-click test button
+- Ten collapsible settings groups remember their state. Only Model starts expanded. Closing Traffic Monitor stops polling.
+- Advanced prediction settings control the typing pause, minimum draft length, recent message count, number of suggestions and prediction in an empty composer. Auto prefers low or the lowest supported reasoning effort. The per-call output limit defaults to 500 tokens (64–8192), including reasoning where applicable. Press Enter or leave the field to save. Main chat settings are unchanged.
 - **10 UI languages, switchable inside the settings card**: 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Français / Deutsch / Türkçe / فارسی / Español — defaults to the browser language and only affects the plugin's own UI, never the host or the OS
 - **Personal frequent terms**: locally aggregated professional phrases (≥5 uses), with a visible storage path, JSON/CSV/Markdown/TXT export, and an opt-in GitHub contribution flow — off by default
 - **Eight entry layers, one switch each**: personal dictionary, constraints, nouns, external import,

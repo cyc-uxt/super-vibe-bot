@@ -12,11 +12,13 @@ import { ROUTE_PREFIX, PREDICT_BODY_LIMIT, PREDICT_MAX_PREFIX } from './constant
 import { loadDicts } from './dicts.js'
 import { packsCatalog } from './packs.js'
 import { isLlmBound, resolveLlm } from './llm.js'
+import { predictionLevels } from './prediction-levels.js'
 import { currentRoute } from './route-picker.js'
 import { metricsSnapshot } from './metrics.js'
 import { predictDiagnostics } from './predict-diagnostics.js'
 import { runPredict } from './predict.js'
 import { runSuggest } from './suggest.js'
+import { supportedReasoningEfforts } from './predict-attempt.js'
 import { runProbe } from './probe.js'
 import { readFrequentDoc, writeFrequentDoc, clearFrequentDoc } from './frequent-store.js'
 
@@ -81,13 +83,19 @@ export async function handle(req, res) {
       sendJson(res, 200, { ok: true, data: loadDicts() })
       return
     }
+    if (req.method === 'POST' && pathname === ROUTE_PREFIX + '/prediction-levels') {
+      const body = JSON.parse(await readBody(req, PREDICT_BODY_LIMIT))
+      const levels = await predictionLevels(resolveLlm(), body)
+      sendJson(res, 200, { ok: true, data: { levels } })
+      return
+    }
     if (req.method === 'GET' && pathname === ROUTE_PREFIX + '/providers') {
       const llm = resolveLlm()
       if (llm === null) {
         sendJson(res, 200, { ok: false, error: { code: 'llm-unavailable', message: 'llm service not bound' } })
         return
       }
-      const out = { providers: [], models: {} }
+      const out = { providers: [], models: {}, efforts: [] }
       try {
         const providers = typeof llm.listProviders === 'function' ? await llm.listProviders() : []
         out.providers = Array.isArray(providers) ? providers.map((item) => (item !== null && typeof item === 'object' ? (item.id || item.name || JSON.stringify(item).slice(0, 80)) : String(item))) : []
@@ -95,6 +103,12 @@ export async function handle(req, res) {
       for (const provider of out.providers) {
         try {
           const models = await llm.listModels(provider)
+          for (const item of Array.isArray(models) ? models : []) {
+            const id = item?.id || item?.model || item?.name
+            if (id && (Array.isArray(item.reasoning?.efforts) || item.reasoning === false || item.reasoning === null)) {
+              out.efforts.push({ provider, model: id, levels: supportedReasoningEfforts(item) })
+            }
+          }
           out.models[provider] = Array.isArray(models)
             ? models.map((item) => (item !== null && typeof item === 'object' ? (item.id || item.model || item.name || JSON.stringify(item).slice(0, 120)) : String(item)))
             : []
@@ -191,7 +205,7 @@ export async function handle(req, res) {
       const variant = body !== null && typeof body === 'object' && typeof body.variant === 'string' ? body.variant : 'all'
       const sessionId = body !== null && typeof body === 'object' && typeof body.sessionId === 'string' ? body.sessionId : ''
       const bodyRoute = body !== null && typeof body === 'object' && body.route !== null && typeof body.route === 'object' ? body.route : null
-      const result = await runProbe(variant, prompt, sessionId, bodyRoute)
+      const result = await runProbe(variant, prompt, sessionId, bodyRoute, body?.prediction)
       sendJson(res, 200, result)
       return
     }

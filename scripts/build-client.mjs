@@ -44,6 +44,8 @@ export const MODULES = [
   'bridge',
   'preferences-text',
   'preferences',
+  'settings-panels',
+  'prediction-settings',
   'settings-card',
   'ghost-display',
   'overlay',

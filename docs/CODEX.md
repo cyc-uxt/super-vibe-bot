@@ -1,4 +1,4 @@
-# Super Vibe Bot 0.17.1 · 从空白开始
+# Super Vibe Bot 0.18.0 · 从空白开始
 
 ## DSH 插件
 

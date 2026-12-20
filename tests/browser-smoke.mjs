@@ -39,6 +39,10 @@ try{
  await ed.click()
  const ghost=page.locator('[data-ghost-tier="text"]:visible')
  await ghost.filter({hasText:'星星'}).waitFor()
+ assert.deepEqual(await page.evaluate(()=>{
+   const {maxTokens,reasoningEffort}=JSON.parse(calls.filter(c=>c.url.endsWith('/predict')).at(-1).opts.body).context
+   return [maxTokens,reasoningEffort]
+ }),[500,'auto'])
  await page.keyboard.press('Shift+Escape')
  await ghost.filter({hasText:'风声'}).waitFor()
  await page.keyboard.press('Shift+Escape')
@@ -125,13 +129,48 @@ try{
  await page.waitForTimeout(180)
  assert.equal(await bar.count(),0)
  // The separate post-turn /suggest path also needs a timer and its own numbering.
+ // User preferences must affect real requests, not just the settings page.
+ await page.reload()
+ await page.setContent('<div data-chat-flow></div><div data-cm-context-bridge="tuning"></div><div data-composer-card style="width:360px;margin:100px 20px"><div data-composer-input contenteditable="true" style="min-height:60px"></div></div>')
+ await page.evaluate(()=>{
+   for(const [k,v] of Object.entries({blank:0,delay:800,prefix:6,history:2,count:2}))localStorage.setItem('super-vibe-bot.tuning.'+k,String(v))
+   window.__ModuleLoader__={load(entry){window.bundle=entry}}
+   window.calls=[]
+   window.fetch=async(url,opts)=>{
+     if(url.endsWith('/predict'))calls.push(JSON.parse(opts.body))
+     return {ok:true,json:async()=>({ok:true,data:{candidates:['一起试试。','也可以换个思路。','看看结果。']}})}
+   }
+ })
+ await page.addScriptTag({content:fs.readFileSync(new URL('src/client.js',app),'utf8')})
+ await page.evaluate(()=>{
+   const react={useRef:()=>({current:null}),useEffect:fn=>fn(),createElement:()=>({})}
+   const slots={inject(k,f){f()},register(o,comp){if(o.id==='ghost-text')comp()}}
+   bundle.factory(()=>react).apply({inject(keys,f){f({get:()=>slots,effect:fn=>fn()})}})
+ })
+ await ed.click()
+ await page.waitForTimeout(1050)
+ assert.equal(await page.evaluate(()=>calls.length),0)
+ await ed.fill('试试看')
+ await page.waitForTimeout(1050)
+ assert.equal(await page.evaluate(()=>calls.length),0)
+ await page.evaluate(()=>document.querySelector('[data-chat-flow]').innerHTML=
+   ['第一句','第二句','第三句','第四句'].map((s,i)=>'<div data-chat-flow-kind="'+(i%2?'assistant':'user')+'">'+s+'</div>').join(''))
+ await ed.fill('试试看现在可以了')
+ await page.waitForTimeout(500)
+ assert.equal(await page.evaluate(()=>calls.length),0)
+ await count.filter({hasText:'1/2'}).waitFor()
+ assert.equal(await page.evaluate(()=>calls.at(-1).context.transcript.length),2)
+ await page.evaluate(()=>{for(const k of ['blank','delay','prefix','history','count'])localStorage.removeItem('super-vibe-bot.tuning.'+k)})
  await page.reload()
  await page.setContent('<div data-chat-flow><div data-chat-flow-kind="user">试试看</div><div data-chat-flow-kind="assistant">已经完成。</div></div><div data-cm-context-bridge="new"></div><div data-composer-card style="width:340px;margin:100px 20px"><div data-composer-input contenteditable="true" style="min-height:60px"></div></div>')
  await page.evaluate(()=>{
    localStorage.setItem('super-vibe-bot.layers.v1',JSON.stringify({suggest:true}))
    window.__ModuleLoader__={load(entry){window.bundle=entry}}
-   window.fetch=async url=>{
+   localStorage.setItem('super-vibe-bot.maxTokens.v1','768')
+   localStorage.setItem('super-vibe-bot.effort.v1','high')
+   window.fetch=async (url,opts)=>{
      if(!url.endsWith('/suggest'))return {ok:true,json:async()=>({ok:true,data:{}})}
+     window.turnContext=JSON.parse(opts.body).context
      await new Promise(resolve=>{window.finishTurn=resolve})
      return {ok:true,json:async()=>({ok:true,data:{suggestions:['换一种颜色。','保留第一版。','让我听听效果。']}})}
    }
@@ -145,6 +184,7 @@ try{
  await ed.click()
  await pending.waitFor({timeout:5600})
  await page.evaluate(()=>finishTurn())
+ assert.deepEqual(await page.evaluate(()=>[turnContext.maxTokens,turnContext.reasoningEffort]),[768,'high'])
  await count.filter({hasText:'1/3'}).waitFor()
  assert.ok(await bar.evaluate(el=>el.scrollWidth<=el.clientWidth))
  await page.keyboard.press('Shift+Escape')

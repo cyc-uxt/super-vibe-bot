@@ -7,8 +7,8 @@ const KEY_CHOICES = ['Tab','Shift+Escape','ArrowRight','Ctrl+Space','Ctrl+Enter'
   'Alt+Enter','Alt+ArrowRight','Alt+ArrowDown','Ctrl+ArrowRight','Ctrl+ArrowDown',
   'Ctrl+Shift+Space','Alt+Shift+ArrowDown','F2','F4','F8','F9']
 const keyLabel = value => value.replace('Escape','Esc')
-const REASONING_EFFORTS = ['off','minimal','low','medium','high','xhigh','max']
-const REASONING_EFFORT_VALUES = ['lowest','host', ...REASONING_EFFORTS]
+const REASONING_EFFORTS = ['off','none','minimal','low','medium','high','xhigh','max']
+const REASONING_EFFORT_VALUES = ['auto','host', ...REASONING_EFFORTS]
 function loadKeyConfig() {
   const keys = {accept:'Tab', next:'Shift+Escape'}
   try {
@@ -72,19 +72,37 @@ function saveRouteConfig(next) {
   try { localStorage.setItem(LS_ROUTE, JSON.stringify(next)) } catch (error) { void error }
 }
 
-/* 预测思考档位: lowest=自动取最低(默认) / host=跟随宿主默认 / 具体档位。只影响补全预测。 */
+/* 预测思考档位: auto=优先 low / host=跟随宿主默认 / 具体档位。只影响补全预测。 */
+function effortKey() {
+  const { provider, model } = loadRouteConfig()
+  return provider && model ? LS_EFFORT + '.' + JSON.stringify([provider, model]) : LS_EFFORT
+}
 function readReasoningEffort() {
   try {
-    const value = localStorage.getItem(LS_EFFORT)
-    return REASONING_EFFORT_VALUES.includes(value) ? value : 'lowest'
-  } catch (error) { void error; return 'lowest' }
+    const value = localStorage.getItem(effortKey())
+    return REASONING_EFFORT_VALUES.includes(value) ? value : 'auto'
+  } catch (error) { void error; return 'auto' }
 }
 
 function writeReasoningEffort(value) {
   if (!REASONING_EFFORT_VALUES.includes(value)) return false
-  try { localStorage.setItem(LS_EFFORT, value); return true } catch (error) { void error; return false }
+  try { localStorage.setItem(effortKey(), value); return true } catch (error) { void error; return false }
 }
 
+function readPredictionTokens() {
+  try {
+    const n = Number(localStorage.getItem(NS + '.maxTokens.v1'))
+    if (Number.isInteger(n) && n >= 64 && n <= 8192) return n
+  } catch {}
+  return 500
+}
+function writePredictionTokens(n) {
+  if (!Number.isInteger(n) || n < 64 || n > 8192) return false
+  try { localStorage.setItem(NS + '.maxTokens.v1', String(n)); return true } catch { return false }
+}
+function predictionOptions() {
+  return { maxTokens: readPredictionTokens(), reasoningEffort: readReasoningEffort() }
+}
 /* 是否允许"同 provider 内换模型重试"。默认关闭: 用户不点头, 绝不多花一分钱。
    跨 provider 回退在服务端已被永久禁止, 这里只是同 provider 内的模型替换。 */
 function readFallbackEnabled() {
@@ -235,7 +253,38 @@ function describeKeys(shortcuts, spec) {
     window.dispatchEvent(new Event(NS + ':display'))
   }
 
+  // Keep the original adaptive delay when delay = 0.
+  const tuning = {
+    delay: [0, 200, 400, 600, 800, 1200, 2000],
+    prefix: [2, 1, 3, 4, 6, 8, 12],
+    history: [8, 6, 4, 2],
+    count: [3, 2, 1],
+    blank: [1, 0],
+  }
+  function readTuning(key) {
+    try {
+      const value = localStorage.getItem(NS + '.tuning.' + key)
+      if (value !== null && tuning[key].includes(Number(value))) return Number(value)
+    } catch {}
+    return tuning[key][0]
+  }
+  function saveTuning(key, value) {
+    if (!tuning[key]?.includes(value)) return
+    try { localStorage.setItem(NS + '.tuning.' + key, String(value)) } catch {}
+  }
+  function readPanels() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(NS + '.panels.v1'))
+      if (Array.isArray(saved)) return saved.filter(id => typeof id === 'string')
+    } catch {}
+    return ['model']
+  }
+  function savePanels(ids) {
+    try { localStorage.setItem(NS + '.panels.v1', JSON.stringify(ids)) } catch {}
+  }
+
   return {
+    tuning, readTuning, saveTuning, readPanels, savePanels,
     displayMode: () => mode, setDisplayMode,
     guideOn: () => { try { return localStorage.getItem('super-vibe-bot:guide') !== '0' } catch { return true } },
     setGuide: on => { try { localStorage.setItem('super-vibe-bot:guide', on ? '1' : '0') } catch {} },
@@ -243,6 +292,6 @@ function describeKeys(shortcuts, spec) {
     getShortcutsRef, setShortcutsRef, saveKeyConfig, layerOn, saveLayerConfig,
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
     readLang, writeLang, readFrequentUpload, writeFrequentUpload,
-    loadRouteConfig, saveRouteConfig, readReasoningEffort, writeReasoningEffort, REASONING_EFFORTS, keyMatches, specToBinding, describeKeys,
+    loadRouteConfig, saveRouteConfig, readReasoningEffort, writeReasoningEffort, REASONING_EFFORTS, readPredictionTokens, writePredictionTokens, predictionOptions, keyMatches, specToBinding, describeKeys,
   }
 })

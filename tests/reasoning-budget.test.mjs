@@ -92,3 +92,30 @@ test('host default leaves reasoning effort to the host; non-reasoning models ign
   const result = await attemptPredict(llm, { provider: 'test', model: 'plain' }, [], { reasoningEffort: 'high' }, new AbortController(), 'system')
   assert.equal(result.text, '好')
 })
+
+test('500 by default, low preferred over off, and explicit budgets reach legacy DSH dispatch', async () => {
+  const sent = []
+  const llm = {
+    async resolveModelInfo() { return { reasoning: { efforts: ['high','off','low'].map(id => ({ id })) } } },
+    async prepareCall(config) {
+      return { config, async *stream(options) { sent.push([options.maxTokens, options.reasoningEffort]) } }
+    },
+  }
+  const run = context => attemptPredict(llm, { provider:'test', model:'m' }, [], context, new AbortController(), 'test')
+  await run({})
+  await run({ maxTokens: 768, reasoningEffort:'high' })
+  await run({ maxTokens: 10 })
+  await run({ maxTokens: 20000 })
+  await run({ maxTokens: 80.2, reasoningEffort: 'host' })
+  delete llm.prepareCall
+  llm.stream = async function* (options) { sent.push([options.maxTokens, options.reasoningEffort]) }
+  await run({ maxTokens: 1024, reasoningEffort:'off' })
+  assert.deepEqual(sent, [[500,'low'],[768,'high'],[64,'low'],[8192,'low'],[500,undefined],[1024,'off']])
+})
+
+test('a custom ceiling changes where the simulated reasoning stream stops', async () => {
+  const run = maxTokens => attemptPredict(budgetedReasoningLlm({ reasoningChunks:260, text:'可以继续' }),
+    { provider:'test', model:'m' }, [], { maxTokens }, new AbortController(), 'test')
+  assert.equal((await run(128)).finish.kind, 'max-tokens')
+  assert.equal((await run(500)).text, '可以继续')
+})

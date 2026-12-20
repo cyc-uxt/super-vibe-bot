@@ -1,6 +1,6 @@
 {
   "name": "super-vibe-bot",
-  "version": "0.17.1",
+  "version": "0.18.0",
   "description": "DSH 输入补全与候选切换。Inline suggestions for DSH.",
   "type": "module",
   "main": "src/index.js",
