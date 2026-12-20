@@ -17,7 +17,7 @@ GC.define("overlay", function (require) {
   const { getIndex, customCandidates, sessionDirectionEntries, getDirectionInfo } = dictionary
   const config = require('config')
   const frequent = require('frequent')
-  const { readEnabled, readModelEnabled, readFallbackEnabled, readReasoningEffort, layerOn, keyMatches, currentKeyConfig } = config
+  const { readEnabled, readModelEnabled, readFallbackEnabled, predictionOptions, layerOn, keyMatches, currentKeyConfig } = config
   const context = require('context')
   const { harvestTranscriptFrom, routeForRequest, currentSessionId, conversationRunning } = context
   const runtime = require('runtime')
@@ -509,7 +509,7 @@ function mountGhostLayer() {
     const requestContext = {
       sessionId: currentSessionId(), route: routeForRequest(), skipped: feedback.snapshot(),
       fallback: readFallbackEnabled() ? 'same-provider' : 'none',
-      reasoningEffort: readReasoningEffort(),
+      ...predictionOptions(),
       hints: lastHints.slice(0,4).map(h => h.slice(0,80)), transcript: transcript.slice(-8).map(row => ({kind:row.kind,text:row.text.slice(0,240)})),
       recent: session && !transcript.length ? stores.sessionSnapshot().texts.slice(-3) : [],
       fresh: stores.sessionSnapshot().sendCount <= 0, direction: getDirectionInfo(),
@@ -540,7 +540,8 @@ function mountGhostLayer() {
         predictAbort = null
         predictPending = false
         stopWaiting('predict')
-        if (currentSessionId() !== requestContext.sessionId || JSON.stringify(routeForRequest()) !== JSON.stringify(requestContext.route) ||
+        if (requestContext.maxTokens !== predictionOptions().maxTokens || requestContext.reasoningEffort !== predictionOptions().reasoningEffort ||
+            currentSessionId() !== requestContext.sessionId || JSON.stringify(routeForRequest()) !== JSON.stringify(requestContext.route) ||
             JSON.stringify(harvestTranscript()) !== JSON.stringify(transcript) || !readModelEnabled()) return
         if (body === null || typeof body !== 'object' || body.ok !== true) return
         const data = body.data !== null && typeof body.data === 'object' ? body.data : {}
@@ -1279,7 +1280,7 @@ function mountGhostLayer() {
     const transcript = harvestTranscript()
     if (transcript.length < 2) return
     if (engine.containsSensitive(transcript)) return
-    const key = engine.predictionKey(currentSessionId(), [routeForRequest(), transcript])
+    const key = engine.predictionKey(currentSessionId(), [routeForRequest(), predictionOptions(), transcript])
     if (key === lastSuggestKey) return
     lastSuggestKey = key
     suggestDiag.lastRequestAt = Date.now()
@@ -1298,7 +1299,7 @@ function mountGhostLayer() {
             skipped: feedback.snapshot(),
             route: routeForRequest(),
             fallback: readFallbackEnabled() ? 'same-provider' : 'none',
-            reasoningEffort: readReasoningEffort(),
+            ...predictionOptions(),
           },
         }),
       }).then((resp) => {
@@ -1307,7 +1308,7 @@ function mountGhostLayer() {
       }).then((body) => {
         if (seq !== suggestSeq || destroyed) return
         stopWaiting('suggest')
-        if (!readModelEnabled() || key !== engine.predictionKey(currentSessionId(), [routeForRequest(), harvestTranscript()])) return
+        if (!readModelEnabled() || key !== engine.predictionKey(currentSessionId(), [routeForRequest(), predictionOptions(), harvestTranscript()])) return
         if (!body?.ok) { releaseKey(); return }
         const data = body.data !== null && typeof body.data === 'object' ? body.data : {}
         const list = Array.isArray(data.suggestions)

@@ -1,7 +1,7 @@
 /**
  * One model call, drained with a hard budget.
  *
- * The adapter defaults to the model's LOWEST reasoning effort (prediction must
+ * The adapter defaults to low or the lowest supported effort (prediction must
  * be fast, not thoughtful). A client may request `host` to leave the effort at
  * the host's default or name any level the model supports; unsupported levels
  * fall back to the lowest. The stream is drained with Promise.race against a
@@ -9,7 +9,7 @@
  * single-flight lock forever.
  */
 import { randomUUID } from 'node:crypto'
-import { PREDICT_MAX_CHARS, PREDICT_MAX_TOKENS, PREDICT_TIMEOUT_MS } from './constants.js'
+import { PREDICT_MAX_CHARS, predictionBudget, PREDICT_TIMEOUT_MS } from './constants.js'
 import { PREDICT_SYSTEM_PROMPT } from './prompts.js'
 import { recordPredictError } from './predict-diagnostics.js'
 
@@ -47,7 +47,7 @@ export function lowestReasoningEffort(model) {
   return best
 }
 
-/* `lowest`/`auto` (default) or an empty value -> lowest supported level;
+/* 'auto' prefers low, 'lowest' explicitly selects the minimum;
    `host` -> leave reasoningEffort unset so the host resolves its default;
    an explicit level -> use it only when the model supports it, else fall back. */
 export function resolveReasoningEffort(model, requested) {
@@ -55,8 +55,25 @@ export function resolveReasoningEffort(model, requested) {
   if (efforts.length === 0) return undefined
   const choice = typeof requested === 'string' ? requested.trim().toLowerCase() : ''
   if (choice === 'host') return undefined
-  if (choice === '' || choice === 'lowest' || choice === 'auto') return lowestReasoningEffort(model)
+  if (choice === '' || choice === 'auto') return efforts.includes('low') ? 'low' : lowestReasoningEffort(model)
   return efforts.includes(choice) ? choice : lowestReasoningEffort(model)
+}
+
+// Older DSH versions ignore the prepareCall callback. Resolve controls first.
+export async function predictionControls(llm, route, context, signal) {
+  const config = { ...route, maxTokens: predictionBudget(context?.maxTokens) }
+  const requested = context?.reasoningEffort
+  if (typeof llm.resolveModelInfo === 'function' && requested !== 'host') {
+    try {
+      const info = await llm.resolveModelInfo(route.provider, route.model, signal)
+      const effort = resolveReasoningEffort(info, requested)
+      if (effort !== undefined) config.reasoningEffort = effort
+    } catch {
+      signal.throwIfAborted()
+      // If metadata is unavailable the prepare callback can still supply it.
+    }
+  }
+  return config
 }
 
 /* 客户端会把当前会话 id 随请求发来(一次性调用带上它更接近宿主原生形态) */
@@ -83,6 +100,7 @@ export async function attemptPredict(llm, route, messages, context, controller, 
 }
 
 async function collectPrediction(llm, route, messages, context, controller, systemPrompt) {
+  const config = await predictionControls(llm, route, context, controller.signal)
   const startedAt = Date.now()
   const counts = {}
   let text = ''
@@ -92,8 +110,8 @@ async function collectPrediction(llm, route, messages, context, controller, syst
   const systemText = typeof systemPrompt === 'string' && systemPrompt !== '' ? systemPrompt : PREDICT_SYSTEM_PROMPT
   try {
     if (typeof llm.prepareCall === 'function') {
-      const prepared = await llm.prepareCall(Object.assign({}, route, { maxTokens: PREDICT_MAX_TOKENS }), controller.signal, (controls, model) => {
-        /* 默认最低推理力度；设置页可传 host（跟随宿主默认）或具体档位 */
+      const prepared = await llm.prepareCall(config, controller.signal, (controls, model) => {
+        /* Prefer low, then the lightest supported level. */
         const requested = context !== null && typeof context === 'object' ? context.reasoningEffort : undefined
         const effort = resolveReasoningEffort(model, requested)
         return effort === undefined ? controls : Object.assign({}, controls, { reasoningEffort: effort })
@@ -114,10 +132,9 @@ async function collectPrediction(llm, route, messages, context, controller, syst
   }
   controller.signal.throwIfAborted()
   if (stream === null) {
-    stream = llm.stream(Object.assign({}, route, {
+    stream = llm.stream(Object.assign({}, config, {
       messages,
       system: systemText,
-      maxTokens: PREDICT_MAX_TOKENS,
       sessionId: sessionIdOrFallback(context),
       signal: controller.signal,
     }))

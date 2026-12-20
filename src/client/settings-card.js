@@ -10,11 +10,12 @@ GC.define("settings-card", function (require) {
   const { currentSessionId } = require('context')
   const runtime = require('runtime')
   const i18n = require('i18n')
+  const { PredictionSettings } = require('prediction-settings')
   const { FrequentSection } = require('frequent-card')
   const t = i18n.t
   const {
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
-    readReasoningEffort, writeReasoningEffort, REASONING_EFFORTS,
+
     layerOn, saveLayerConfig, describeKeys, loadRouteConfig, saveRouteConfig,
     LAYER_DEFS, KEY_CHOICES, saveKeyConfig,
   } = config
@@ -51,6 +52,7 @@ function GhostSettingsCard(props) {
       if (body === null || typeof body !== 'object' || body.ok !== true) return
       const data = body.data !== null && typeof body.data === 'object' ? body.data : {}
       setCatalog({
+        efforts: Array.isArray(data.efforts) ? data.efforts : [],
         providers: Array.isArray(data.providers) ? data.providers : [],
         models: data.models !== null && typeof data.models === 'object' ? data.models : {},
       })
@@ -85,6 +87,8 @@ function GhostSettingsCard(props) {
      落到浏览器默认的浅色底上, 深色主题里就成了白底浅字。 */
   const selectStyle = { padding: '2px 6px', borderRadius: '4px', background: 'var(--dsw-alias-bg-module-platform)', color: 'var(--dsw-alias-label-primary)', border: '1px solid var(--dsw-alias-border-l2)' }
 
+  const modelRow = { ...rowStyle, flexWrap: 'wrap' }
+  const modelSelect = { ...selectStyle, maxWidth: '100%', minWidth: 0 }
   const enabled = readEnabled()
   const modelOn = readModelEnabled()
   const keyRow = (name, label, other, otherLabel) => {
@@ -168,10 +172,10 @@ function GhostSettingsCard(props) {
     keyRow('next', t('status.next'), 'accept', t('shortcuts.accept')),
 
     E('div', { style: sectionTitle }, t('model.title')),
-    E('div', { style: rowStyle },
+    E('div', { style: modelRow },
       E('span', { style: { minWidth: '96px' } }, t('model.provider')),
       E('select', {
-        style: selectStyle,
+        style: modelSelect,
         value: routeSel.provider,
         onChange: (ev) => {
           const provider = ev.target.value
@@ -184,7 +188,7 @@ function GhostSettingsCard(props) {
         catalog.providers.map((provider) => E('option', { key: provider, value: provider }, provider)),
       ),
       E('select', {
-        style: selectStyle,
+        style: modelSelect,
         value: routeSel.model,
         disabled: routeSel.provider === '',
         onChange: (ev) => {
@@ -205,7 +209,7 @@ function GhostSettingsCard(props) {
           fetch(API_BASE + '/probe', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ variant: 'prepare-session', prompt: '用一句中文打个招呼', route: routeSel, sessionId: currentSessionId() }),
+            body: JSON.stringify({ variant: 'prepare-session', prediction: config.predictionOptions(), prompt: '用一句中文打个招呼', route: routeSel, sessionId: currentSessionId() }),
           }).then((resp) => resp.json()).then((body) => {
             const first = body !== null && typeof body === 'object' && body.data !== null && typeof body.data === 'object' && Array.isArray(body.data.results) ? body.data.results[0] : null
             if (first === null) { setTestState(t('model.testNoResult')); return }
@@ -216,20 +220,7 @@ function GhostSettingsCard(props) {
         },
       }, t('model.test')),
     ),
-    E('div', { style: rowStyle },
-      E('span', { style: { minWidth: '96px' } }, t('model.effort')),
-      E('select', {
-        style: selectStyle,
-        value: readReasoningEffort(),
-        'aria-label': t('model.effort'),
-        onChange: (ev) => { writeReasoningEffort(ev.target.value); force(n => n + 1) },
-      },
-        E('option', { value: 'lowest' }, t('model.effortLowest')),
-        E('option', { value: 'host' }, t('model.effortHost')),
-        REASONING_EFFORTS.map((level) => E('option', { key: level, value: level }, t('model.effortLevel', { level }))),
-      ),
-    ),
-    E('div', { style: { ...muted, marginTop: '2px' } }, t('model.effortNote')),
+    E(PredictionSettings, { catalog, routeSel, modelRow, modelSelect, muted }),
     E('div', { style: { ...muted, marginTop: '2px' } },
       routeSel.provider === ''
         ? t('model.currentAuto')

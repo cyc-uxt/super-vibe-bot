@@ -39,6 +39,10 @@ try{
  await ed.click()
  const ghost=page.locator('[data-ghost-tier="text"]:visible')
  await ghost.filter({hasText:'星星'}).waitFor()
+ assert.deepEqual(await page.evaluate(()=>{
+   const {maxTokens,reasoningEffort}=JSON.parse(calls.filter(c=>c.url.endsWith('/predict')).at(-1).opts.body).context
+   return [maxTokens,reasoningEffort]
+ }),[500,'auto'])
  await page.keyboard.press('Shift+Escape')
  await ghost.filter({hasText:'风声'}).waitFor()
  await page.keyboard.press('Shift+Escape')
@@ -130,8 +134,11 @@ try{
  await page.evaluate(()=>{
    localStorage.setItem('super-vibe-bot.layers.v1',JSON.stringify({suggest:true}))
    window.__ModuleLoader__={load(entry){window.bundle=entry}}
-   window.fetch=async url=>{
+   localStorage.setItem('super-vibe-bot.maxTokens.v1','768')
+   localStorage.setItem('super-vibe-bot.effort.v1','high')
+   window.fetch=async (url,opts)=>{
      if(!url.endsWith('/suggest'))return {ok:true,json:async()=>({ok:true,data:{}})}
+     window.turnContext=JSON.parse(opts.body).context
      await new Promise(resolve=>{window.finishTurn=resolve})
      return {ok:true,json:async()=>({ok:true,data:{suggestions:['换一种颜色。','保留第一版。','让我听听效果。']}})}
    }
@@ -145,6 +152,7 @@ try{
  await ed.click()
  await pending.waitFor({timeout:5600})
  await page.evaluate(()=>finishTurn())
+ assert.deepEqual(await page.evaluate(()=>[turnContext.maxTokens,turnContext.reasoningEffort]),[768,'high'])
  await count.filter({hasText:'1/3'}).waitFor()
  assert.ok(await bar.evaluate(el=>el.scrollWidth<=el.clientWidth))
  await page.keyboard.press('Shift+Escape')

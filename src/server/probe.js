@@ -4,6 +4,7 @@
  * produces text-delta" is settled in one restart.
  */
 import { randomUUID } from 'node:crypto'
+import { predictionControls, resolveReasoningEffort } from './predict-attempt.js'
 import { resolveLlm } from './llm.js'
 import { pickRoute, currentRoute } from './route-picker.js'
 import { routeFromContext } from './predict-route.js'
@@ -11,7 +12,7 @@ import { isPredictInFlight } from './predict-lock.js'
 
 /* 诊断用: 用不同的请求形态打同一个模型, 报告每种形态收到的 chunk 序列。
    目的: 一次重启就能确定"哪种调用方式能拿到 text-delta"。 */
-async function runProbeOnce(llm, variant, prompt, probeSessionId, routeOverride) {
+async function runProbeOnce(llm, variant, prompt, probeSessionId, routeOverride, prediction) {
   const picked = await pickRoute(llm)
   const useOverride = routeOverride !== null && routeOverride !== undefined && typeof routeOverride === 'object'
   const model = useOverride && typeof routeOverride.model === 'string' && routeOverride.model !== '' ? routeOverride.model : picked.model
@@ -32,7 +33,11 @@ async function runProbeOnce(llm, variant, prompt, probeSessionId, routeOverride)
     } else if (variant === 'stream-max') {
       stream = llm.stream({ provider, model, messages, maxTokens: 200, signal: controller.signal })
     } else {
-      const prepared = await llm.prepareCall({ provider, model, maxTokens: 200 }, controller.signal, (controls) => controls)
+      const config = prediction ? await predictionControls(llm, { provider, model }, prediction, controller.signal) : { provider, model, maxTokens: 200 }
+      const prepared = await llm.prepareCall(config, controller.signal, (controls, spec) => {
+        const effort = prediction && resolveReasoningEffort(spec, prediction.reasoningEffort)
+        return effort ? { ...controls, reasoningEffort: effort } : controls
+      })
       configKeys = prepared.config === null || prepared.config === undefined ? null : Object.keys(prepared.config)
       const options = Object.assign({}, prepared.config, { messages, signal: controller.signal })
       if (variant === 'prepare-system') options.system = '你是一个简洁的助手。'
@@ -66,7 +71,7 @@ async function runProbeOnce(llm, variant, prompt, probeSessionId, routeOverride)
   }
 }
 
-export async function runProbe(variant, prompt, sessionId, bodyRoute) {
+export async function runProbe(variant, prompt, sessionId, bodyRoute, prediction) {
   const llm = resolveLlm()
   if (llm === null) return { ok: false, error: { code: 'llm-unavailable', message: 'llm service not bound' } }
   const all = ['plain', 'plain-harness-msg', 'stream-system', 'stream-max', 'prepare-system', 'prepare-session', 'prepare-session-real']
@@ -74,7 +79,7 @@ export async function runProbe(variant, prompt, sessionId, bodyRoute) {
   const results = []
   for (const item of wanted) {
     if (isPredictInFlight()) return { ok: false, error: { code: 'busy', message: 'predict in flight, retry' } }
-    results.push(await runProbeOnce(llm, item, prompt, sessionId, routeFromContext({ route: bodyRoute })))
+    results.push(await runProbeOnce(llm, item, prompt, sessionId, routeFromContext({ route: bodyRoute }), prediction))
   }
   return { ok: true, data: { model: currentRoute(), results } }
 }
