@@ -12,7 +12,6 @@ GC.define('frequent-card', function (require) {
   const rowStyle = { display: 'flex', alignItems: 'center', gap: '10px', padding: '4px 0', borderBottom: '1px solid var(--dsw-alias-border-l2)' }
   const muted = { color: 'var(--dsw-alias-label-tertiary)', fontSize: '12px' }
   const badge = { display: 'inline-block', padding: '1px 6px', borderRadius: '4px', fontSize: '11px', background: 'var(--dsw-alias-bg-module-platform)' }
-  const sectionTitle = { margin: '14px 0 6px', fontWeight: 600, fontSize: '13px' }
   const selectStyle = { padding: '2px 6px', borderRadius: '4px', background: 'var(--dsw-alias-bg-module-platform)', color: 'var(--dsw-alias-label-primary)', border: '1px solid var(--dsw-alias-border-l2)' }
   const buttonStyle = { ...selectStyle, cursor: 'pointer' }
 
@@ -57,7 +56,6 @@ GC.define('frequent-card', function (require) {
     const contribution = uploadOn ? frequent.contribution(100) : { terms: [], payload: null, issueUrl: '' }
 
     return E('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } },
-      E('div', { style: sectionTitle }, t('frequent.title')),
       E('div', { style: { ...muted, display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' } },
         E('span', { style: badge }, t('frequent.summary', { terms: stats.terms, count: stats.count })),
         updated === '' ? null : E('span', null, t('frequent.updated', { when: updated })),

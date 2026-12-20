@@ -5,7 +5,7 @@ GC.define("overlay", function (require) {
   const { useRef, useEffect } = React
   const {
     NS, API_BASE, RECALC_DEBOUNCE_MS, RESCAN_THROTTLE_MS, PREDICT_IDLE_MS,
-    PREDICT_MIN_PREFIX, PREDICT_CACHE_MAX,
+    PREDICT_CACHE_MAX,
   } = require('constants')
   const engine = require('engine')
   const { complete, locateToken, applyQuality } = engine
@@ -373,7 +373,7 @@ function mountGhostLayer() {
     guide = null
     if (blurred || !readEnabled() || editorComposing()) return
     llmCand = {
-      list: incoming.slice(0, 3),
+      list: incoming.slice(0, config.readTuning('count')),
       index: 0,
       at,
       base: liveNow !== null ? liveNow : (pendingPrefix !== null ? pendingPrefix : ''),
@@ -475,24 +475,25 @@ function mountGhostLayer() {
     return first
   }
 
-  function schedulePredict(prefix, at, delay, allowEmpty) {
+  function schedulePredict(prefix, at, delay, allowEmpty, manual = false) {
     if (layerOn('llm') !== true) return
     if (!readModelEnabled() || conversationRunning() || engine.sensitiveText(prefix)) return
     const empty = typeof prefix !== 'string' || isEffectivelyEmpty(prefix)
     if (empty) {
-      if (allowEmpty !== true) return
-    } else if (prefix.length < PREDICT_MIN_PREFIX) return
+      if (allowEmpty !== true || (!manual && !config.readTuning('blank'))) return
+    } else if (!manual && prefix.length < config.readTuning('prefix')) return
     /* 命令层场景词库必然独占, 不浪费模型调用 */
     if (/\/[\w]*$/.test(prefix)) return
     if (predictPending && pendingPrefix === livePrefixText()) return
     if (predictTimer) { clearTimeout(predictTimer); predictTimer = 0 }
     if (predictAbort !== null) { stopWaiting('predict'); predictPending = false; try { predictAbort.abort() } catch (error) { void error } predictAbort = null }
+    const pause = !empty && !manual ? config.readTuning('delay') : 0
     const seq = ++predictSeq
     predictTimer = setTimeout(() => {
       predictTimer = 0
       if (session !== currentSessionId() || seq !== predictSeq || !readModelEnabled() || !readEnabled() || editorComposing()) return
       firePredict(prefix, at, seq)
-    }, typeof delay === 'number' && delay > 0 ? delay : PREDICT_IDLE_MS)
+    }, pause || delay || PREDICT_IDLE_MS)
   }
 
   let pendingPrefix = null
@@ -510,7 +511,7 @@ function mountGhostLayer() {
       sessionId: currentSessionId(), route: routeForRequest(), skipped: feedback.snapshot(),
       fallback: readFallbackEnabled() ? 'same-provider' : 'none',
       ...predictionOptions(),
-      hints: lastHints.slice(0,4).map(h => h.slice(0,80)), transcript: transcript.slice(-8).map(row => ({kind:row.kind,text:row.text.slice(0,240)})),
+      hints: lastHints.slice(0,4).map(h => h.slice(0,80)), transcript: transcript.slice(-config.readTuning('history')).map(row => ({kind:row.kind,text:row.text.slice(0,240)})),
       recent: session && !transcript.length ? stores.sessionSnapshot().texts.slice(-3) : [],
       fresh: stores.sessionSnapshot().sendCount <= 0, direction: getDirectionInfo(),
     }
@@ -1090,7 +1091,7 @@ function mountGhostLayer() {
         fireSuggest()
       } else if (readModelEnabled() && layerOn('llm')) {
         const model = buildTextModel(ed)
-        schedulePredict(modelTextSlice(model, 0, lastCaretOffset), lastCaretOffset, 40, true)
+        schedulePredict(modelTextSlice(model, 0, lastCaretOffset), lastCaretOffset, 40, true, true)
       }
       return
     }
@@ -1280,7 +1281,7 @@ function mountGhostLayer() {
     const transcript = harvestTranscript()
     if (transcript.length < 2) return
     if (engine.containsSensitive(transcript)) return
-    const key = engine.predictionKey(currentSessionId(), [routeForRequest(), predictionOptions(), transcript])
+    const key = engine.predictionKey(currentSessionId(), [routeForRequest(), predictionOptions(), config.readTuning('history'), transcript])
     if (key === lastSuggestKey) return
     lastSuggestKey = key
     suggestDiag.lastRequestAt = Date.now()
@@ -1294,7 +1295,7 @@ function mountGhostLayer() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           context: {
-            transcript: transcript.slice(-8).map(row => ({kind:row.kind,text:row.text.slice(0,240)})),
+            transcript: transcript.slice(-config.readTuning('history')).map(row => ({kind:row.kind,text:row.text.slice(0,240)})),
             sessionId: currentSessionId(),
             skipped: feedback.snapshot(),
             route: routeForRequest(),
@@ -1308,7 +1309,7 @@ function mountGhostLayer() {
       }).then((body) => {
         if (seq !== suggestSeq || destroyed) return
         stopWaiting('suggest')
-        if (!readModelEnabled() || key !== engine.predictionKey(currentSessionId(), [routeForRequest(), predictionOptions(), harvestTranscript()])) return
+        if (!readModelEnabled() || key !== engine.predictionKey(currentSessionId(), [routeForRequest(), predictionOptions(), config.readTuning('history'), harvestTranscript()])) return
         if (!body?.ok) { releaseKey(); return }
         const data = body.data !== null && typeof body.data === 'object' ? body.data : {}
         const list = Array.isArray(data.suggestions)
@@ -1319,7 +1320,7 @@ function mountGhostLayer() {
         suggestDiag.lastError = ''
         console.debug('[super-vibe-bot] suggest ok', JSON.stringify({ count: list.length }))
         if (list.length === 0) { releaseKey(); clearTurnSuggestions(); return }
-        turnSuggestions = feedback.filter(list).filter(text => engine.reusableCandidate(text, '')).slice(0, 3)
+        turnSuggestions = feedback.filter(list).filter(text => engine.reusableCandidate(text, '')).slice(0, config.readTuning('count'))
         turnSuggestIndex = 0
         recalcSoon() /* 直接以虚影显示, 不做 chip */
       }).catch((error) => {

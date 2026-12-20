@@ -129,6 +129,38 @@ try{
  await page.waitForTimeout(180)
  assert.equal(await bar.count(),0)
  // The separate post-turn /suggest path also needs a timer and its own numbering.
+ // User preferences must affect real requests, not just the settings page.
+ await page.reload()
+ await page.setContent('<div data-chat-flow></div><div data-cm-context-bridge="tuning"></div><div data-composer-card style="width:360px;margin:100px 20px"><div data-composer-input contenteditable="true" style="min-height:60px"></div></div>')
+ await page.evaluate(()=>{
+   for(const [k,v] of Object.entries({blank:0,delay:800,prefix:6,history:2,count:2}))localStorage.setItem('super-vibe-bot.tuning.'+k,String(v))
+   window.__ModuleLoader__={load(entry){window.bundle=entry}}
+   window.calls=[]
+   window.fetch=async(url,opts)=>{
+     if(url.endsWith('/predict'))calls.push(JSON.parse(opts.body))
+     return {ok:true,json:async()=>({ok:true,data:{candidates:['一起试试。','也可以换个思路。','看看结果。']}})}
+   }
+ })
+ await page.addScriptTag({content:fs.readFileSync(new URL('src/client.js',app),'utf8')})
+ await page.evaluate(()=>{
+   const react={useRef:()=>({current:null}),useEffect:fn=>fn(),createElement:()=>({})}
+   const slots={inject(k,f){f()},register(o,comp){if(o.id==='ghost-text')comp()}}
+   bundle.factory(()=>react).apply({inject(keys,f){f({get:()=>slots,effect:fn=>fn()})}})
+ })
+ await ed.click()
+ await page.waitForTimeout(1050)
+ assert.equal(await page.evaluate(()=>calls.length),0)
+ await ed.fill('试试看')
+ await page.waitForTimeout(1050)
+ assert.equal(await page.evaluate(()=>calls.length),0)
+ await page.evaluate(()=>document.querySelector('[data-chat-flow]').innerHTML=
+   ['第一句','第二句','第三句','第四句'].map((s,i)=>'<div data-chat-flow-kind="'+(i%2?'assistant':'user')+'">'+s+'</div>').join(''))
+ await ed.fill('试试看现在可以了')
+ await page.waitForTimeout(500)
+ assert.equal(await page.evaluate(()=>calls.length),0)
+ await count.filter({hasText:'1/2'}).waitFor()
+ assert.equal(await page.evaluate(()=>calls.at(-1).context.transcript.length),2)
+ await page.evaluate(()=>{for(const k of ['blank','delay','prefix','history','count'])localStorage.removeItem('super-vibe-bot.tuning.'+k)})
  await page.reload()
  await page.setContent('<div data-chat-flow><div data-chat-flow-kind="user">试试看</div><div data-chat-flow-kind="assistant">已经完成。</div></div><div data-cm-context-bridge="new"></div><div data-composer-card style="width:340px;margin:100px 20px"><div data-composer-input contenteditable="true" style="min-height:60px"></div></div>')
  await page.evaluate(()=>{

@@ -253,7 +253,38 @@ function describeKeys(shortcuts, spec) {
     window.dispatchEvent(new Event(NS + ':display'))
   }
 
+  // Keep the original adaptive delay when delay = 0.
+  const tuning = {
+    delay: [0, 200, 400, 600, 800, 1200, 2000],
+    prefix: [2, 1, 3, 4, 6, 8, 12],
+    history: [8, 6, 4, 2],
+    count: [3, 2, 1],
+    blank: [1, 0],
+  }
+  function readTuning(key) {
+    try {
+      const value = localStorage.getItem(NS + '.tuning.' + key)
+      if (value !== null && tuning[key].includes(Number(value))) return Number(value)
+    } catch {}
+    return tuning[key][0]
+  }
+  function saveTuning(key, value) {
+    if (!tuning[key]?.includes(value)) return
+    try { localStorage.setItem(NS + '.tuning.' + key, String(value)) } catch {}
+  }
+  function readPanels() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(NS + '.panels.v1'))
+      if (Array.isArray(saved)) return saved.filter(id => typeof id === 'string')
+    } catch {}
+    return ['model']
+  }
+  function savePanels(ids) {
+    try { localStorage.setItem(NS + '.panels.v1', JSON.stringify(ids)) } catch {}
+  }
+
   return {
+    tuning, readTuning, saveTuning, readPanels, savePanels,
     displayMode: () => mode, setDisplayMode,
     guideOn: () => { try { return localStorage.getItem('super-vibe-bot:guide') !== '0' } catch { return true } },
     setGuide: on => { try { localStorage.setItem('super-vibe-bot:guide', on ? '1' : '0') } catch {} },
