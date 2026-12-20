@@ -17,7 +17,7 @@ GC.define("overlay", function (require) {
   const { getIndex, customCandidates, sessionDirectionEntries, getDirectionInfo } = dictionary
   const config = require('config')
   const frequent = require('frequent')
-  const { readEnabled, readModelEnabled, readFallbackEnabled, layerOn, keyMatches, currentKeyConfig } = config
+  const { readEnabled, readModelEnabled, readFallbackEnabled, readReasoningEffort, layerOn, keyMatches, currentKeyConfig } = config
   const context = require('context')
   const { harvestTranscriptFrom, routeForRequest, currentSessionId, conversationRunning } = context
   const runtime = require('runtime')
@@ -509,6 +509,7 @@ function mountGhostLayer() {
     const requestContext = {
       sessionId: currentSessionId(), route: routeForRequest(), skipped: feedback.snapshot(),
       fallback: readFallbackEnabled() ? 'same-provider' : 'none',
+      reasoningEffort: readReasoningEffort(),
       hints: lastHints.slice(0,4).map(h => h.slice(0,80)), transcript: transcript.slice(-8).map(row => ({kind:row.kind,text:row.text.slice(0,240)})),
       recent: session && !transcript.length ? stores.sessionSnapshot().texts.slice(-3) : [],
       fresh: stores.sessionSnapshot().sendCount <= 0, direction: getDirectionInfo(),
@@ -1297,6 +1298,7 @@ function mountGhostLayer() {
             skipped: feedback.snapshot(),
             route: routeForRequest(),
             fallback: readFallbackEnabled() ? 'same-provider' : 'none',
+            reasoningEffort: readReasoningEffort(),
           },
         }),
       }).then((resp) => {

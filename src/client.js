@@ -649,6 +649,7 @@ GC.define('constants', function () {
   const LS_KEYS = NS + '.keys.v1'
   const LS_MODEL = NS + '.model.v1'
   const LS_ROUTE = NS + '.route.v1'
+  const LS_EFFORT = NS + '.effort.v1'
   const LS_FALLBACK = NS + '.fallback.v1'
   const LS_LAYERS = NS + '.layers.v1'
   const LS_LANG = NS + '.lang.v1'
@@ -689,7 +690,7 @@ GC.define('constants', function () {
   return {
     NS, SETTINGS_KEY, API_BASE, VERSION: '0.17.1',
     LS_LEARNED, LS_ENABLED, LS_ACCEPTED, LS_CUSTOM, LS_KEYS, LS_MODEL,
-    LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_LANG, LS_FREQUENT_UPLOAD,
+    LS_ROUTE, LS_EFFORT, LS_FALLBACK, LS_LAYERS, LS_LANG, LS_FREQUENT_UPLOAD,
     LEARNED_CAP, ACCEPTED_CAP, WRITE_THROTTLE_MS, RECALC_DEBOUNCE_MS,
     RESCAN_THROTTLE_MS, GHOST_MAX_CHARS, PREDICT_IDLE_MS, PREDICT_MIN_PREFIX,
     PREDICT_CACHE_MAX, GHOST_COLOR_LOCAL, GHOST_COLOR_LLM, GHOST_COLOR_SUGGEST,
@@ -1482,12 +1483,14 @@ fetchDicts()
 GC.define("config", function (require) {
   'use strict'
   const {
-    NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_ENABLED, LS_LANG, LS_FREQUENT_UPLOAD,
+    NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_EFFORT, LS_FALLBACK, LS_LAYERS, LS_ENABLED, LS_LANG, LS_FREQUENT_UPLOAD,
   } = require('constants')
 const KEY_CHOICES = ['Tab','Shift+Escape','ArrowRight','Ctrl+Space','Ctrl+Enter',
   'Alt+Enter','Alt+ArrowRight','Alt+ArrowDown','Ctrl+ArrowRight','Ctrl+ArrowDown',
   'Ctrl+Shift+Space','Alt+Shift+ArrowDown','F2','F4','F8','F9']
 const keyLabel = value => value.replace('Escape','Esc')
+const REASONING_EFFORTS = ['off','minimal','low','medium','high','xhigh','max']
+const REASONING_EFFORT_VALUES = ['lowest','host', ...REASONING_EFFORTS]
 function loadKeyConfig() {
   const keys = {accept:'Tab', next:'Shift+Escape'}
   try {
@@ -1549,6 +1552,19 @@ function loadRouteConfig() {
 
 function saveRouteConfig(next) {
   try { localStorage.setItem(LS_ROUTE, JSON.stringify(next)) } catch (error) { void error }
+}
+
+/* 预测思考档位: lowest=自动取最低(默认) / host=跟随宿主默认 / 具体档位。只影响补全预测。 */
+function readReasoningEffort() {
+  try {
+    const value = localStorage.getItem(LS_EFFORT)
+    return REASONING_EFFORT_VALUES.includes(value) ? value : 'lowest'
+  } catch (error) { void error; return 'lowest' }
+}
+
+function writeReasoningEffort(value) {
+  if (!REASONING_EFFORT_VALUES.includes(value)) return false
+  try { localStorage.setItem(LS_EFFORT, value); return true } catch (error) { void error; return false }
 }
 
 /* 是否允许"同 provider 内换模型重试"。默认关闭: 用户不点头, 绝不多花一分钱。
@@ -1709,7 +1725,7 @@ function describeKeys(shortcuts, spec) {
     getShortcutsRef, setShortcutsRef, saveKeyConfig, layerOn, saveLayerConfig,
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
     readLang, writeLang, readFrequentUpload, writeFrequentUpload,
-    loadRouteConfig, saveRouteConfig, keyMatches, specToBinding, describeKeys,
+    loadRouteConfig, saveRouteConfig, readReasoningEffort, writeReasoningEffort, REASONING_EFFORTS, keyMatches, specToBinding, describeKeys,
   }
 })
 
@@ -1739,6 +1755,11 @@ GC.define('lang-zh-hans', function () {
     'model.emptyResponse': '(空响应)',
     'model.currentAuto': '当前: 自动(优先 opencode-go 套餐, 默认 deepseek-v4.1-flash; 不可用会自动回落)',
     'model.current': '当前: {provider} / {model}',
+    'model.effort': '思考档位',
+    'model.effortLowest': '最低档（最快）',
+    'model.effortHost': '跟随宿主默认',
+    'model.effortLevel': '{level} 档',
+    'model.effortNote': '只影响补全预测，不改主对话；模型不支持所选档位时回退到最低档。',
     'layers.title': '词条类型（每种一个开关）',
     'layers.noData': '暂无数据',
     'layers.stats': '展示 {shown} / 接受 {accepted}',
@@ -1872,6 +1893,11 @@ GC.define('lang-zh-hant', function () {
     'model.emptyResponse': '（空白回應）',
     'model.currentAuto': '目前：自動（優先 opencode-go 套餐，預設 deepseek-v4.1-flash；不可用時自動回落）',
     'model.current': '目前：{provider} / {model}',
+    'model.effort': '思考檔位',
+    'model.effortLowest': '最低檔（最快）',
+    'model.effortHost': '跟隨宿主預設',
+    'model.effortLevel': '{level} 檔',
+    'model.effortNote': '只影響補全預測，不改主對話；模型不支援所選檔位時回退至最低檔。',
     'layers.title': '詞條類型（每種一個開關）',
     'layers.noData': '尚無資料',
     'layers.stats': '顯示 {shown} / 接受 {accepted}',
@@ -2005,6 +2031,11 @@ GC.define('lang-en', function () {
     'model.emptyResponse': '(empty response)',
     'model.currentAuto': 'Current: auto (prefers the OpenCode Go plan, defaults to deepseek-v4.1-flash; falls back when unavailable)',
     'model.current': 'Current: {provider} / {model}',
+    'model.effort': 'Thinking effort',
+    'model.effortLowest': 'Lowest (fastest)',
+    'model.effortHost': 'Host default',
+    'model.effortLevel': '{level}',
+    'model.effortNote': 'Affects completion prediction only, not the main chat; unsupported levels fall back to the lowest.',
     'layers.title': 'Entry types (one switch each)',
     'layers.noData': 'No data yet',
     'layers.stats': 'Shown {shown} / accepted {accepted}',
@@ -2138,6 +2169,11 @@ GC.define('lang-ja', function () {
     'model.emptyResponse': '（空の応答）',
     'model.currentAuto': '現在: 自動（OpenCode Go プランを優先、既定は deepseek-v4.1-flash。利用できない場合は自動でフォールバック）',
     'model.current': '現在: {provider} / {model}',
+    'model.effort': '思考レベル',
+    'model.effortLowest': '最低（最速）',
+    'model.effortHost': 'ホストの既定',
+    'model.effortLevel': '{level}',
+    'model.effortNote': '補完予測のみに適用（メイン会話は変えません）。未対応のレベルは最低に戻ります。',
     'layers.title': 'エントリ種別（それぞれ個別スイッチ）',
     'layers.noData': 'データなし',
     'layers.stats': '表示 {shown} / 採用 {accepted}',
@@ -2271,6 +2307,11 @@ GC.define('lang-ko', function () {
     'model.emptyResponse': '(빈 응답)',
     'model.currentAuto': '현재: 자동(OpenCode Go 플랜 우선, 기본 deepseek-v4.1-flash, 사용 불가 시 자동 폴백)',
     'model.current': '현재: {provider} / {model}',
+    'model.effort': '추론 강도',
+    'model.effortLowest': '최저(빠름)',
+    'model.effortHost': '호스트 기본값',
+    'model.effortLevel': '{level}',
+    'model.effortNote': '보완 예측에만 적용되며 메인 대화는 바뀌지 않습니다. 지원되지 않는 수준은 최저로 돌아갑니다.',
     'layers.title': '항목 유형(각각 개별 스위치)',
     'layers.noData': '데이터 없음',
     'layers.stats': '표시 {shown} / 수락 {accepted}',
@@ -2404,6 +2445,11 @@ GC.define('lang-fr', function () {
     'model.emptyResponse': '(réponse vide)',
     'model.currentAuto': "Actuel : auto (privilégie l'offre OpenCode Go, deepseek-v4.1-flash par défaut ; repli automatique si indisponible)",
     'model.current': 'Actuel : {provider} / {model}',
+    'model.effort': 'Niveau de réflexion',
+    'model.effortLowest': 'Le plus bas (rapide)',
+    'model.effortHost': 'Par défaut de l’hôte',
+    'model.effortLevel': '{level}',
+    'model.effortNote': 'S’applique uniquement à la prédiction de complétion, pas à la discussion principale ; un niveau non pris en charge revient au plus bas.',
     'layers.title': "Types d'entrées (un interrupteur chacun)",
     'layers.noData': 'Aucune donnée',
     'layers.stats': 'Affichées {shown} / acceptées {accepted}',
@@ -2537,6 +2583,11 @@ GC.define('lang-de', function () {
     'model.emptyResponse': '(leere Antwort)',
     'model.currentAuto': 'Aktuell: automatisch (bevorzugt den OpenCode-Go-Tarif, standardmäßig deepseek-v4.1-flash; bei Nichtverfügbarkeit automatischer Fallback)',
     'model.current': 'Aktuell: {provider} / {model}',
+    'model.effort': 'Denkstufe',
+    'model.effortLowest': 'Niedrigste (schnellste)',
+    'model.effortHost': 'Host-Standard',
+    'model.effortLevel': '{level}',
+    'model.effortNote': 'Gilt nur für die Vervollständigungsvorhersage, nicht für den Hauptchat; nicht unterstützte Stufen fallen auf die niedrigste zurück.',
     'layers.title': 'Eintragstypen (je ein Schalter)',
     'layers.noData': 'Noch keine Daten',
     'layers.stats': 'Angezeigt {shown} / übernommen {accepted}',
@@ -2670,6 +2721,11 @@ GC.define('lang-tr', function () {
     'model.emptyResponse': '(boş yanıt)',
     'model.currentAuto': 'Geçerli: otomatik (OpenCode Go paketini tercih eder, varsayılan deepseek-v4.1-flash; kullanılamazsa otomatik geri döner)',
     'model.current': 'Geçerli: {provider} / {model}',
+    'model.effort': 'Düşünme düzeyi',
+    'model.effortLowest': 'En düşük (en hızlı)',
+    'model.effortHost': 'Ana makine varsayılanı',
+    'model.effortLevel': '{level}',
+    'model.effortNote': 'Yalnızca tamamlama tahminini etkiler, ana sohbeti değiştirmez; desteklenmeyen düzeyler en düşüğe döner.',
     'layers.title': 'Girdi türleri (her biri için bir anahtar)',
     'layers.noData': 'Henüz veri yok',
     'layers.stats': 'Gösterim {shown} / kabul {accepted}',
@@ -2803,6 +2859,11 @@ GC.define('lang-fa', function () {
     'model.emptyResponse': '(پاسخ خالی)',
     'model.currentAuto': 'کنونی: خودکار (اولویت با بسته OpenCode Go، پیش‌فرض deepseek-v4.1-flash؛ در صورت نبود، به‌طور خودکار جایگزین می‌شود)',
     'model.current': 'کنونی: {provider} / {model}',
+    'model.effort': 'سطح تفکر',
+    'model.effortLowest': 'کمترین (سریع‌ترین)',
+    'model.effortHost': 'پیش‌فرض میزبان',
+    'model.effortLevel': '{level}',
+    'model.effortNote': 'فقط بر پیش‌بینی تکمیل اثر دارد، نه گفت‌وگوی اصلی؛ سطوح پشتیبانی‌نشده به کمترین سطح برمی‌گردند.',
     'layers.title': 'انواع ورودی (هر کدام یک کلید)',
     'layers.noData': 'هنوز داده‌ای نیست',
     'layers.stats': 'نمایش {shown} / پذیرش {accepted}',
@@ -2936,6 +2997,11 @@ GC.define('lang-es', function () {
     'model.emptyResponse': '(respuesta vacía)',
     'model.currentAuto': 'Actual: automático (prefiere el plan OpenCode Go, deepseek-v4.1-flash por defecto; si no está disponible, se repliega automáticamente)',
     'model.current': 'Actual: {provider} / {model}',
+    'model.effort': 'Nivel de razonamiento',
+    'model.effortLowest': 'El más bajo (rápido)',
+    'model.effortHost': 'Predeterminado del anfitrión',
+    'model.effortLevel': '{level}',
+    'model.effortNote': 'Solo afecta a la predicción de autocompletado, no al chat principal; los niveles no admitidos vuelven al más bajo.',
     'layers.title': 'Tipos de entrada (un interruptor cada uno)',
     'layers.noData': 'Aún no hay datos',
     'layers.stats': 'Mostradas {shown} / aceptadas {accepted}',
@@ -3923,6 +3989,7 @@ GC.define("settings-card", function (require) {
   const t = i18n.t
   const {
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
+    readReasoningEffort, writeReasoningEffort, REASONING_EFFORTS,
     layerOn, saveLayerConfig, describeKeys, loadRouteConfig, saveRouteConfig,
     LAYER_DEFS, KEY_CHOICES, saveKeyConfig,
   } = config
@@ -4124,6 +4191,20 @@ function GhostSettingsCard(props) {
         },
       }, t('model.test')),
     ),
+    E('div', { style: rowStyle },
+      E('span', { style: { minWidth: '96px' } }, t('model.effort')),
+      E('select', {
+        style: selectStyle,
+        value: readReasoningEffort(),
+        'aria-label': t('model.effort'),
+        onChange: (ev) => { writeReasoningEffort(ev.target.value); force(n => n + 1) },
+      },
+        E('option', { value: 'lowest' }, t('model.effortLowest')),
+        E('option', { value: 'host' }, t('model.effortHost')),
+        REASONING_EFFORTS.map((level) => E('option', { key: level, value: level }, t('model.effortLevel', { level }))),
+      ),
+    ),
+    E('div', { style: { ...muted, marginTop: '2px' } }, t('model.effortNote')),
     E('div', { style: { ...muted, marginTop: '2px' } },
       routeSel.provider === ''
         ? t('model.currentAuto')
@@ -4615,7 +4696,7 @@ GC.define("overlay", function (require) {
   const { getIndex, customCandidates, sessionDirectionEntries, getDirectionInfo } = dictionary
   const config = require('config')
   const frequent = require('frequent')
-  const { readEnabled, readModelEnabled, readFallbackEnabled, layerOn, keyMatches, currentKeyConfig } = config
+  const { readEnabled, readModelEnabled, readFallbackEnabled, readReasoningEffort, layerOn, keyMatches, currentKeyConfig } = config
   const context = require('context')
   const { harvestTranscriptFrom, routeForRequest, currentSessionId, conversationRunning } = context
   const runtime = require('runtime')
@@ -5107,6 +5188,7 @@ function mountGhostLayer() {
     const requestContext = {
       sessionId: currentSessionId(), route: routeForRequest(), skipped: feedback.snapshot(),
       fallback: readFallbackEnabled() ? 'same-provider' : 'none',
+      reasoningEffort: readReasoningEffort(),
       hints: lastHints.slice(0,4).map(h => h.slice(0,80)), transcript: transcript.slice(-8).map(row => ({kind:row.kind,text:row.text.slice(0,240)})),
       recent: session && !transcript.length ? stores.sessionSnapshot().texts.slice(-3) : [],
       fresh: stores.sessionSnapshot().sendCount <= 0, direction: getDirectionInfo(),
@@ -5895,6 +5977,7 @@ function mountGhostLayer() {
             skipped: feedback.snapshot(),
             route: routeForRequest(),
             fallback: readFallbackEnabled() ? 'same-provider' : 'none',
+            reasoningEffort: readReasoningEffort(),
           },
         }),
       }).then((resp) => {

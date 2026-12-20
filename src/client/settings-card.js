@@ -14,6 +14,7 @@ GC.define("settings-card", function (require) {
   const t = i18n.t
   const {
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
+    readReasoningEffort, writeReasoningEffort, REASONING_EFFORTS,
     layerOn, saveLayerConfig, describeKeys, loadRouteConfig, saveRouteConfig,
     LAYER_DEFS, KEY_CHOICES, saveKeyConfig,
   } = config
@@ -215,6 +216,20 @@ function GhostSettingsCard(props) {
         },
       }, t('model.test')),
     ),
+    E('div', { style: rowStyle },
+      E('span', { style: { minWidth: '96px' } }, t('model.effort')),
+      E('select', {
+        style: selectStyle,
+        value: readReasoningEffort(),
+        'aria-label': t('model.effort'),
+        onChange: (ev) => { writeReasoningEffort(ev.target.value); force(n => n + 1) },
+      },
+        E('option', { value: 'lowest' }, t('model.effortLowest')),
+        E('option', { value: 'host' }, t('model.effortHost')),
+        REASONING_EFFORTS.map((level) => E('option', { key: level, value: level }, t('model.effortLevel', { level }))),
+      ),
+    ),
+    E('div', { style: { ...muted, marginTop: '2px' } }, t('model.effortNote')),
     E('div', { style: { ...muted, marginTop: '2px' } },
       routeSel.provider === ''
         ? t('model.currentAuto')

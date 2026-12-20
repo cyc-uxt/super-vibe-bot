@@ -1,12 +1,14 @@
 GC.define("config", function (require) {
   'use strict'
   const {
-    NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_FALLBACK, LS_LAYERS, LS_ENABLED, LS_LANG, LS_FREQUENT_UPLOAD,
+    NS, LS_KEYS, LS_MODEL, LS_ROUTE, LS_EFFORT, LS_FALLBACK, LS_LAYERS, LS_ENABLED, LS_LANG, LS_FREQUENT_UPLOAD,
   } = require('constants')
 const KEY_CHOICES = ['Tab','Shift+Escape','ArrowRight','Ctrl+Space','Ctrl+Enter',
   'Alt+Enter','Alt+ArrowRight','Alt+ArrowDown','Ctrl+ArrowRight','Ctrl+ArrowDown',
   'Ctrl+Shift+Space','Alt+Shift+ArrowDown','F2','F4','F8','F9']
 const keyLabel = value => value.replace('Escape','Esc')
+const REASONING_EFFORTS = ['off','minimal','low','medium','high','xhigh','max']
+const REASONING_EFFORT_VALUES = ['lowest','host', ...REASONING_EFFORTS]
 function loadKeyConfig() {
   const keys = {accept:'Tab', next:'Shift+Escape'}
   try {
@@ -68,6 +70,19 @@ function loadRouteConfig() {
 
 function saveRouteConfig(next) {
   try { localStorage.setItem(LS_ROUTE, JSON.stringify(next)) } catch (error) { void error }
+}
+
+/* 预测思考档位: lowest=自动取最低(默认) / host=跟随宿主默认 / 具体档位。只影响补全预测。 */
+function readReasoningEffort() {
+  try {
+    const value = localStorage.getItem(LS_EFFORT)
+    return REASONING_EFFORT_VALUES.includes(value) ? value : 'lowest'
+  } catch (error) { void error; return 'lowest' }
+}
+
+function writeReasoningEffort(value) {
+  if (!REASONING_EFFORT_VALUES.includes(value)) return false
+  try { localStorage.setItem(LS_EFFORT, value); return true } catch (error) { void error; return false }
 }
 
 /* 是否允许"同 provider 内换模型重试"。默认关闭: 用户不点头, 绝不多花一分钱。
@@ -228,6 +243,6 @@ function describeKeys(shortcuts, spec) {
     getShortcutsRef, setShortcutsRef, saveKeyConfig, layerOn, saveLayerConfig,
     readEnabled, writeEnabled, readModelEnabled, writeModelEnabled, readFallbackEnabled, writeFallbackEnabled,
     readLang, writeLang, readFrequentUpload, writeFrequentUpload,
-    loadRouteConfig, saveRouteConfig, keyMatches, specToBinding, describeKeys,
+    loadRouteConfig, saveRouteConfig, readReasoningEffort, writeReasoningEffort, REASONING_EFFORTS, keyMatches, specToBinding, describeKeys,
   }
 })

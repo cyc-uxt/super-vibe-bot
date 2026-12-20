@@ -61,3 +61,34 @@ test('prediction picks the lowest supported reasoning effort regardless of listi
   assert.equal(llm.calls[0].reasoningEffort, 'medium')
   assert.equal(result.text, '好')
 })
+
+test('a requested reasoning effort is honored only when the model supports it', async () => {
+  const high = budgetedReasoningLlm({ reasoningChunks: 0, text: '好' })
+  await attemptPredict(high, { provider: 'test', model: 'reasoning' }, [], { reasoningEffort: 'high' }, new AbortController(), 'system')
+  assert.equal(high.calls[0].reasoningEffort, 'high')
+
+  const unsupported = budgetedReasoningLlm({ reasoningChunks: 0, text: '好' })
+  await attemptPredict(unsupported, { provider: 'test', model: 'reasoning' }, [], { reasoningEffort: 'xhigh' }, new AbortController(), 'system')
+  assert.equal(unsupported.calls[0].reasoningEffort, 'medium')
+})
+
+test('host default leaves reasoning effort to the host; non-reasoning models ignore the setting', async () => {
+  const host = budgetedReasoningLlm({ reasoningChunks: 0, text: '好' })
+  await attemptPredict(host, { provider: 'test', model: 'reasoning' }, [], { reasoningEffort: 'host' }, new AbortController(), 'system')
+  assert.equal('reasoningEffort' in host.calls[0], false)
+
+  const llm = {
+    async prepareCall(config, signal, configure) {
+      const controls = configure({ maxTokens: config.maxTokens }, { id: 'plain' })
+      return {
+        config: Object.assign({}, config, controls),
+        stream: async function* () {
+          yield { type: 'text-delta', index: 0, text: '好' }
+          yield { type: 'finish', reason: { kind: 'stop' } }
+        },
+      }
+    },
+  }
+  const result = await attemptPredict(llm, { provider: 'test', model: 'plain' }, [], { reasoningEffort: 'high' }, new AbortController(), 'system')
+  assert.equal(result.text, '好')
+})
