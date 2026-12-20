@@ -65,7 +65,7 @@ export async function runPredict(prefix, context, disconnected) {
         })
         continue
       }
-      attempts.push({ provider: route.provider, model: route.model, chunks: attempt.counts, textLen: attempt.text.length })
+      attempts.push({ provider: route.provider, model: route.model, chunks: attempt.counts, textLen: attempt.text.length, finish: attempt.finish ?? null })
       recordMetric({
         kind: 'predict',
         provider: route.provider,
@@ -82,6 +82,12 @@ export async function runPredict(prefix, context, disconnected) {
       markBadRoute(route) /* 空返回: 记下来, 10 分钟内不优先 */
     }
     if (controller.signal.aborted || containsSensitive(text)) return { ok: false, error: { code: 'discarded', message: 'Canceled or private result' } }
+    if (text.trim() === '' && attempts.length > 0) {
+      const finish = attempts[attempts.length - 1].finish
+      if (finish !== null && finish !== undefined && finish.kind !== 'stop') {
+        recordPredictError('empty prediction (finish=' + finish.kind + (typeof finish.code === 'string' ? ', code=' + finish.code : '') + ')')
+      }
+    }
     recordPrediction({ raw: '', chunkTypes: counts, attempts })
     const candidates = bestThree(text, prefix, context)
     if (candidates.length === 0) return { ok: true, data: { text: '', candidates: [] } }

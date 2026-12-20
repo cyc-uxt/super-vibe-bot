@@ -2,8 +2,9 @@
  * Host-side tuning constants and on-disk paths.
  *
  * Values are the ones measured in the field (see docs/ISSUES-AND-IMPROVEMENTS.md
- * C6): a 320-token output budget, a 6s hard stop, and a 400-character prefix tail
- * are what keep the end-to-end prediction inside a keystroke pause.
+ * C6): a 1024-token completion budget, an 8s hard stop, and a 400-character
+ * prefix tail. The completion budget also covers reasoning tokens: 320 tokens
+ * left no room for the answer when a model spent about 225-305 tokens thinking.
  */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -20,8 +21,8 @@ export const ROUTE_PREFIX = '/super-vibe-bot/api'
 export const PREDICT_MAX_PREFIX = 400
 export const PREDICT_MAX_CHARS = 96
 export const PREDICT_BODY_LIMIT = 16 * 1024
-export const PREDICT_MAX_TOKENS = 320
-export const PREDICT_TIMEOUT_MS = 6_000
+export const PREDICT_MAX_TOKENS = 1024
+export const PREDICT_TIMEOUT_MS = 8_000
 
 /** Provider/model discovery cache lifetime. */
 export const MODEL_CACHE_TTL_MS = 10 * 60_000
